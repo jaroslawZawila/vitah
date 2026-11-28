@@ -12,6 +12,7 @@ export type PlaceTitle =
   | "users"
   | "subcontractors"
   | "purchases"
+  | "sales"
   | "deleted"
   | "officeContact"
   | "forbidden";
@@ -32,8 +33,9 @@ type ProjectTab = (typeof PROJECT_TABS)[number]["key"];
 /** The page within its section, as the rail names it: `sidebar.<key>`. */
 export type PlacePart =
   | `projectTabs.${ProjectTab}`
-  | `purchaseTabs.${"requests" | "orders" | "invoices" | "payments" | "suppliers"}`
-  | `subcontractorTabs.${"companies" | "workers"}`;
+  | `purchaseTabs.${"quotes" | "requests" | "orders" | "invoices" | "payments" | "remittances" | "suppliers"}`
+  | `subcontractorTabs.${"companies" | "workers"}`
+  | `salesTabs.${"invoices" | "contracts"}`;
 
 export type Place = { title: PlaceTitle; part?: PlacePart };
 
@@ -46,6 +48,8 @@ function projectTab(segment: string | undefined): PlacePart | undefined {
 }
 
 const PURCHASE_TABS: Record<string, PlacePart> = {
+  ofertas: "purchaseTabs.quotes",
+  remesas: "purchaseTabs.remittances",
   solicitudes: "purchaseTabs.requests",
   facturas: "purchaseTabs.invoices",
   pagos: "purchaseTabs.payments",
@@ -55,6 +59,11 @@ const PURCHASE_TABS: Record<string, PlacePart> = {
 const SUBCONTRACTOR_TABS: Record<string, PlacePart> = {
   empresas: "subcontractorTabs.companies",
   trabajadores: "subcontractorTabs.workers",
+};
+
+const SALES_TABS: Record<string, PlacePart> = {
+  facturas: "salesTabs.invoices",
+  contratos: "salesTabs.contracts",
 };
 
 /** Sections with no pages of their own to name. */
@@ -84,6 +93,8 @@ export function placeOf(pathname: string): Place {
       return { title: "purchases", part: first === undefined ? "purchaseTabs.orders" : own(PURCHASE_TABS, first) };
     case "subcontratas":
       return { title: "subcontractors", part: own(SUBCONTRACTOR_TABS, first) };
+    case "ventas":
+      return { title: "sales", part: own(SALES_TABS, first) };
     default:
       return { title: own(SECTIONS, section) ?? "portal" };
   }

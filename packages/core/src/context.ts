@@ -32,3 +32,38 @@ export const canDecideRequest = (role: UserRole) => role === "admin";
 export function requireEditor(ctx: Ctx) {
   if (!canEdit(ctx.role)) throw forbidden();
 }
+
+/**
+ * Technical decisions (approving a supplier's offer, accepting a revision, starting and finishing works) are the
+ * technician's: admins and managers. Administración never takes them.
+ */
+export const canDecideTechnically = canEdit;
+
+export function requireTechnician(ctx: Ctx) {
+  if (!canDecideTechnically(ctx.role)) throw forbidden();
+}
+
+/**
+ * Administración formalises and records what was decided: quote requests and received offers, orders, invoices,
+ * payments, remittances, contracts and collections. Admins can too. Today's screens keep their own rule
+ * (`canEdit`): this one guards only the features built for the role.
+ */
+export function canAdminister(role: UserRole) {
+  return role === "admin" || role === "administration";
+}
+
+export function requireAdministration(ctx: Ctx) {
+  if (!canAdminister(ctx.role)) throw forbidden();
+}
+
+/**
+ * What Administración records in Compras once the técnico decided (an order's documents and status, a modificado,
+ * supplier invoices and payments): the técnico's roles keep doing it as before, and Administración can too.
+ */
+export function canKeepPurchases(role: UserRole) {
+  return canEdit(role) || canAdminister(role);
+}
+
+export function requirePurchaseClerk(ctx: Ctx) {
+  if (!canKeepPurchases(ctx.role)) throw forbidden();
+}

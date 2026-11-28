@@ -141,6 +141,9 @@ export const calendarDate = z.string({ error: "invalid_date" }).refine(isCalenda
 /** A day something happened: a calendar date not after today (in Spain); `invalid_date` otherwise. */
 export const workDate = calendarDate.refine((date) => date <= todayInSpain(), { error: "invalid_date" });
 
+/** A day from today on in Spain (a payment asked of the bank): `invalid_date` for one already past. */
+export const comingDate = calendarDate.refine((date) => date >= todayInSpain(), { error: "invalid_date" });
+
 /** A record's id (ids are text): any string; whether it exists is the service's check. Not text: `invalid_input`. */
 export const id = z.string({ error: "invalid_input" });
 

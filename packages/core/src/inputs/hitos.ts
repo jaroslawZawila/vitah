@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { MAX_CHAPTER_CODE, type HitoFileKind } from "../contract";
-import { basisPoints, calendarDate, cents, id, requiredText, textOrBlank, uploadedFile, workDate } from "./fields";
+import { basisPoints, calendarDate, cents, clippedOrNull, id, requiredText, textOrBlank, uploadedFile, workDate } from "./fields";
 
 // The bodies of ../hitos' writes: the payment plan, a hito's checks, its acta
 // photos and files, and its payment. Fields are in the order the service
@@ -10,6 +10,7 @@ import { basisPoints, calendarDate, cents, id, requiredText, textOrBlank, upload
 const MAX_NAME = 120;
 const MAX_TEXT = 2_000;
 const MAX_CHECK = 300;
+const MAX_INVOICE_NUMBER = 40;
 
 /** One hito's changes; `chapterCodes` replaces the chapters it closes (repeated codes count once). */
 const hitoFields = {
@@ -44,7 +45,12 @@ export const actaPhotosSchema = z.object({ photoIds: z.array(id, { error: "inval
  */
 export const hitoFileSchemas = {
   acta: z.object({ file: uploadedFile, date: calendarDate }),
-  invoice: z.object({ file: uploadedFile, date: z.union([z.literal(""), calendarDate]).optional() }),
+  invoice: z.object({
+    file: uploadedFile,
+    date: z.union([z.literal(""), calendarDate]).optional(),
+    // The invoice's number, as Administración issued it; blank keeps none.
+    number: clippedOrNull(MAX_INVOICE_NUMBER).optional(),
+  }),
 } satisfies Record<HitoFileKind, z.ZodType>;
 
 /** The day it was collected and the amount: the hito's price with VAT when missing or null. */

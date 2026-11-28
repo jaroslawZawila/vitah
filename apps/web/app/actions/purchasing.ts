@@ -4,6 +4,7 @@
 // the project's Compras tab, the company-wide Compras list and an order's page.
 
 import {
+  canKeepPurchases,
   purchaseAmendmentsService as amendments,
   purchaseDocumentsService as documents,
   purchasingService as svc,
@@ -47,12 +48,15 @@ export async function getProjectPurchaseLines(projectId: string) {
 /** What a new order (or `orderId`, edited) picks from. */
 export async function getPurchaseForm(projectId: string, orderId?: string) {
   const result = await read((ctx) => svc.getPurchaseForm(ctx, projectId, orderId));
-  return result && { form: result.data, canManage: result.canManage };
+  // Making an order is the técnico's; editing one and its modificados, Administración's too.
+  return result && { form: result.data, canManage: result.canManage, canKeep: canKeepPurchases(result.role) };
 }
 
 export async function getPurchase(orderId: string) {
   const result = await read((ctx) => svc.getPurchase(ctx, orderId));
-  return result && { order: result.data, canManage: result.canManage };
+  return (
+    result && { order: result.data, canManage: canKeepPurchases(result.role) }
+  );
 }
 
 // ─── Writes ──────────────────────────────────────────────────────────────────

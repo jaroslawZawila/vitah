@@ -1,7 +1,7 @@
 // Part of @repo/db/schema (../schema.ts re-exports it; drizzle-kit reads the tables from there).
 
 import { sql } from "drizzle-orm";
-import { boolean, check, date, foreignKey, index, integer, pgTable, primaryKey, text, timestamp, unique } from "drizzle-orm/pg-core";
+import { boolean, check, date, foreignKey, index, integer, pgTable, primaryKey, text, timestamp, unique, uniqueIndex } from "drizzle-orm/pg-core";
 import { basisPoints } from "./checks";
 import { projectPhotos } from "./project-files";
 import { tenants } from "./tenants";
@@ -37,6 +37,8 @@ export const obraHitos = pgTable(
     invoicedOn: date("invoiced_on", { mode: "string" }),
     invoicePathname: text("invoice_pathname"),
     invoiceSizeBytes: integer("invoice_size_bytes"),
+    // The number Administración gave the invoice (its numbering is the company's and its gestoría's).
+    invoiceNumber: text("invoice_number"),
     paidOn: date("paid_on", { mode: "string" }),
     paidAmountCents: integer("paid_amount_cents"),
     createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
@@ -48,6 +50,10 @@ export const obraHitos = pgTable(
   (table) => ({
     projectCodeUnique: unique("obra_hitos_project_code_unique").on(table.projectId, table.code),
     tenantIdUnique: unique("obra_hitos_id_tenant_id_unique").on(table.id, table.tenantId),
+    // An invoice number is given once in the company.
+    tenantInvoiceNumberUnique: uniqueIndex("obra_hitos_tenant_invoice_number_unique")
+      .on(table.tenantId, table.invoiceNumber)
+      .where(sql`${table.invoiceNumber} is not null`),
     projectFk: underProject("obra_hitos_project_id_tenant_fk", table),
     pctCheck: basisPoints("obra_hitos_pct_bp_check", table.pctBp),
     sizesCheck: check("obra_hitos_sizes_check", sql`${table.actaSizeBytes} >= 0 and ${table.invoiceSizeBytes} >= 0`),

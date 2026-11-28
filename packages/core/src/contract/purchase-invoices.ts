@@ -73,6 +73,14 @@ export type PurchaseInvoiceAmounts = {
 };
 
 /** A supplier's invoice or credit note, in a list. */
+export const PURCHASE_INVOICE_APPROVALS = [
+  "pending_review",
+  "approved",
+  "incident",
+] as const;
+export type PurchaseInvoiceApproval =
+  (typeof PURCHASE_INVOICE_APPROVALS)[number];
+
 export type PurchaseInvoiceListItem = PurchaseInvoiceAmounts & {
   id: string;
   kind: PurchaseInvoiceKind;
@@ -103,6 +111,8 @@ export type PurchaseInvoiceListItem = PurchaseInvoiceAmounts & {
   /** Days past its due date while something is owed. */
   overdueDays: number | null;
   hasFile: boolean;
+  /** Its review by the responsable de Compras, apart from its payment: only an approved one goes into a remittance. */
+  approvalStatus: PurchaseInvoiceApproval;
   createdAt: string;
 };
 
@@ -316,4 +326,15 @@ export type TenantPayments = {
   paging: Paging;
   summary: { monthCents: number; monthPayments: number };
   today: string;
+};
+
+/** POST /api/v1/purchases/:orderId/invoices/read: what the automatic reading proposes, for a person to check. */
+export type InvoiceProposal = {
+  number: string | null;
+  issuedOn: string | null;
+  dueOn: string | null;
+  baseCents: number | null;
+  vatKind: PurchaseVatKind | null;
+  totalCents: number | null;
+  supplierTaxId: string | null;
 };

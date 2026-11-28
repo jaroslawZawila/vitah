@@ -55,13 +55,18 @@ export const CLIENT_MESSAGES = {
   ],
   "dashboard/compras": [
     "construction.filters",
-    "obra",
+    "obraPicker",
     "purchasing",
     "subcontractors.errors",
     "subcontractors.fields.types",
     "subcontractors.wizard.documents",
   ],
+  // A supplier's bank account, an invoice's review and the remittances: only on their pages.
+  "dashboard/compras/proveedores/[id]": ["remittances.bank"],
+  "dashboard/compras/facturas/[invoiceId]": ["obra", "remittances.review"],
+  "dashboard/compras/remesas": ["remittances.list"],
   "dashboard/subcontratas": ["projectDetailPage", "subcontractors"],
+  "dashboard/ventas": ["sales"],
   // A company's orders.
   "dashboard/subcontratas/empresas/[id]": [
     "purchasing.cae",

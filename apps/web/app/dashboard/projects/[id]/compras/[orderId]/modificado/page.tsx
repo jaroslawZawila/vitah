@@ -10,7 +10,7 @@ export default async function AmendPurchaseOrderPage({ params }: { params: Promi
   const { id, orderId } = await params;
   const [form, order] = await Promise.all([getPurchaseForm(id, orderId), getPurchase(orderId)]);
   if (!form?.form.editing || !order || order.order.projectId !== id) notFound();
-  if (!form.canManage) forbidden();
+  if (!form.canKeep) forbidden();
   // Only a placed order takes a modificado: its page offers what it can.
   if (!canAmend(order.order.status)) redirect(orderHref(id, orderId));
   return <AmendmentFormScreen projectId={id} form={form.form} order={order.order} />;

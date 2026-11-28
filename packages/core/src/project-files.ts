@@ -50,6 +50,12 @@ export async function isPdf(file: Blob) {
   return (await file.slice(0, 5).text()) === "%PDF-";
 }
 
+/** The SHA-256 of a file's bytes, in hex: what the stored file rows keep. */
+export async function sha256Hex(body: Blob | Uint8Array) {
+  const bytes = body instanceof Blob ? await body.arrayBuffer() : (body as BufferSource);
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 /** Where a project's files live; everything under it belongs to the project. */
 export const projectFolder = (tenantId: string, projectId: string) =>
   `tenants/${tenantId}/projects/${projectId}/`;

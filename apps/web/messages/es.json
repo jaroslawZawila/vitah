@@ -75,9 +75,16 @@
       "payments": "Pagos",
       "dueCount": "{count, plural, one {# factura vencida o por vencer} other {# facturas vencidas o por vencer}}",
       "requests": "Solicitudes",
-      "suppliers": "Proveedores"
+      "suppliers": "Proveedores",
+      "quotes": "Solicitudes de oferta",
+      "remittances": "Remesas"
     },
-    "officeContact": "Contacto para clientes"
+    "officeContact": "Contacto para clientes",
+    "sales": "Ventas",
+    "salesTabs": {
+      "invoices": "Facturas y cobros",
+      "contracts": "Contratos"
+    }
   },
   "account": {
     "passwordPolicy": "Mínimo {min} caracteres, con al menos una mayúscula y un número.",
@@ -181,7 +188,8 @@
       "deleted": "Elementos eliminados",
       "forbidden": "No tienes permiso",
       "portal": "Portal",
-      "officeContact": "Contacto para clientes"
+      "officeContact": "Contacto para clientes",
+      "sales": "Ventas"
     },
     "withPart": "{section} — {part}",
     "documentTitle": "{label} · ViTAH"
@@ -387,6 +395,7 @@
     "roles": {
       "admin": "Administrador",
       "manager": "Gestor",
+      "administration": "Administración",
       "viewer": "Visor"
     },
     "statuses": {
@@ -765,7 +774,10 @@
         "paymentRegistered": "Pago registrado: {amount}, cobrado el {date}",
         "paymentCorrected": "Pago corregido: {amount}, cobrado el {date}. Antes: {previousAmount}, cobrado el {previousDate}",
         "paymentCancelled": "Pago anulado: {amount}, cobrado el {date}"
-      }
+      },
+      "invoiceNumber": "Número de factura",
+      "invoiceNumberHint": "El que le dio Administración. Si corriges el PDF de la misma factura, puedes dejarlo vacío.",
+      "invoiceNumbered": "Factura {number}"
     },
     "errors": {
       "missing_fields": "Rellena los campos obligatorios.",
@@ -807,7 +819,8 @@
       "links_frozen": "Los cambios vinculados no se pueden tocar: el cliente ya la tiene para aprobar, o la revisión ya está decidida.",
       "exclusion_exists": "Ya hay una línea con ese texto en la lista.",
       "exclusion_library_full": "La lista de la empresa está llena: quita alguna línea de la lista antes de guardar otra.",
-      "too_many_exclusions": "Este presupuesto ya tiene el máximo de gastos no incluidos: quita alguno antes de añadir otro."
+      "too_many_exclusions": "Este presupuesto ya tiene el máximo de gastos no incluidos: quita alguno antes de añadir otro.",
+      "duplicate_number": "Ese número de factura ya lo tiene otra factura."
     }
   },
   "construction": {
@@ -3498,13 +3511,24 @@
       "request_not_approved": "La solicitud ya no está aprobada (se ha pedido o cancelado mientras tanto). Vuelve a ella para ver qué ha pasado.",
       "no_changes": "El modificado no cambia ninguna partida: cambia un importe, añade o quita una partida, o cambia si la cierra.",
       "amendment_incomplete": "Escribe el motivo y deja al menos una partida con su importe.",
-      "below_invoiced": "Una partida no puede quedar por debajo de lo que ya se ha facturado en ella."
+      "below_invoiced": "Una partida no puede quedar por debajo de lo que ya se ha facturado en ella.",
+      "line_taken": "Una de sus partidas ya tiene otra oferta aprobada.",
+      "offer_not_received": "Esta oferta ya no se puede aprobar: está aprobada o anulada.",
+      "missing_documents": "Falta un PDF o un correo. Confirma «Guardar igualmente» para guardarla así.",
+      "invalid_iban": "El IBAN no es válido: revisa los dígitos.",
+      "not_approved": "Una de las facturas no está aprobada.",
+      "no_account": "Un proveedor no tiene cuenta bancaria.",
+      "account_unverified": "La cuenta de un proveedor está sin verificar.",
+      "in_remittance": "Una de las facturas ya está en otra remesa pendiente.",
+      "unreadable": "No se ha podido leer el PDF. Completa los datos a mano.",
+      "ai_limit_reached": "Se ha alcanzado el límite mensual de IA. Completa los datos a mano."
     },
     "views": {
       "label": "Vista",
       "lines": "Partidas",
       "orders": "Pedidos",
-      "requests": "Solicitudes"
+      "requests": "Solicitudes",
+      "offers": "Ofertas"
     },
     "progress": {
       "to_contract": "Pendiente de contratar",
@@ -3880,7 +3904,10 @@
       "saveChanges": "Guardar cambios",
       "cancel": "Cancelar",
       "saving": "Guardando…",
-      "paidLocked": "Ya tiene pagos: solo se pueden cambiar el número, las fechas y las notas."
+      "paidLocked": "Ya tiene pagos: solo se pueden cambiar el número, las fechas y las notas.",
+      "readPdf": "Leer datos del PDF",
+      "reading": "Leyendo…",
+      "readDone": "Datos propuestos por la lectura automática: revísalos todos antes de guardar. Lo que el PDF no dice queda como estaba."
     },
     "requests": {
       "status": {
@@ -4145,6 +4172,167 @@
       "seen": "Visto por {by} el {date}",
       "checked": "Revisado el {date}",
       "skippedHint": "La empresa ha llegado a su límite mensual de IA. Pide revisarlo cuando haya margen."
+    },
+    "quotes": {
+      "docCount": "{pdfs} PDF · {emails, plural, one {# correo} other {# correos}}",
+      "incomplete": "Documentación incompleta",
+      "status": {
+        "pending": "Pendiente",
+        "offer_received": "Oferta recibida",
+        "cancelled": "Cancelada"
+      },
+      "offerStatus": {
+        "received": "Pendiente de selección",
+        "approved": "Oferta aprobada",
+        "cancelled": "Anulada"
+      },
+      "table": {
+        "subject": "Asunto",
+        "project": "Obra",
+        "supplier": "Proveedor",
+        "requestedOn": "Fecha solicitud",
+        "documents": "Documentos",
+        "status": "Estado",
+        "offers": "Ofertas recibidas",
+        "offer": {
+          "approved": "aprobada",
+          "cancelled": "anulada"
+        }
+      },
+      "page": {
+        "eyebrow": "Compras",
+        "title": "Solicitudes de oferta",
+        "description": "Peticiones de oferta a proveedores y subcontratistas, una por proveedor, y las ofertas recibidas. Elige la obra arriba.",
+        "new": "Nueva solicitud",
+        "pickObra": "Elige una obra para crear una solicitud.",
+        "none": "Todavía no hay solicitudes.",
+        "footnote": "La oferta a contratar la aprueba el técnico en la pestaña Compras de la obra (vista Ofertas). Las ofertas no elegidas no se rechazan: siguen archivadas con su código."
+      },
+      "form": {
+        "title": "Nueva solicitud",
+        "subjectCode": "Código del asunto",
+        "subjectCodeHint": "De 2 a 8 letras o números, p. ej. EST.",
+        "subject": "Asunto o suministro",
+        "supplier": "Proveedor",
+        "supplierHint": "Solo proveedores ya dados de alta.",
+        "kind": "Tipo",
+        "kinds": {
+          "material": "Material",
+          "subcontract": "Subcontrata"
+        },
+        "requestedOn": "Fecha de solicitud",
+        "noAnswerDate": "No hay fecha de respuesta.",
+        "files": "Documentos (PDF y correos .eml o .msg)",
+        "filesHint": "Cada archivo, hasta 4 MB. Se guardan en la carpeta de la solicitud.",
+        "removeFile": "Quitar",
+        "notes": "Notas",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "missing": {
+          "title": "Falta un documento",
+          "body": "No has adjuntado: {what}.",
+          "kinds": {
+            "pdf": "un PDF",
+            "email": "un correo"
+          },
+          "flag": "Si guardas así, la solicitud quedará marcada con «Documentación incompleta». Su estado no cambia.",
+          "back": "Volver y adjuntar",
+          "saveAnyway": "Guardar igualmente"
+        }
+      },
+      "offerForm": {
+        "title": "Registrar oferta recibida",
+        "code": "Código:",
+        "codePending": "PRV…-{sequence} (el proveedor recibe su código al guardar)",
+        "receivedOn": "Fecha de recepción",
+        "lines": "Partidas del presupuesto",
+        "linesHint": "Obligatorio. Marca las partidas que cubre y el importe de cada una, sin IVA.",
+        "cost": "Coste previsto {amount}",
+        "contracted": "ya contratado {amount}",
+        "amountFor": "Importe para {line}",
+        "total": "Importe de la oferta:",
+        "withoutVat": "sin IVA",
+        "files": "Documentos de la oferta",
+        "notes": "Notas",
+        "cancel": "Cancelar",
+        "save": "Guardar oferta",
+        "saving": "Guardando…"
+      },
+      "offer": {
+        "received": "Recibida el {date}",
+        "withoutVat": "sin IVA",
+        "lineGone": "Partida que ya no está en el presupuesto",
+        "cost": "Coste previsto {amount}",
+        "approvedBy": "Aprobada por {name} el {date}",
+        "order": "Pedido PED-{number}"
+      },
+      "files": {
+        "none": "La carpeta está vacía.",
+        "kinds": {
+          "pdf": "PDF",
+          "email": "Correo"
+        }
+      },
+      "history": {
+        "created": "Solicitud creada",
+        "files_added": "Documentos añadidos",
+        "offer_registered": "Oferta {code} registrada",
+        "offer_approved": "Oferta {code} aprobada por el técnico",
+        "offer_cancelled": "Oferta {code} anulada",
+        "approval_reopened": "Pedido cancelado: la oferta vuelve a estar pendiente de selección",
+        "cancelled": "Solicitud cancelada"
+      },
+      "detail": {
+        "back": "Solicitudes de oferta",
+        "eyebrow": "Solicitud de oferta · {ref}",
+        "summary": "{supplier} · pedida el {date}",
+        "incomplete": "Guardada con documentación incompleta.",
+        "offers": "Ofertas recibidas",
+        "registerOffer": "Registrar oferta",
+        "noOffers": "Aún no se ha recibido ninguna oferta.",
+        "toApprove": "Ver en la obra",
+        "cancelOffer": "Anular oferta",
+        "approvalHint": "Aprobar una oferta lo hace el técnico en la pestaña Compras de la obra; Administración formaliza después el pedido.",
+        "folder": "Carpeta de la solicitud",
+        "addFiles": "Añadir documentos",
+        "history": "Historial",
+        "cancelQuote": "Cancelar solicitud"
+      },
+      "confirm": {
+        "cancelOffer": {
+          "title": "¿Anular la oferta {code}?",
+          "description": "Se conserva con sus documentos y su código, que no se volverá a usar.",
+          "confirm": "Anular oferta"
+        },
+        "cancelQuote": {
+          "title": "¿Cancelar la solicitud?",
+          "description": "Se conserva con sus documentos y su historial.",
+          "confirm": "Cancelar solicitud"
+        },
+        "approve": {
+          "title": "¿Aprobar la oferta {code}?",
+          "description": "Se crea el pedido a {supplier} para que Administración lo formalice. Las demás ofertas no se rechazan.",
+          "confirm": "Aprobar oferta"
+        }
+      },
+      "project": {
+        "title": "Ofertas recibidas",
+        "description": "Las ofertas que Administración ha registrado para esta obra, bajo cada capítulo que cubren. Aprueba la que quieras contratar.",
+        "none": "Todavía no hay ofertas para esta obra.",
+        "chapter": "Capítulo {code}",
+        "chapterApproved": "· con oferta aprobada",
+        "approve": "Aprobar oferta",
+        "footnote": "Al aprobar, se crea el pedido en «Pedido en tramitación» para Administración. No se genera ni se envía nada al proveedor desde aquí."
+      },
+      "inbox": {
+        "title": "Ofertas aprobadas por el técnico",
+        "waiting": "{count, plural, =0 {Ninguna por tramitar} one {# por tramitar} other {# por tramitar}}",
+        "approved": "aprobada el {date} por {name}",
+        "pending": "Pedido en tramitación",
+        "noOrder": "Sin pedido",
+        "hint": "Cada aprobación crea su pedido una sola vez. La adjudicación es del técnico: aquí solo se tramita."
+      }
     }
   },
   "vatBasis": {
@@ -4417,6 +4605,186 @@
       "invalid_input": "Revisa los datos: alguno no es válido.",
       "not_found": "Esta solicitud ya no existe.",
       "forbidden": "No tienes permiso para gestionar solicitudes de garantía."
+    }
+  },
+  "sales": {
+    "tabs": {
+      "label": "Secciones de ventas",
+      "invoices": "Facturas y cobros",
+      "contracts": "Contratos"
+    },
+    "errors": {
+      "generic": "No se ha podido guardar. Inténtalo de nuevo.",
+      "not_accepted": "La obra no tiene una revisión del presupuesto marcada como aceptada.",
+      "missing_file": "Falta el archivo, o la copia firmada.",
+      "invalid_file_type": "El tipo de archivo no es el esperado: Word (.docx) para una versión, PDF para la copia firmada y los anexos.",
+      "file_too_large": "El archivo supera los 4 MB.",
+      "missing_fields": "Confirma las dos firmas.",
+      "forbidden": "No tienes permiso para hacerlo.",
+      "not_found": "No se encuentra."
+    },
+    "invoiceable": {
+      "eyebrow": "Ventas",
+      "title": "Facturas y cobros",
+      "description": "Hitos cumplidos sin factura de todas las obras. Cada uno se cumplió al finalizar el técnico su última fase en Control de obra; la factura y los cobros se registran en la página del hito.",
+      "count": "{count, plural, one {# hito por facturar} other {# hitos por facturar}}",
+      "none": "No hay hitos cumplidos sin factura.",
+      "obra": "Obra",
+      "client": "Cliente",
+      "hito": "Hito",
+      "amount": "Importe",
+      "metOn": "Cumplido",
+      "state": "Estado",
+      "met": "Hito cumplido",
+      "since": "Cumplido el {date}",
+      "footnote": "Un hito cumplido no genera ni envía la factura: la emite Administración y la registra con su número, fecha y PDF."
+    },
+    "contracts": {
+      "eyebrow": "Ventas",
+      "title": "Contratos",
+      "description": "Contratos con el cliente, generados desde la revisión del presupuesto que el técnico marcó como aceptada.",
+      "search": "Buscar por obra, cliente o dirección",
+      "status": "Estado",
+      "allStates": "Todos los estados",
+      "state": {
+        "to_generate": "Pendiente de generar",
+        "pending_signature": "Pendiente de firma",
+        "signed": "Firmado",
+        "no_revision": "Sin revisión aceptada"
+      },
+      "obra": "Obra",
+      "client": "Cliente",
+      "acceptedRevision": "Revisión aceptada",
+      "amount": "Importe",
+      "revision": "R{number}",
+      "noRevision": "Sin revisión aceptada",
+      "generate": "Generar contrato",
+      "open": "Ver contrato",
+      "none": "No hay obras con revisión aceptada ni contratos.",
+      "footnote": "«Generar contrato» solo se activa cuando el técnico ha marcado una revisión como aceptada. Una revisión posterior no cambia un contrato: los cambios van como anexos."
+    },
+    "contract": {
+      "back": "Contratos",
+      "eyebrow": "Contrato · {ref}",
+      "summary": "{address} · revisión R{number}",
+      "status": {
+        "pending_signature": "Pendiente de firma",
+        "signed": "Firmado"
+      },
+      "files": "Expediente del contrato",
+      "downloadWord": "Descargar Word vigente",
+      "kind": {
+        "word": "Word v{version}",
+        "signed": "Firmado v{version}",
+        "annex": "Anexo {version}"
+      },
+      "filesHint": "Cada archivo es una versión nueva: nada se sobrescribe ni se borra. El Word más reciente es el vigente. El primero sale de una plantilla provisional hasta tener la corporativa.",
+      "uploadKind": "Qué subes",
+      "kinds": {
+        "word": "Versión corregida (Word)",
+        "signed": "Copia firmada por ambas partes (PDF)",
+        "annex": "Anexo (PDF)"
+      },
+      "file": "Archivo",
+      "note": "Nota (por qué cambia)",
+      "upload": "Subir",
+      "uploading": "Subiendo…",
+      "signatures": "Revisión de firmas",
+      "needSigned": "Sube la copia firmada por ambas partes para revisar las firmas.",
+      "companySigned": "Consta la firma de la empresa",
+      "clientSigned": "Consta la firma del cliente",
+      "confirmSigned": "Confirmar «Firmado»",
+      "pendingSignatures": "Pendiente de que Administración revise las firmas.",
+      "signedBy": "Firmas revisadas por {name} el {date}.",
+      "hitos": "Hitos de pago de la revisión",
+      "hitosHint": "Tal como están en la revisión aceptada, sin IVA."
+    }
+  },
+  "remittances": {
+    "review": {
+      "title": "Revisión de la factura",
+      "question": "¿Corresponde con lo pedido y con el suministro o trabajo realmente recibido?",
+      "status": {
+        "pending_review": "Pendiente de revisión",
+        "approved": "Aprobada",
+        "incident": "Con incidencia"
+      },
+      "note": "Nota (obligatoria si hay incidencia)",
+      "approve": "Aprobar",
+      "incident": "Con incidencia",
+      "reopen": "Volver a revisar",
+      "hint": "La aprobación va aparte del pago. Solo una factura aprobada puede ir en una remesa."
+    },
+    "bank": {
+      "title": "Datos bancarios",
+      "verified": "Verificada",
+      "unverified": "Sin verificar",
+      "holder": "Titular: {holder}",
+      "entered": "Introducida por {name} el {date}",
+      "verifiedBy": "Verificada por {name} el {date}: {note}",
+      "unverifiedHint": "No se usará en ninguna remesa hasta que una persona la verifique por otro canal.",
+      "how": "Cómo se ha verificado",
+      "howPlaceholder": "Llamada al teléfono de la ficha, certificado del banco…",
+      "verify": "Registrar verificación",
+      "none": "Sin cuenta bancaria.",
+      "iban": "IBAN",
+      "newIban": "Nuevo IBAN",
+      "holderLabel": "Titular de la cuenta",
+      "changeHint": "Un cambio crea una cuenta nueva, sin verificar; la anterior se conserva en el historial.",
+      "change": "Cambiar cuenta",
+      "save": "Guardar cuenta",
+      "history": "{count, plural, one {# cuenta anterior} other {# cuentas anteriores}}",
+      "replaced": "sustituida el {date}"
+    },
+    "list": {
+      "eyebrow": "Compras",
+      "title": "Remesas",
+      "description": "Ficheros de transferencias SEPA para importar en la banca electrónica. Generar una remesa no paga nada: cada transferencia se confirma cuando el banco la ejecuta.",
+      "new": "Nueva remesa",
+      "none": "Todavía no hay remesas.",
+      "meta": "Preparada el {date} · ejecución {requested} · {count, plural, one {# transferencia} other {# transferencias}} · {name}",
+      "pending": "{count, plural, one {# por confirmar} other {# por confirmar}}",
+      "done": "Confirmada",
+      "hint": "Importes",
+      "form": {
+        "eyebrow": "Compras · Remesas",
+        "title": "Nueva remesa",
+        "description": "Marca las facturas aprobadas que quieras pagar, de cualquier obra. Cada una va por lo que debe ahora.",
+        "none": "No hay facturas con importe pendiente.",
+        "due": "vence {date}",
+        "blocked": {
+          "not_approved": "Sin aprobar",
+          "no_account": "Sin cuenta bancaria",
+          "account_unverified": "Cuenta sin verificar",
+          "in_remittance": "Ya en una remesa"
+        },
+        "requestedOn": "Fecha de ejecución solicitada",
+        "debtorName": "Ordenante (empresa)",
+        "debtorIban": "Cuenta de cargo (IBAN)",
+        "total": "{count, plural, one {# factura} other {# facturas}}",
+        "generate": "Generar remesa",
+        "generating": "Generando…",
+        "hint": "Formato SEPA pain.001.001.03. La persona autorizada lo importa y aprueba las transferencias en el banco."
+      },
+      "detail": {
+        "back": "Remesas",
+        "summary": "Ejecución {date} · {name} · {iban} · {amount}",
+        "download": "Descargar XML",
+        "notPaid": "Ninguna factura se da por pagada por generar o importar este fichero. Confirma cada transferencia cuando el banco la haya ejecutado.",
+        "status": {
+          "pending": "Pendiente de confirmar",
+          "executed": "Ejecutada",
+          "rejected": "Rechazada"
+        },
+        "resolved": "Confirmada por {name} el {date}",
+        "paidOn": "Fecha de ejecución",
+        "amount": "Importe ejecutado",
+        "amountPlaceholder": "Importe (si es parcial)",
+        "proof": "Justificante del banco (PDF)",
+        "note": "Nota",
+        "executed": "Ejecutada por el banco",
+        "rejected": "Rechazada"
+      }
     }
   }
 }

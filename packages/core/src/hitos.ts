@@ -20,7 +20,8 @@ import {
 import { markChanged } from "./changes";
 import { clientProjectsWhere } from "./client-projects";
 import { raiseStage } from "./obra-stage";
-import { requireEditor, type Ctx } from "./context";
+import { requireEditor, requirePurchaseClerk, type Ctx } from "./context";
+import { isUniqueViolation } from "./pg-errors";
 import {
   MAX_DOCUMENT_BYTES,
   type Hito,
@@ -161,8 +162,10 @@ async function findHito(ctx: Ctx, projectId: string, hitoId: string) {
   return hito;
 }
 
-async function hitoInProject(ctx: Ctx, projectId: string, hitoId: string): Promise<HitoRow> {
-  requireEditor(ctx);
+/** `billing`: the invoice and the payment, which Administración records too. */
+async function hitoInProject(ctx: Ctx, projectId: string, hitoId: string, billing = false): Promise<HitoRow> {
+  if (billing) requirePurchaseClerk(ctx);
+  else requireEditor(ctx);
   const hito = await findHito(ctx, projectId, hitoId);
   if (!hito) fail("not_found");
   return hito;
@@ -450,22 +453,41 @@ export async function uploadHitoFile(
   kind: HitoFileKind,
   input: Record<string, unknown>,
 ) {
-  await hitoInProject(ctx, projectId, hitoId);
+  // The invoice is Administración's too (it issues it); the acta stays the técnico's.
+  await hitoInProject(ctx, projectId, hitoId, kind === "invoice");
   const { file } = input;
   if (!(file instanceof Blob) || file.size === 0) fail("missing_file");
   if (file.size > MAX_DOCUMENT_BYTES) fail("file_too_large");
   if (!(await isPdf(file))) fail("invalid_file_type");
   // An acta's date is required; an invoice's is today when missing or "".
-  const date = parse(hitoFileSchemas[kind], input).date || todayInSpain();
+  const parsed = parse(hitoFileSchemas[kind], input);
+  const date = parsed.date || todayInSpain();
+  // An invoice's number: given, or the one it had (a corrected PDF of the same invoice).
+  const number = "number" in parsed ? parsed.number : undefined;
 
   const columns = FILE_COLUMNS[kind];
   const pathname = `${projectFolder(ctx.tenantId, projectId)}hitos/${hitoId}/${kind}-${crypto.randomUUID()}.pdf`;
   await storeFiles([{ pathname, body: file, contentType: "application/pdf" }], () =>
     record(ctx, hitoId, (hito) => ({
-      changes: { [columns.pathname]: pathname, [columns.size]: file.size, [columns.date]: date },
+      changes: {
+        [columns.pathname]: pathname,
+        [columns.size]: file.size,
+        [columns.date]: date,
+        ...(kind === "invoice" && number ? { invoiceNumber: number } : {}),
+      },
       action: `${kind}_uploaded`,
-      detail: { date, sizeBytes: file.size, pathname, previous: currentFile(hito, kind) },
-    })),
+      detail: {
+        date,
+        sizeBytes: file.size,
+        pathname,
+        ...(kind === "invoice" ? { number: number || hito.invoiceNumber } : {}),
+        previous: currentFile(hito, kind),
+      },
+    })).catch((error: unknown) => {
+      // Another hito's invoice already has that number.
+      if (kind === "invoice" && isUniqueViolation(error, "obra_hitos_tenant_invoice_number_unique")) fail("duplicate_number");
+      throw error;
+    }),
   );
   await obraChanged(ctx, projectId);
   return { hitoId };
@@ -478,15 +500,16 @@ export async function removeHitoFile(
   hitoId: string,
   kind: HitoFileKind,
 ) {
-  await hitoInProject(ctx, projectId, hitoId);
+  await hitoInProject(ctx, projectId, hitoId, kind === "invoice");
   const columns = FILE_COLUMNS[kind];
   const removed = await record(ctx, hitoId, (hito) => {
     const file = currentFile(hito, kind);
     return (
       file && {
-        changes: { [columns.pathname]: null, [columns.size]: null, [columns.date]: null },
+        // An invoice taken off frees its number too; the history keeps it.
+        changes: { [columns.pathname]: null, [columns.size]: null, [columns.date]: null, ...(kind === "invoice" ? { invoiceNumber: null } : {}) },
         action: `${kind}_removed`,
-        detail: file,
+        detail: kind === "invoice" ? { ...file, number: hito.invoiceNumber } : file,
       }
     );
   });
@@ -552,7 +575,7 @@ export async function registerPayment(
   hitoId: string,
   input: Record<string, unknown>,
 ) {
-  await hitoInProject(ctx, projectId, hitoId);
+  await hitoInProject(ctx, projectId, hitoId, true);
   const { paidOn, amountCents: given } = parse(hitoPaymentSchema, input);
   const amountCents = given ?? (await loadObra(ctx.tenantId, projectId)).hitos.find((h) => h.id === hitoId)!.totalCents;
   // Never a payment of nothing: a hito without a price yet needs its amount given.
@@ -570,7 +593,7 @@ export async function registerPayment(
 
 /** Undoes the registered payment; without one there is nothing to do. */
 export async function cancelPayment(ctx: Ctx, projectId: string, hitoId: string) {
-  await hitoInProject(ctx, projectId, hitoId);
+  await hitoInProject(ctx, projectId, hitoId, true);
   const cancelled = await record(ctx, hitoId, (hito) => {
     const payment = currentPayment(hito);
     return (

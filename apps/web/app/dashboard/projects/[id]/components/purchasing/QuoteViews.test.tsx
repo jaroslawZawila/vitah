@@ -1,0 +1,110 @@
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
+import { describe, expect, it, vi } from "vitest";
+import messages from "../../../../../../messages/es.json";
+import { missingKinds, NewQuoteForm, OfferCard } from "./QuoteViews";
+
+const suppliers = [
+  {
+    id: "s-1",
+    name: "Perfiles Norte S.L.",
+    code: "PRV025",
+    suppliesOnly: false,
+  },
+];
+
+const wrap = (children: React.ReactNode) => (
+  <NextIntlClientProvider locale="es" messages={messages} timeZone="Europe/Madrid">
+    {children}
+  </NextIntlClientProvider>
+);
+
+describe("missingKinds", () => {
+  it("names what a request lacks: a PDF, an e-mail (.eml or .msg)", () => {
+    expect(missingKinds([new File(["x"], "a.PDF"), new File(["x"], "b.msg")])).toEqual([]);
+    expect(missingKinds([new File(["x"], "a.eml")])).toEqual(["pdf"]);
+    expect(missingKinds([])).toEqual(["pdf", "email"]);
+  });
+});
+
+describe("NewQuoteForm", () => {
+  it("asks before saving without a PDF or an e-mail, and saves anyway only when told", async () => {
+    const onSubmit = vi.fn();
+    render(
+      wrap(
+        <NewQuoteForm
+          suppliers={suppliers}
+          today="2026-11-28"
+          pending={false}
+          onSubmit={onSubmit}
+          onCancel={() => {}}
+        />,
+      ),
+    );
+    await userEvent.type(screen.getByLabelText("Código del asunto"), "est");
+    await userEvent.type(screen.getByLabelText("Asunto o suministro"), "Estructura LSF");
+    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole("alertdialog", { name: "Falta un documento" })).toHaveTextContent("un PDF · un correo");
+    await userEvent.click(screen.getByRole("button", { name: "Volver y adjuntar" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Guardar igualmente" }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subjectCode: "EST",
+        subject: "Estructura LSF",
+        subcontractorId: "s-1",
+      }),
+      true,
+    );
+  });
+});
+
+describe("OfferCard", () => {
+  it("shows the code, the supplier, the amount without VAT and the lines; actions come from the container", () => {
+    render(
+      wrap(
+        <OfferCard
+          offer={{
+            id: "o-1",
+            quoteId: "q-1",
+            projectId: "p-1",
+            code: "EST-PRV025-003",
+            sequence: 3,
+            receivedOn: "2026-11-10",
+            status: "received",
+            amountCents: 7_600_000,
+            notes: null,
+            supplierName: "Perfiles Norte S.L.",
+            subject: "Estructura LSF",
+            subjectCode: "EST",
+            kind: "subcontract",
+            approvedBy: null,
+            approvedAt: null,
+            order: null,
+            lines: [
+              {
+                lineageId: "l-1",
+                chapterCode: "04",
+                code: "04.01",
+                description: "Estructura",
+                costCents: 8_000_000,
+                amountCents: 7_600_000,
+              },
+            ],
+          }}
+          actions={<button type="button">Aprobar oferta</button>}
+        />,
+      ),
+    );
+    expect(screen.getByText("EST-PRV025-003")).toBeInTheDocument();
+    expect(screen.getByText("Pendiente de selección")).toBeInTheDocument();
+    expect(screen.getAllByText("76.000,00 €").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Aprobar oferta" })).toBeInTheDocument();
+  });
+});

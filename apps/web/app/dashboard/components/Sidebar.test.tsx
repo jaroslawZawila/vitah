@@ -186,10 +186,12 @@ describe("Sidebar", () => {
     renderAt("/dashboard/compras", true, null, { requests: 2, orders: 58, invoices: 9, payments: 4, suppliers: 12, dueAttention: 3 });
     const sections = within(screen.getByRole("list", { name: "Secciones de compras" }));
     expect(sections.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Solicitudes de oferta", "/dashboard/compras/ofertas"],
       ["Solicitudes2", "/dashboard/compras/solicitudes"],
       ["Pedidos58", "/dashboard/compras"],
       ["Facturas9", "/dashboard/compras/facturas"],
       ["Pagos4", "/dashboard/compras/pagos"],
+      ["Remesas", "/dashboard/compras/remesas"],
       ["Proveedores12", "/dashboard/compras/proveedores"],
     ]);
     expect(sections.getByRole("link", { name: /Pedidos/ })).toHaveAttribute("aria-current", "page");
@@ -207,7 +209,8 @@ describe("Sidebar", () => {
   it("marks Solicitudes current on its page, not Pedidos", () => {
     renderAt("/dashboard/compras/solicitudes", true, null, { requests: 1, orders: 1, invoices: 0, payments: 0, suppliers: 0, dueAttention: 0 });
     const sections = within(screen.getByRole("list", { name: "Secciones de compras" }));
-    expect(sections.getByRole("link", { name: /Solicitudes/ })).toHaveAttribute("aria-current", "page");
+    expect(sections.getByRole("link", { name: /^Solicitudes\d*$/ })).toHaveAttribute("aria-current", "page");
+    expect(sections.getByRole("link", { name: "Solicitudes de oferta" })).not.toHaveAttribute("aria-current");
     expect(sections.getByRole("link", { name: /Pedidos/ })).not.toHaveAttribute("aria-current");
   });
 

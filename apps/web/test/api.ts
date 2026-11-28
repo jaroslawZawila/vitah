@@ -4,7 +4,7 @@ import { createTestProject, createTestTenant, createTestUser } from "@repo/db/te
 
 // Helpers for /api/v1 and /api/mobile route tests: Bearer tokens and requests.
 
-export async function staffToken(tenantId: string, role: "admin" | "manager" | "viewer" = "manager") {
+export async function staffToken(tenantId: string, role: "admin" | "manager" | "viewer" | "administration" = "manager") {
   const user = await createTestUser(tenantId, { role });
   const token = await createMobileToken({ sub: user.id, email: user.email, name: user.name, role, tenantId });
   return { token, user };

@@ -107,6 +107,14 @@ describe("text columns hold one of their words", () => {
     ["warranty_claims", "room", "warrantyRoom"],
     ["warranty_claims", "status", "warrantyStatus"],
     ["warranty_claim_events", "action", "warrantyEventAction"],
+    ["supplier_quotes", "kind", "purchaseKind"],
+    ["supplier_quotes", "status", "supplierQuoteStatus"],
+    ["supplier_offers", "status", "supplierOfferStatus"],
+    ["supplier_quote_files", "kind", "supplierQuoteFileKind"],
+    ["sales_contracts", "status", "salesContractStatus"],
+    ["sales_contract_files", "kind", "salesContractFileKind"],
+    ["purchase_invoices", "approval_status", "purchaseInvoiceApproval"],
+    ["payment_remittance_lines", "status", "remittanceLineStatus"],
   ];
 
   it("lists exactly the words of COLUMN_VALUES, for every list there is", async () => {

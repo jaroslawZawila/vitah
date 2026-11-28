@@ -72,6 +72,8 @@ export const subcontractors = pgTable(
     machinery: jsonb("machinery").$type<string[]>().default([]).notNull(),
     // A material supplier: it only delivers, so no CAE documents, workers or obra assignments.
     suppliesOnly: boolean("supplies_only").default(false).notNull(),
+    // Its supplier code (PRV025 = 25), numbered per tenant the first time an offer of it is registered.
+    supplierNumber: integer("supplier_number"),
     // Its CAE status (apta | pendiente | bloqueada) as the rules last worked it out, and the last day that holds
     // (9999-12-31: no date will change it). Derived: written by every write it depends on; null = never worked out.
     caeStatus: text("cae_status").$type<(typeof COLUMN_VALUES.caeStatus)[number]>(),
@@ -85,6 +87,7 @@ export const subcontractors = pgTable(
   (table) => ({
     tenantTaxIdUnique: unique("subcontractors_tenant_tax_id_unique").on(table.tenantId, table.taxId),
     tenantIdUnique: unique("subcontractors_id_tenant_id_unique").on(table.id, table.tenantId),
+    tenantSupplierNumberUnique: unique("subcontractors_tenant_supplier_number_unique").on(table.tenantId, table.supplierNumber),
     // Ley 32/2006 art. 5: three levels of subcontracting at most.
     chainLevelCheck: within("subcontractors_chain_level_check", table.chainLevel, COLUMN_RANGES.chainLevel),
     headcountCheck: check(

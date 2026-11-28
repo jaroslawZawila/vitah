@@ -9,7 +9,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { PurchaseInvoiceForm } from "@repo/core/contract";
-import { createInvoiceAction, updateInvoiceAction } from "../../../actions/purchase-invoices";
+import { createInvoiceAction, readInvoicePdfAction, updateInvoiceAction } from "../../../actions/purchase-invoices";
 import BackLink from "../../components/BackLink";
 import { useIdempotencyKey } from "../../components/useIdempotencyKey";
 import { useObraFormat } from "../../projects/[id]/components/obra/format";
@@ -37,6 +37,8 @@ export default function InvoiceFormScreen({ form, rectifiesId }: { form: Purchas
   );
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [reading, startReading] = useTransition();
+  const [readState, setReadState] = useState<string | null>(null);
   // A new invoice sent twice (a double click, a retry) is registered once.
   const createKey = useIdempotencyKey();
   const parse = f.hundredths;
@@ -80,6 +82,28 @@ export default function InvoiceFormScreen({ form, rectifiesId }: { form: Purchas
     });
   }
 
+  /** Reads the chosen PDF and fills in what it proposes, for a person to check; leaves the rest as typed. */
+  function read() {
+    if (!order || !draft.file) return;
+    const file = draft.file;
+    setReadState(null);
+    startReading(async () => {
+      const data = new FormData();
+      data.set("file", file);
+      const answer = await readInvoicePdfAction(order.id, data);
+      if (!answer.proposal) return setReadState(answer.error ?? "generic");
+      const p = answer.proposal;
+      change({
+        ...(p.number ? { number: p.number } : {}),
+        ...(p.issuedOn ? { issuedOn: p.issuedOn } : {}),
+        ...(p.dueOn ? { dueOn: p.dueOn } : {}),
+        ...(p.baseCents !== null ? { base: f.decimal(p.baseCents / 100) } : {}),
+        ...(p.vatKind ? { vatKind: p.vatKind } : {}),
+      });
+      setReadState("read");
+    });
+  }
+
   const title = editing ? (credit ? t("editCreditTitle") : t("editTitle")) : credit ? t("newCreditTitle") : t("newTitle");
   return (
     <div className="flex flex-col gap-[18px] pb-4">
@@ -107,6 +131,9 @@ export default function InvoiceFormScreen({ form, rectifiesId }: { form: Purchas
         error={error}
         canSave={!!order && invoiceComplete(draft, order, parse)}
         onSave={save}
+        onRead={editing ? undefined : read}
+        reading={reading}
+        readState={readState}
         cancelHref={editing ? invoiceHref(editing.id) : INVOICES_HREF}
       />
     </div>

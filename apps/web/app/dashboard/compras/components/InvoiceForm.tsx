@@ -2,6 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { type PurchaseInvoiceForm } from "@repo/core/contract";
+import { Button } from "@/components/ui/button";
+import FormError from "../../components/FormError";
 import FileSlot from "../../subcontratas/empresas/nueva/steps/FileSlot";
 import { usePurchaseFormat } from "../../projects/[id]/components/purchasing/format";
 import { type InvoiceDraft, type Parse } from "./invoice-draft";
@@ -26,6 +28,9 @@ export default function InvoiceForm({
   canSave,
   onSave,
   cancelHref,
+  onRead,
+  reading = false,
+  readState = null,
 }: {
   form: PurchaseInvoiceForm;
   draft: InvoiceDraft;
@@ -42,6 +47,11 @@ export default function InvoiceForm({
   error: string | null;
   canSave: boolean;
   onSave: () => void;
+  /** Reads the chosen PDF and fills the form with what it proposes; absent where it doesn't apply. */
+  onRead?: () => void;
+  reading?: boolean;
+  /** What the reading said: "read" (check it), or an error code. */
+  readState?: string | null;
   cancelHref: string;
 }) {
   const t = useTranslations("purchasing.invoiceForm");
@@ -106,6 +116,28 @@ export default function InvoiceForm({
                   namespace="purchasing.invoiceForm"
                   errorNamespace="purchasing.errors"
                 />
+                {onRead && draft.file && (
+                  <div className="mt-2 flex flex-col gap-1.5">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full sm:w-fit"
+                      disabled={reading}
+                      onClick={onRead}
+                    >
+                      {reading ? t("reading") : t("readPdf")}
+                    </Button>
+                    {readState === "read" && (
+                      <p className="text-meta text-yel">{t("readDone")}</p>
+                    )}
+                    {readState && readState !== "read" && (
+                      <FormError
+                        namespace="purchasing.errors"
+                        error={readState}
+                      />
+                    )}
+                  </div>
+                )}
               </section>
             )}
           </>

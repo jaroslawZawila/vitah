@@ -10,7 +10,7 @@
 import { useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Download } from "lucide-react";
-import { orderLabel, type PurchaseOrderListItem, type TenantPurchases } from "@repo/core/contract";
+import { orderLabel, type ApprovedOffers, type PurchaseOrderListItem, type TenantPurchases } from "@repo/core/contract";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { Pager } from "@/components/ui/pager";
@@ -22,6 +22,7 @@ import Segmented from "../projects/[id]/components/construction/Segmented";
 import { CheckFilter, GroupFilter, SearchFilter } from "../projects/[id]/components/purchasing/Filters";
 import { orderHref, purchasesHref } from "../projects/[id]/components/purchasing/links";
 import OrderList from "../projects/[id]/components/purchasing/OrderList";
+import { ApprovedOffersCard } from "../projects/[id]/components/purchasing/QuoteViews";
 import { toCsv } from "../projects/[id]/components/purchasing/orders";
 import CompanyKpis from "./components/CompanyKpis";
 import SupplierTable from "./components/SupplierTable";
@@ -44,9 +45,12 @@ function download(name: string, text: string) {
 export default function ComprasScreen({
   purchases,
   query,
+  approved = [],
 }: {
   /** The page of orders (or the suppliers' breakdown) the URL asks for. */
   purchases: TenantPurchases;
+  /** The offers the técnico approved, every obra: Administración's inbox. */
+  approved?: ApprovedOffers["offers"];
   /** The filters as the URL has them. */
   query: OrdersQuery;
 }) {
@@ -102,6 +106,7 @@ export default function ComprasScreen({
           {t("export")}
         </Button>
       </header>
+      <ApprovedOffersCard offers={approved} />
 
       <CompanyKpis summary={purchases.summary} today={today} lateRefs={purchases.summary.lateProjectRefs} />
 

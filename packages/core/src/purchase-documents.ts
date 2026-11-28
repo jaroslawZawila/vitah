@@ -1,5 +1,5 @@
 import { and, asc, db, desc, eq, isNull, purchaseOrderDocumentVersions, purchaseOrderDocuments, sql } from "@repo/db";
-import { requireEditor, type Ctx } from "./context";
+import { requirePurchaseClerk, type Ctx } from "./context";
 import { requirePdf } from "./documents";
 import { idempotent, type Once } from "./idempotency";
 import { parse } from "./inputs/fields";
@@ -121,7 +121,7 @@ async function addVersion(
  * once however often its request comes: ./purchase-amendments), not the body's.
  */
 export async function addOrderDocument(ctx: Ctx, orderId: string, input: Record<string, unknown>, idempotencyKey?: string) {
-  requireEditor(ctx);
+  requirePurchaseClerk(ctx);
   return idempotent<{ documentId: string; version: number }>(ctx, "purchase.document.create", { orderId }, { ...input, idempotencyKey }, async (once) => {
     const order = await requireOrder(ctx, orderId);
     // Title, PDF, note: in that order, as always.
@@ -140,7 +140,7 @@ export async function addOrderDocument(ctx: Ctx, orderId: string, input: Record<
 
 /** Body: { file (PDF), note? (why it replaces the last) }: the document's next version. → { documentId, version } */
 export async function addOrderDocumentVersion(ctx: Ctx, orderId: string, documentId: string, input: Record<string, unknown>) {
-  requireEditor(ctx);
+  requirePurchaseClerk(ctx);
   const order = await requireOrder(ctx, orderId);
   const document = await requireDocument(ctx, order, documentId);
   const file = await requirePdf(input.file);
@@ -154,7 +154,7 @@ export async function addOrderDocumentVersion(ctx: Ctx, orderId: string, documen
  * row, versions and files stay (a soft delete). Removed already: `not_found`.
  */
 export async function deleteOrderDocument(ctx: Ctx, orderId: string, documentId: string) {
-  requireEditor(ctx);
+  requirePurchaseClerk(ctx);
   const order = await requireOrder(ctx, orderId);
   const document = await requireDocument(ctx, order, documentId);
   await db.transaction(async (tx) => {
@@ -206,7 +206,7 @@ export async function openPurchaseFile(ctx: Ctx, orderId: string): Promise<Store
 
 /** Body: { file } (PDF): a new version of the first document, or the first document (named after the file). */
 export async function uploadPurchaseFile(ctx: Ctx, orderId: string, input: Record<string, unknown>) {
-  requireEditor(ctx);
+  requirePurchaseClerk(ctx);
   const order = await requireOrder(ctx, orderId);
   const file = await requirePdf(input.file);
   const first = await firstDocument(ctx, orderId);
@@ -220,7 +220,7 @@ export async function uploadPurchaseFile(ctx: Ctx, orderId: string, input: Recor
 
 /** Removes the first document. */
 export async function deletePurchaseFile(ctx: Ctx, orderId: string) {
-  requireEditor(ctx);
+  requirePurchaseClerk(ctx);
   await requireOrder(ctx, orderId);
   const first = await firstDocument(ctx, orderId);
   if (!first) fail("not_found");

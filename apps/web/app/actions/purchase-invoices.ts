@@ -5,6 +5,9 @@
 // invoice's page and form, and an order's payment schedule.
 
 import {
+  canKeepPurchases,
+  invoiceExtractionService,
+  type InvoiceProposal,
   purchaseInvoicesService as svc,
   type InvoiceListQuery,
   type OrderMilestonesInput,
@@ -12,31 +15,45 @@ import {
   type PurchaseInvoiceChangesInput,
 } from "@repo/core";
 import { fieldsWithFile } from "../../lib/api";
-import { mutateDashboard, read, type ObraState } from "./run";
+import { mutate, mutateDashboard, read, type ObraState } from "./run";
 
 // ─── Reads ───────────────────────────────────────────────────────────────────
 
 /** The tenant's invoices: the page and filters of `query` (all of them without one). */
 export async function getInvoices(query: InvoiceListQuery = {}) {
   const result = await read((ctx) => svc.listInvoices(ctx, {}, query));
-  return result && { invoices: result.data, canManage: result.canManage };
+  return (
+    result && {
+      invoices: result.data,
+      canManage: canKeepPurchases(result.role),
+    }
+  );
 }
 
 /** The payments forecast and the payments made: the page of `query` (all of them without one). */
 export async function getPayments(query: PageQuery = {}) {
   const result = await read((ctx) => svc.listPayments(ctx, {}, query));
-  return result && { payments: result.data, canManage: result.canManage };
+  return (
+    result && {
+      payments: result.data,
+      canManage: canKeepPurchases(result.role),
+    }
+  );
 }
 
 export async function getInvoice(invoiceId: string) {
   const result = await read((ctx) => svc.getInvoice(ctx, invoiceId));
-  return result && { invoice: result.data, canManage: result.canManage };
+  return (
+    result && { invoice: result.data, canManage: canKeepPurchases(result.role) }
+  );
 }
 
 /** What a new invoice (on `orderId`) or `invoiceId`, edited, picks from. */
 export async function getInvoiceForm(query: { orderId?: string; invoiceId?: string }) {
   const result = await read((ctx) => svc.getInvoiceForm(ctx, query));
-  return result && { form: result.data, canManage: result.canManage };
+  return (
+    result && { form: result.data, canManage: canKeepPurchases(result.role) }
+  );
 }
 
 /** The rail's Compras counts; null when they can't be read. */
@@ -93,4 +110,13 @@ export async function deletePaymentAction(paymentId: string): Promise<ObraState>
 /** The order's payment schedule: [{ id?, concept, amountCents }], [] to drop it. */
 export async function setOrderMilestonesAction(orderId: string, milestones: OrderMilestonesInput["milestones"]): Promise<ObraState> {
   return write((ctx) => svc.setOrderMilestones(ctx, orderId, { milestones }));
+}
+
+/** FormData: { file }: what the automatic reading proposes for the order's new invoice; nothing is saved. */
+export async function readInvoicePdfAction(orderId: string, formData: FormData): Promise<{ proposal?: InvoiceProposal; error?: string }> {
+  let proposal: InvoiceProposal | undefined;
+  const state = await mutate<string>(null, async (ctx) => {
+    proposal = await invoiceExtractionService.readInvoicePdf(ctx, orderId, formData.get("file"));
+  });
+  return state?.success ? { proposal } : { error: state?.error ?? "generic" };
 }

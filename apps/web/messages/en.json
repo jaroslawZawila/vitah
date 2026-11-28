@@ -75,9 +75,16 @@
       "payments": "Payments",
       "dueCount": "{count, plural, one {# invoice overdue or due soon} other {# invoices overdue or due soon}}",
       "requests": "Requests",
-      "suppliers": "Suppliers"
+      "suppliers": "Suppliers",
+      "quotes": "Quote requests",
+      "remittances": "Remittances"
     },
-    "officeContact": "Client contact"
+    "officeContact": "Client contact",
+    "sales": "Sales",
+    "salesTabs": {
+      "invoices": "Invoices and collections",
+      "contracts": "Contracts"
+    }
   },
   "account": {
     "passwordPolicy": "At least {min} characters, with an uppercase letter and a number.",
@@ -181,7 +188,8 @@
       "deleted": "Deleted items",
       "forbidden": "No permission",
       "portal": "Portal",
-      "officeContact": "Client contact"
+      "officeContact": "Client contact",
+      "sales": "Sales"
     },
     "withPart": "{section} — {part}",
     "documentTitle": "{label} · ViTAH"
@@ -387,6 +395,7 @@
     "roles": {
       "admin": "Administrator",
       "manager": "Manager",
+      "administration": "Administration",
       "viewer": "Viewer"
     },
     "statuses": {
@@ -765,7 +774,10 @@
         "paymentRegistered": "Payment recorded: {amount}, paid {date}",
         "paymentCorrected": "Payment corrected: {amount}, paid {date}. Before: {previousAmount}, paid {previousDate}",
         "paymentCancelled": "Payment undone: {amount}, paid {date}"
-      }
+      },
+      "invoiceNumber": "Invoice number",
+      "invoiceNumberHint": "The one Administration gave it. If you are correcting the PDF of the same invoice, you can leave it empty.",
+      "invoiceNumbered": "Invoice {number}"
     },
     "errors": {
       "missing_fields": "Fill in the required fields.",
@@ -807,7 +819,8 @@
       "links_frozen": "The linked changes can't be touched: the client has it to approve, or the revision is decided.",
       "exclusion_exists": "The list already has a line with that text.",
       "exclusion_library_full": "The company list is full: remove a line from the list before saving another.",
-      "too_many_exclusions": "This budget already has the most costs not included it can: remove one before adding another."
+      "too_many_exclusions": "This budget already has the most costs not included it can: remove one before adding another.",
+      "duplicate_number": "Another invoice already has that number."
     }
   },
   "construction": {
@@ -3498,13 +3511,24 @@
       "request_not_approved": "The request is no longer approved (it was ordered or cancelled meanwhile). Go back to it to see what happened.",
       "no_changes": "The change order changes no line: change an amount, add or remove a line, or whether it closes it.",
       "amendment_incomplete": "Write the reason and keep at least one line with its amount.",
-      "below_invoiced": "A line can’t go below what has already been invoiced on it."
+      "below_invoiced": "A line can’t go below what has already been invoiced on it.",
+      "line_taken": "One of its budget lines already has another approved offer.",
+      "offer_not_received": "This offer can no longer be approved: it is approved or cancelled.",
+      "missing_documents": "A PDF or an e-mail is missing. Confirm “Save anyway” to save it like this.",
+      "invalid_iban": "The IBAN is not valid: check its digits.",
+      "not_approved": "One of the invoices is not approved.",
+      "no_account": "A supplier has no bank account.",
+      "account_unverified": "A supplier's account is not verified.",
+      "in_remittance": "One of the invoices is already in another pending remittance.",
+      "unreadable": "The PDF could not be read. Fill in the data by hand.",
+      "ai_limit_reached": "The monthly AI limit has been reached. Fill in the data by hand."
     },
     "views": {
       "label": "View",
       "lines": "Line items",
       "orders": "Orders",
-      "requests": "Requests"
+      "requests": "Requests",
+      "offers": "Offers"
     },
     "progress": {
       "to_contract": "To contract",
@@ -3880,7 +3904,10 @@
       "saveChanges": "Save changes",
       "cancel": "Cancel",
       "saving": "Saving…",
-      "paidLocked": "It has payments: only its number, dates and notes can change."
+      "paidLocked": "It has payments: only its number, dates and notes can change.",
+      "readPdf": "Read data from the PDF",
+      "reading": "Reading…",
+      "readDone": "Data proposed by the automatic reading: check all of it before saving. What the PDF doesn't say is left as it was."
     },
     "requests": {
       "status": {
@@ -4145,6 +4172,167 @@
       "seen": "Seen by {by} on {date}",
       "checked": "Reviewed on {date}",
       "skippedHint": "The company has reached its monthly AI limit. Ask again once there is room."
+    },
+    "quotes": {
+      "docCount": "{pdfs} PDF · {emails, plural, one {# e-mail} other {# e-mails}}",
+      "incomplete": "Incomplete documents",
+      "status": {
+        "pending": "Pending",
+        "offer_received": "Offer received",
+        "cancelled": "Cancelled"
+      },
+      "offerStatus": {
+        "received": "Awaiting selection",
+        "approved": "Offer approved",
+        "cancelled": "Cancelled"
+      },
+      "table": {
+        "subject": "Subject",
+        "project": "Project",
+        "supplier": "Supplier",
+        "requestedOn": "Requested on",
+        "documents": "Documents",
+        "status": "Status",
+        "offers": "Offers received",
+        "offer": {
+          "approved": "approved",
+          "cancelled": "cancelled"
+        }
+      },
+      "page": {
+        "eyebrow": "Purchasing",
+        "title": "Quote requests",
+        "description": "Requests for an offer to suppliers and subcontractors, one per supplier, and the offers received. Pick the project above.",
+        "new": "New request",
+        "pickObra": "Pick a project to create a request.",
+        "none": "No requests yet.",
+        "footnote": "The technician approves the offer to contract in the project's Purchasing tab (Offers view). Offers not chosen are not rejected: they stay filed with their code."
+      },
+      "form": {
+        "title": "New request",
+        "subjectCode": "Subject code",
+        "subjectCodeHint": "2 to 8 letters or digits, e.g. EST.",
+        "subject": "Subject or supply",
+        "supplier": "Supplier",
+        "supplierHint": "Registered suppliers only.",
+        "kind": "Type",
+        "kinds": {
+          "material": "Material",
+          "subcontract": "Subcontract"
+        },
+        "requestedOn": "Request date",
+        "noAnswerDate": "There is no answer date.",
+        "files": "Documents (PDF and .eml or .msg e-mails)",
+        "filesHint": "Up to 4 MB each. They are kept in the request's folder.",
+        "removeFile": "Remove",
+        "notes": "Notes",
+        "cancel": "Cancel",
+        "save": "Save",
+        "saving": "Saving…",
+        "missing": {
+          "title": "A document is missing",
+          "body": "You have not attached: {what}.",
+          "kinds": {
+            "pdf": "a PDF",
+            "email": "an e-mail"
+          },
+          "flag": "If you save it like this, the request is marked “Incomplete documents”. Its status does not change.",
+          "back": "Go back and attach",
+          "saveAnyway": "Save anyway"
+        }
+      },
+      "offerForm": {
+        "title": "Register an offer received",
+        "code": "Code:",
+        "codePending": "PRV…-{sequence} (the supplier gets its code on saving)",
+        "receivedOn": "Date received",
+        "lines": "Budget lines",
+        "linesHint": "Required. Tick the lines it covers and each one's amount, without VAT.",
+        "cost": "Planned cost {amount}",
+        "contracted": "already contracted {amount}",
+        "amountFor": "Amount for {line}",
+        "total": "Offer amount:",
+        "withoutVat": "without VAT",
+        "files": "The offer's documents",
+        "notes": "Notes",
+        "cancel": "Cancel",
+        "save": "Save offer",
+        "saving": "Saving…"
+      },
+      "offer": {
+        "received": "Received on {date}",
+        "withoutVat": "without VAT",
+        "lineGone": "Line no longer in the budget",
+        "cost": "Planned cost {amount}",
+        "approvedBy": "Approved by {name} on {date}",
+        "order": "Order PED-{number}"
+      },
+      "files": {
+        "none": "The folder is empty.",
+        "kinds": {
+          "pdf": "PDF",
+          "email": "E-mail"
+        }
+      },
+      "history": {
+        "created": "Request created",
+        "files_added": "Documents added",
+        "offer_registered": "Offer {code} registered",
+        "offer_approved": "Offer {code} approved by the technician",
+        "offer_cancelled": "Offer {code} cancelled",
+        "approval_reopened": "Order cancelled: the offer is awaiting selection again",
+        "cancelled": "Request cancelled"
+      },
+      "detail": {
+        "back": "Quote requests",
+        "eyebrow": "Quote request · {ref}",
+        "summary": "{supplier} · requested on {date}",
+        "incomplete": "Saved with incomplete documents.",
+        "offers": "Offers received",
+        "registerOffer": "Register offer",
+        "noOffers": "No offer received yet.",
+        "toApprove": "See in the project",
+        "cancelOffer": "Cancel offer",
+        "approvalHint": "The technician approves an offer in the project's Purchasing tab; Administration then formalises the order.",
+        "folder": "Request folder",
+        "addFiles": "Add documents",
+        "history": "History",
+        "cancelQuote": "Cancel request"
+      },
+      "confirm": {
+        "cancelOffer": {
+          "title": "Cancel offer {code}?",
+          "description": "It is kept with its documents and its code, which is never used again.",
+          "confirm": "Cancel offer"
+        },
+        "cancelQuote": {
+          "title": "Cancel the request?",
+          "description": "It is kept with its documents and history.",
+          "confirm": "Cancel request"
+        },
+        "approve": {
+          "title": "Approve offer {code}?",
+          "description": "The order to {supplier} is created for Administration to formalise. The other offers are not rejected.",
+          "confirm": "Approve offer"
+        }
+      },
+      "project": {
+        "title": "Offers received",
+        "description": "The offers Administration has registered for this project, under each chapter they cover. Approve the one you want to contract.",
+        "none": "No offers for this project yet.",
+        "chapter": "Chapter {code}",
+        "chapterApproved": "· has an approved offer",
+        "approve": "Approve offer",
+        "footnote": "Approving creates the order as “Order being processed” for Administration. Nothing is generated or sent to the supplier from here."
+      },
+      "inbox": {
+        "title": "Offers approved by the technician",
+        "waiting": "{count, plural, =0 {None to process} one {# to process} other {# to process}}",
+        "approved": "approved on {date} by {name}",
+        "pending": "Order being processed",
+        "noOrder": "No order",
+        "hint": "Each approval creates its order once only. The award is the technician's: here it is only processed."
+      }
     }
   },
   "vatBasis": {
@@ -4417,6 +4605,186 @@
       "invalid_input": "Check the details: one of them is not valid.",
       "not_found": "This claim no longer exists.",
       "forbidden": "You may not handle warranty claims."
+    }
+  },
+  "sales": {
+    "tabs": {
+      "label": "Sales sections",
+      "invoices": "Invoices and collections",
+      "contracts": "Contracts"
+    },
+    "errors": {
+      "generic": "It could not be saved. Try again.",
+      "not_accepted": "The project has no budget revision marked as accepted.",
+      "missing_file": "The file, or the signed copy, is missing.",
+      "invalid_file_type": "Unexpected file type: Word (.docx) for a version, PDF for the signed copy and annexes.",
+      "file_too_large": "The file is over 4 MB.",
+      "missing_fields": "Confirm both signatures.",
+      "forbidden": "You are not allowed to do this.",
+      "not_found": "Not found."
+    },
+    "invoiceable": {
+      "eyebrow": "Sales",
+      "title": "Invoices and collections",
+      "description": "Milestones met and not invoiced, every project. Each was met when the technician finished its last phase in Construction control; the invoice and the collections are recorded on the milestone's page.",
+      "count": "{count, plural, one {# milestone to invoice} other {# milestones to invoice}}",
+      "none": "No milestones met without an invoice.",
+      "obra": "Project",
+      "client": "Client",
+      "hito": "Milestone",
+      "amount": "Amount",
+      "metOn": "Met",
+      "state": "Status",
+      "met": "Milestone met",
+      "since": "Met on {date}",
+      "footnote": "A milestone met neither creates nor sends the invoice: Administration issues it and records it with its number, date and PDF."
+    },
+    "contracts": {
+      "eyebrow": "Sales",
+      "title": "Contracts",
+      "description": "Contracts with the client, generated from the budget revision the technician marked as accepted.",
+      "search": "Search by project, client or address",
+      "status": "Status",
+      "allStates": "All statuses",
+      "state": {
+        "to_generate": "To generate",
+        "pending_signature": "Awaiting signature",
+        "signed": "Signed",
+        "no_revision": "No accepted revision"
+      },
+      "obra": "Project",
+      "client": "Client",
+      "acceptedRevision": "Accepted revision",
+      "amount": "Amount",
+      "revision": "R{number}",
+      "noRevision": "No accepted revision",
+      "generate": "Generate contract",
+      "open": "Open contract",
+      "none": "No projects with an accepted revision or a contract.",
+      "footnote": "“Generate contract” only works once the technician has marked a revision as accepted. A later revision never changes a contract: changes come as annexes."
+    },
+    "contract": {
+      "back": "Contracts",
+      "eyebrow": "Contract · {ref}",
+      "summary": "{address} · revision R{number}",
+      "status": {
+        "pending_signature": "Awaiting signature",
+        "signed": "Signed"
+      },
+      "files": "Contract file",
+      "downloadWord": "Download the current Word",
+      "kind": {
+        "word": "Word v{version}",
+        "signed": "Signed v{version}",
+        "annex": "Annex {version}"
+      },
+      "filesHint": "Every file is a new version: nothing is overwritten or deleted. The newest Word is the current one. The first comes from a provisional template until the corporate one is supplied.",
+      "uploadKind": "What you upload",
+      "kinds": {
+        "word": "Corrected version (Word)",
+        "signed": "Copy signed by both parties (PDF)",
+        "annex": "Annex (PDF)"
+      },
+      "file": "File",
+      "note": "Note (why it changes)",
+      "upload": "Upload",
+      "uploading": "Uploading…",
+      "signatures": "Signature check",
+      "needSigned": "Upload the copy signed by both parties to check the signatures.",
+      "companySigned": "The company's signature is there",
+      "clientSigned": "The client's signature is there",
+      "confirmSigned": "Confirm “Signed”",
+      "pendingSignatures": "Waiting for Administration to check the signatures.",
+      "signedBy": "Signatures checked by {name} on {date}.",
+      "hitos": "The revision's payment milestones",
+      "hitosHint": "As they are in the accepted revision, without VAT."
+    }
+  },
+  "remittances": {
+    "review": {
+      "title": "Invoice review",
+      "question": "Does it match what was ordered and what was really supplied or done?",
+      "status": {
+        "pending_review": "Pending review",
+        "approved": "Approved",
+        "incident": "Incident"
+      },
+      "note": "Note (required for an incident)",
+      "approve": "Approve",
+      "incident": "Incident",
+      "reopen": "Review again",
+      "hint": "Approval is apart from payment. Only an approved invoice can go into a remittance."
+    },
+    "bank": {
+      "title": "Bank details",
+      "verified": "Verified",
+      "unverified": "Not verified",
+      "holder": "Holder: {holder}",
+      "entered": "Entered by {name} on {date}",
+      "verifiedBy": "Verified by {name} on {date}: {note}",
+      "unverifiedHint": "It goes into no remittance until a person verifies it by another channel.",
+      "how": "How it was verified",
+      "howPlaceholder": "Call to the record's phone, bank certificate…",
+      "verify": "Record verification",
+      "none": "No bank account.",
+      "iban": "IBAN",
+      "newIban": "New IBAN",
+      "holderLabel": "Account holder",
+      "changeHint": "A change creates a new, unverified account; the previous one stays in the history.",
+      "change": "Change account",
+      "save": "Save account",
+      "history": "{count, plural, one {# previous account} other {# previous accounts}}",
+      "replaced": "replaced on {date}"
+    },
+    "list": {
+      "eyebrow": "Purchasing",
+      "title": "Remittances",
+      "description": "SEPA transfer files to import in online banking. Generating a remittance pays nothing: each transfer is confirmed once the bank executes it.",
+      "new": "New remittance",
+      "none": "No remittances yet.",
+      "meta": "Prepared on {date} · execution {requested} · {count, plural, one {# transfer} other {# transfers}} · {name}",
+      "pending": "{count, plural, one {# to confirm} other {# to confirm}}",
+      "done": "Confirmed",
+      "hint": "Amounts",
+      "form": {
+        "eyebrow": "Purchasing · Remittances",
+        "title": "New remittance",
+        "description": "Tick the approved invoices you want to pay, from any project. Each goes for what it owes now.",
+        "none": "No invoices with an amount owed.",
+        "due": "due {date}",
+        "blocked": {
+          "not_approved": "Not approved",
+          "no_account": "No bank account",
+          "account_unverified": "Account not verified",
+          "in_remittance": "Already in a remittance"
+        },
+        "requestedOn": "Requested execution date",
+        "debtorName": "Payer (company)",
+        "debtorIban": "Account to charge (IBAN)",
+        "total": "{count, plural, one {# invoice} other {# invoices}}",
+        "generate": "Generate remittance",
+        "generating": "Generating…",
+        "hint": "SEPA pain.001.001.03 format. The authorised person imports it and approves the transfers in the bank."
+      },
+      "detail": {
+        "back": "Remittances",
+        "summary": "Execution {date} · {name} · {iban} · {amount}",
+        "download": "Download XML",
+        "notPaid": "No invoice is taken as paid by generating or importing this file. Confirm each transfer once the bank has executed it.",
+        "status": {
+          "pending": "To confirm",
+          "executed": "Executed",
+          "rejected": "Rejected"
+        },
+        "resolved": "Confirmed by {name} on {date}",
+        "paidOn": "Execution date",
+        "amount": "Amount executed",
+        "amountPlaceholder": "Amount (if partial)",
+        "proof": "Bank proof (PDF)",
+        "note": "Note",
+        "executed": "Executed by the bank",
+        "rejected": "Rejected"
+      }
     }
   }
 }

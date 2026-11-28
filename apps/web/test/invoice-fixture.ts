@@ -49,6 +49,7 @@ export function invoiceItem(overrides: Partial<PurchaseInvoiceListItem> = {}): P
     retainedCents: 150_000,
     state: "partial",
     overdueDays: null,
+    approvalStatus: "pending_review",
     hasFile: true,
     createdAt: "2026-09-24T09:00:00.000Z",
     ...overrides,

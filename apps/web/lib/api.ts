@@ -136,6 +136,42 @@ export function fieldsWithFile(form: FormData): Record<string, unknown> {
   return { ...parsed, ...(file instanceof Blob ? { file } : {}) };
 }
 
+/**
+ * A form that carries several files: its fields as JSON in a `data` part and the files in `files` (repeated).
+ * The server actions and the multipart API bodies share it.
+ */
+export function fieldsWithFiles(form: FormData): {
+  fields: Record<string, unknown>;
+  files: Blob[];
+} {
+  const fields = fieldsWithFile(form);
+  delete fields.file;
+  return {
+    fields,
+    files: form
+      .getAll("files")
+      .filter((part): part is File => part instanceof File),
+  };
+}
+
+/** A body with several files (`fieldsWithFiles`), or JSON with none; the `Idempotency-Key` header joins the fields. */
+export async function readWithFiles(
+  request: Request,
+): Promise<{ fields: Record<string, unknown>; files: Blob[] }> {
+  const key = request.headers.get("idempotency-key");
+  const withKey = (fields: Record<string, unknown>) =>
+    key === null ? fields : { ...fields, idempotencyKey: key };
+  if (!request.headers.get("content-type")?.startsWith("multipart/form-data"))
+    return { fields: withKey(await readJson(request)), files: [] };
+  try {
+    const { fields, files } = fieldsWithFiles(await request.formData());
+    return { fields: withKey(fields), files };
+  } catch (error) {
+    if (error instanceof CoreError) throw error;
+    throw new CoreError("invalid_body", 400);
+  }
+}
+
 /** A body that may carry a file: JSON, or multipart as `fieldsWithFile` reads it. */
 export async function readWithFile(request: Request): Promise<Record<string, unknown>> {
   if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) return readJson(request);
