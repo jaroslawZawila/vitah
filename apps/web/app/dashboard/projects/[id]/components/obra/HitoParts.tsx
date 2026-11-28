@@ -265,6 +265,13 @@ export function HitoFileForm({
         {/* The acta's date is when it was signed; an invoice defaults to today. */}
         <Input id="hito-date" name="date" type="date" required={kind === "acta"} />
       </Field>
+      {kind === "invoice" && (
+        <Field>
+          <Label htmlFor="hito-number">{t("invoiceNumber")}</Label>
+          <Input id="hito-number" name="number" maxLength={40} />
+          <FieldDescription>{t("invoiceNumberHint")}</FieldDescription>
+        </Field>
+      )}
       <FormError namespace="obra.errors" error={tooLarge ? "file_too_large" : error} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onCancel}>

@@ -26,7 +26,11 @@ export type ObraState = ActionState<ObraError>;
 export async function read<T>(fn: (ctx: Ctx) => Promise<T>, { optional = false } = {}) {
   const ctx = await requireSession();
   try {
-    return { data: await fn(ctx), canManage: canEdit(ctx.role) };
+    return {
+      data: await fn(ctx),
+      canManage: canEdit(ctx.role),
+      role: ctx.role,
+    };
   } catch (err) {
     if (!(err instanceof CoreError)) throw err;
     if (err.status === 403) forbidden();

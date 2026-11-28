@@ -1,0 +1,221 @@
+"use client";
+
+// Container for a request for an offer: its folder (add files; none is ever deleted), the offers received
+// (register one, cancel one not approved) and the request's history. Administración and admins write; approving an
+// offer is the técnico's, in the project's Compras. The views take props only.
+
+import Link from "next/link";
+import { useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Plus } from "lucide-react";
+import type { SupplierQuoteDetail, SupplierQuoteForm } from "@repo/core/contract";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { useFormat } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import {
+  addQuoteFilesAction,
+  cancelOfferAction,
+  cancelQuoteAction,
+  registerOfferAction,
+} from "../../../../actions/supplier-quotes";
+import BackLink from "../../../components/BackLink";
+import FormError from "../../../components/FormError";
+import { useConfirm } from "../../../components/useConfirm";
+import { useIdempotencyKey } from "../../../components/useIdempotencyKey";
+import { offersViewHref, quotesHref } from "../../../projects/[id]/components/purchasing/links";
+import {
+  OfferCard,
+  OfferForm,
+  QuoteFiles,
+  QuoteHistory,
+  QuoteStatusPill,
+  type NewOfferValues,
+} from "../../../projects/[id]/components/purchasing/QuoteViews";
+
+export default function QuoteScreen({
+  quote,
+  form,
+  canRegister,
+  today,
+}: {
+  quote: SupplierQuoteDetail;
+  /** The obra's lines and next offer number; null for who doesn't register offers. */
+  form: SupplierQuoteForm | null;
+  canRegister: boolean;
+  today: string;
+}) {
+  const t = useTranslations("purchasing.quotes.detail");
+  const tc = useTranslations("purchasing.quotes.confirm");
+  const f = useFormat();
+  const router = useRouter();
+  const [offering, setOffering] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const { submit } = useIdempotencyKey();
+  const { ask, dialog } = useConfirm("purchasing.errors");
+  const fileInput = useRef<HTMLInputElement>(null);
+  const offerCodes = new Map(quote.offers.map((o) => [o.id, o.code]));
+  const live = quote.offers.some((o) => o.status !== "cancelled");
+
+  function register(values: NewOfferValues) {
+    setError(null);
+    startTransition(async () => {
+      const { files, notes, ...fields } = values;
+      const result = await submit(values, (idempotencyKey) => {
+        const data = new FormData();
+        data.set("data", JSON.stringify({ ...fields, notes: notes || null, idempotencyKey }));
+        for (const file of files) data.append("files", file);
+        return registerOfferAction(quote.id, data);
+      });
+      if (result?.success) {
+        setOffering(false);
+        router.refresh();
+      } else setError(result?.error ?? "generic");
+    });
+  }
+
+  function addFiles(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setError(null);
+    startTransition(async () => {
+      const data = new FormData();
+      for (const file of Array.from(files)) data.append("files", file);
+      const result = await addQuoteFilesAction(quote.id, data);
+      if (fileInput.current) fileInput.current.value = "";
+      if (result?.success) router.refresh();
+      else setError(result?.error ?? "generic");
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-[18px]">
+      <header className="flex flex-col gap-1.5">
+        <BackLink href={quotesHref(quote.projectId)} />
+        <span className="eyebrow">{t("eyebrow", { ref: quote.projectRef })}</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1>
+            {quote.subjectCode} · {quote.subject}
+          </h1>
+          <QuoteStatusPill status={quote.status} />
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {t("summary", {
+            supplier: quote.supplierCode ? `${quote.supplierCode} · ${quote.supplierName}` : quote.supplierName,
+            date: f.date(quote.requestedOn),
+          })}
+        </p>
+        {quote.incompleteDocs && <p className="text-sm text-warn">{t("incomplete")}</p>}
+      </header>
+
+      <FormError namespace="purchasing.errors" error={error} />
+
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2>{t("offers")}</h2>
+          {canRegister && quote.status !== "cancelled" && !offering && form && (
+            <Button className="w-full sm:w-auto" onClick={() => setOffering(true)}>
+              <Plus aria-hidden />
+              {t("registerOffer")}
+            </Button>
+          )}
+        </div>
+        {offering && form && (
+          <OfferForm
+            quote={quote}
+            form={form}
+            today={today}
+            pending={pending}
+            error={error}
+            onSubmit={register}
+            onCancel={() => setOffering(false)}
+          />
+        )}
+        {quote.offers.length === 0 && !offering && <p className="text-sm text-muted-foreground">{t("noOffers")}</p>}
+        <div className="grid gap-3 lg:grid-cols-2">
+          {quote.offers.map((offer) => (
+            <OfferCard
+              key={offer.id}
+              offer={offer}
+              actions={
+                <>
+                  {offer.status === "received" && (
+                    <Link
+                      href={offersViewHref(quote.projectId)}
+                      className={cn(buttonVariants({ variant: "outline" }), "w-full sm:w-auto")}
+                    >
+                      {t("toApprove")}
+                    </Link>
+                  )}
+                  {canRegister && offer.status === "received" && (
+                    <Button
+                      variant="ghost-destructive"
+                      className="w-full sm:w-auto"
+                      onClick={() =>
+                        ask({
+                          key: "cancelOffer",
+                          t: tc,
+                          values: { code: offer.code },
+                          destructive: true,
+                          action: () => cancelOfferAction(offer.id),
+                        })
+                      }
+                    >
+                      {t("cancelOffer")}
+                    </Button>
+                  )}
+                </>
+              }
+            />
+          ))}
+        </div>
+        <p className="text-meta text-muted-foreground">{t("approvalHint")}</p>
+      </section>
+
+      <Card className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2>{t("folder")}</h2>
+          {canRegister && (
+            <label className={cn(buttonVariants({ variant: "outline" }), "w-full cursor-pointer sm:w-auto")}>
+              {t("addFiles")}
+              <input
+                ref={fileInput}
+                type="file"
+                multiple
+                accept=".pdf,.eml,.msg"
+                className="sr-only"
+                onChange={(e) => addFiles(e.target.files)}
+              />
+            </label>
+          )}
+        </div>
+        <QuoteFiles quote={quote} offerCodes={offerCodes} />
+      </Card>
+
+      <Card className="flex flex-col gap-3">
+        <h2>{t("history")}</h2>
+        <QuoteHistory events={quote.events} />
+      </Card>
+
+      {canRegister && quote.status !== "cancelled" && !live && (
+        <div>
+          <Button
+            variant="ghost-destructive"
+            onClick={() =>
+              ask({
+                key: "cancelQuote",
+                t: tc,
+                destructive: true,
+                action: () => cancelQuoteAction(quote.id),
+              })
+            }
+          >
+            {t("cancelQuote")}
+          </Button>
+        </div>
+      )}
+      {dialog}
+    </div>
+  );
+}

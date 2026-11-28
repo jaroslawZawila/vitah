@@ -8,6 +8,9 @@ export const userRoleEnum = pgEnum("user_role", [
   "admin",
   "manager",
   "viewer",
+  // Administración: formalises and records purchases and sales (orders, invoices, payments, contracts,
+  // collections); never takes a technical decision (approving an offer, accepting a revision, finishing works).
+  "administration",
   // Homeowner using the mobile app. Cannot sign in to the portal.
   "client",
 ]);

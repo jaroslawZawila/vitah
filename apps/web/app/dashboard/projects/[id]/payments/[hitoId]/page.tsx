@@ -24,6 +24,7 @@ export default async function ProjectHitoPage({
       today={todayInSpain()}
       photos={result.photos}
       canManage={result.canManage}
+      canBill={result.canBill}
     />
   );
 }

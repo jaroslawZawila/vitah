@@ -1,5 +1,5 @@
 import { db, eq, max, purchaseOrderAmendments, purchaseOrderLines, purchaseOrders, sql } from "@repo/db";
-import { requireEditor, type Ctx } from "./context";
+import { requirePurchaseClerk, type Ctx } from "./context";
 import { canAmend } from "./contract";
 import { requirePdf } from "./documents";
 import { idempotent, type Once } from "./idempotency";
@@ -41,7 +41,7 @@ type Made = { amendmentId: string; number: number; deltaCents: number };
  * didn't (the document has a key of its own, the modificado's id).
  */
 export async function amendPurchase(ctx: Ctx, orderId: string, input: Record<string, unknown>) {
-  requireEditor(ctx);
+  requirePurchaseClerk(ctx);
   const made = await idempotent<Made>(ctx, "purchase.amendment.create", { orderId }, input, (once) => recordAmendment(ctx, orderId, input, once));
   // Read again here: a retry answered from its key has checked nothing.
   const { file: sent, documentTitle: title } = parse(amendmentSchema.pick({ documentTitle: true, file: true }), input);

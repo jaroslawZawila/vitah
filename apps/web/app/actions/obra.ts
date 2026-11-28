@@ -6,6 +6,7 @@
 
 import {
   budgetService,
+  canKeepPurchases,
   hitosService,
   obraService,
   photosService,
@@ -37,7 +38,11 @@ export async function getProjectHito(projectId: string, hitoId: string) {
       hitosService.getHito(ctx, projectId, hitoId),
       photosService.listPhotos(ctx, projectId),
     ]);
-    return { hito, photos };
+    return {
+      hito,
+      photos,
+      canBill: canKeepPurchases(ctx.role),
+    };
   });
   return result && { ...result.data, canManage: result.canManage };
 }

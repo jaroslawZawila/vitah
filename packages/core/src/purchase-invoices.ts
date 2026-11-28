@@ -24,7 +24,7 @@ import {
   users,
 } from "@repo/db";
 import { isUniqueViolation } from "./accounts";
-import { requireEditor, type Ctx } from "./context";
+import { requirePurchaseClerk, type Ctx } from "./context";
 import {
   DUE_SOON_DAYS,
   countsAsContracted,
@@ -672,7 +672,7 @@ async function lockPlacedOrder(tx: Tx, orderId: string) {
  * Only a placed order takes invoices. → { invoiceId }
  */
 export async function createInvoice(ctx: Ctx, orderId: string, input: Record<string, unknown>) {
-  requireEditor(ctx);
+  requirePurchaseClerk(ctx);
   return idempotent<{ invoiceId: string }>(ctx, "purchase.invoice.create", { orderId }, input, (once) => registerInvoice(ctx, orderId, input, once));
 }
 
@@ -872,7 +872,7 @@ async function paidAgainst(run: Tx | typeof db, invoice: InvoiceRow) {
  * otherwise. Each change is logged with its previous value. → { invoiceId }
  */
 export async function updateInvoice(ctx: Ctx, invoiceId: string, input: Record<string, unknown>) {
-  requireEditor(ctx);
+  requirePurchaseClerk(ctx);
   const invoice = await requireInvoice(ctx, invoiceId);
   const { lines: givenLines, ...parsed } = changesOf(parse(invoiceChangesSchemas[invoice.kind], input));
   // Sent: an array, or null (back to the order's proportions).
@@ -914,7 +914,16 @@ export async function updateInvoice(ctx: Ctx, invoiceId: string, input: Record<s
       if (Object.keys(changed).length === 0 && !split) return;
       await tx
         .update(purchaseInvoices)
-        .set({ ...parsed, vatCents: amounts.vatCents, irpfCents: amounts.irpfCents, retentionCents: amounts.retentionCents })
+        // A changed invoice is reviewed again before it can be paid in a remittance.
+        .set({
+          ...parsed,
+          vatCents: amounts.vatCents,
+          irpfCents: amounts.irpfCents,
+          retentionCents: amounts.retentionCents,
+          approvalStatus: "pending_review",
+          approvedById: null,
+          approvedAt: null,
+        })
         .where(eq(purchaseInvoices.id, invoiceId));
       if (split) {
         await tx.delete(purchaseInvoiceLines).where(eq(purchaseInvoiceLines.invoiceId, invoiceId));
@@ -940,7 +949,7 @@ export async function updateInvoice(ctx: Ctx, invoiceId: string, input: Record<s
  * its number is free again. Deleted already: `not_found`.
  */
 export async function deleteInvoice(ctx: Ctx, invoiceId: string) {
-  requireEditor(ctx);
+  requirePurchaseClerk(ctx);
   const invoice = await requireInvoice(ctx, invoiceId);
   await db.transaction(async (tx) => {
     // Under the lock: a payment or credit note can't land between the check and the delete.
@@ -960,7 +969,7 @@ export async function deleteInvoice(ctx: Ctx, invoiceId: string) {
 
 /** Body: { file (PDF), note? (why it replaces the last one) }: the invoice's next version; none is ever deleted. */
 export async function addInvoiceFile(ctx: Ctx, invoiceId: string, input: Record<string, unknown>) {
-  requireEditor(ctx);
+  requirePurchaseClerk(ctx);
   const invoice = await requireInvoice(ctx, invoiceId);
   const file = await requirePdf(input.file);
   const { note } = parse(invoiceFileSchema, input);
@@ -1058,7 +1067,7 @@ export async function checkPaymentRestorable(tx: Tx, invoice: InvoiceRow, paymen
  * (./idempotency). → { paymentId }
  */
 export async function createPayment(ctx: Ctx, invoiceId: string, input: Record<string, unknown>) {
-  requireEditor(ctx);
+  requirePurchaseClerk(ctx);
   return idempotent<{ paymentId: string }>(ctx, "purchase.payment.create", { invoiceId }, input, (once) => recordPayment(ctx, invoiceId, input, once));
 }
 
@@ -1110,7 +1119,7 @@ async function recordPayment(ctx: Ctx, invoiceId: string, input: Record<string, 
  * and proof stay (a soft delete). Deleted already: `not_found`.
  */
 export async function deletePayment(ctx: Ctx, paymentId: string) {
-  requireEditor(ctx);
+  requirePurchaseClerk(ctx);
   const payment = await requirePayment(ctx, paymentId);
   const invoice = await requireInvoice(ctx, payment.invoiceId);
   await db.transaction(async (tx) => {
@@ -1139,7 +1148,7 @@ export async function deletePayment(ctx: Ctx, paymentId: string) {
  * with invoices stays, with its amount. → { orderId }
  */
 export async function setOrderMilestones(ctx: Ctx, orderId: string, input: Record<string, unknown>) {
-  requireEditor(ctx);
+  requirePurchaseClerk(ctx);
   const order = await requireOrder(ctx, orderId);
   if (order.status === "cancelled") fail("invalid_state");
   const wanted = parse(milestonesSchema, input).milestones;

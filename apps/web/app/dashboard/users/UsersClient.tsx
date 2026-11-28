@@ -37,7 +37,7 @@ import { useConfirm } from "../components/useConfirm";
 import PhoneDialog from "./components/PhoneDialog";
 import ResetPasswordDialog from "./components/ResetPasswordDialog";
 
-const ROLES = ["admin", "manager", "viewer"] as const;
+const ROLES = ["admin", "manager", "administration", "viewer"] as const;
 type Role = (typeof ROLES)[number];
 
 type UserRow = {
@@ -56,6 +56,7 @@ type UserRow = {
 const ROLE_BADGE = {
   admin: "info",
   manager: "default",
+  administration: "good",
   viewer: "outline",
 } as const;
 

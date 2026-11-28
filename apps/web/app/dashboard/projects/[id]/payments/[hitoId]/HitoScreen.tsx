@@ -52,6 +52,7 @@ export default function HitoScreen({
   today,
   photos,
   canManage,
+  canBill = canManage,
 }: {
   projectId: string;
   projectRef: string;
@@ -63,6 +64,8 @@ export default function HitoScreen({
   /** The project's photos, to pick the acta's from. */
   photos: ProjectPhoto[];
   canManage: boolean;
+  /** Issues the invoice and records the payment: the técnico's roles and Administración. */
+  canBill?: boolean;
 }) {
   const t = useTranslations("obra.hito");
   const f = useObraFormat();
@@ -80,6 +83,8 @@ export default function HitoScreen({
   const actaPhotos = photos.filter((p) => hito.photoIds.includes(p.id));
   /** Staff-only callbacks: undefined for viewers, so the views stay read-only. */
   const editor = <T,>(fn: T) => (canManage ? fn : undefined);
+  /** The invoice and the payment: Administración records them too. */
+  const biller = <T,>(fn: T) => (canBill ? fn : undefined);
   /** Asks first; the dialog runs `action` and shows its error. */
   const ask = (key: string, values: Record<string, string>, action: ConfirmRequest["action"]) => {
     reset();
@@ -92,7 +97,7 @@ export default function HitoScreen({
     });
   };
   const removeFile = (kind: HitoFileKind) =>
-    editor(() => ask(`removeDialog.${kind}`, { code: hito.code }, () => removeHitoFileAction(projectId, hito.id, kind)));
+    (kind === "invoice" ? biller : editor)(() => ask(`removeDialog.${kind}`, { code: hito.code }, () => removeHitoFileAction(projectId, hito.id, kind)));
 
   const titles: Record<Dialog, string> = {
     photos: t("pickerTitle"),
@@ -157,10 +162,14 @@ export default function HitoScreen({
             title={t("invoiceTitle")}
             href={hito.invoicedOn && fileUrl("invoice")}
             fileName={t("invoiceFile", { code: hito.code })}
-            detail={hito.invoicedOn ? t("invoiceIssued", { date: f.date(hito.invoicedOn), amount: f.money(hito.totalCents) }) : ""}
+            detail={
+              hito.invoicedOn
+                ? `${hito.invoiceNumber ? `${t("invoiceNumbered", { number: hito.invoiceNumber })} · ` : ""}${t("invoiceIssued", { date: f.date(hito.invoicedOn), amount: f.money(hito.totalCents) })}`
+                : ""
+            }
             empty={t("noInvoice")}
             uploadLabel={t("uploadInvoice")}
-            onUpload={editor(() => setDialog("invoice"))}
+            onUpload={biller(() => setDialog("invoice"))}
             onRemove={removeFile("invoice")}
           >
             {hito.dueOn && <span className={muted}>{t("dueNote", { date: f.date(hito.dueOn) })}</span>}
@@ -173,7 +182,7 @@ export default function HitoScreen({
             hito={hito}
             today={today}
             pending={pending || confirm.pending}
-            onPay={editor((paidOn: string, amount: string) =>
+            onPay={biller((paidOn: string, amount: string) =>
               run(() =>
                 registerPaymentAction(projectId, hito.id, {
                   paidOn,
@@ -182,7 +191,7 @@ export default function HitoScreen({
                 }),
               ),
             )}
-            onCancel={editor(() =>
+            onCancel={biller(() =>
               ask(
                 "cancelPaymentDialog",
                 { code: hito.code, amount: f.money(hito.paidAmountCents ?? 0), date: f.date(hito.paidOn) },

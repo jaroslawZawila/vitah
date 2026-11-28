@@ -23,10 +23,10 @@ beforeEach(() => {
 
 describe("read", () => {
   it("gives the data and whether the caller may edit", async () => {
-    expect(await read(async (ctx) => ({ tenant: ctx.tenantId }))).toEqual({ data: { tenant: "t1" }, canManage: true });
+    expect(await read(async (ctx) => ({ tenant: ctx.tenantId }))).toEqual({ data: { tenant: "t1" }, canManage: true, role: "manager" });
 
     signInAs({ ...manager, role: "viewer" });
-    expect(await read(async () => "x")).toEqual({ data: "x", canManage: false });
+    expect(await read(async () => "x")).toEqual({ data: "x", canManage: false, role: "viewer" });
   });
 
   it("sends a visitor without a session to the login page, without reading", async () => {

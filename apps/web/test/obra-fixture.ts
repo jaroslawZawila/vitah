@@ -78,6 +78,7 @@ export function hito(overrides: Partial<Hito> = {}): Hito {
     photoIds: [],
     actaSignedOn: null,
     invoicedOn: null,
+    invoiceNumber: null,
     dueOn: null,
     paidOn: null,
     paidAmountCents: null,

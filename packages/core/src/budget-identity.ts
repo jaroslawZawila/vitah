@@ -1,7 +1,7 @@
-import { and, clientProfiles, db, eq, projects, users } from "@repo/db";
+import { and, clientProfiles, db, eq, inArray, projects, users } from "@repo/db";
 import { IDENTITY_FIELDS, type BudgetIdentity, type BudgetTexts, type IdentityField } from "./contract";
 import { foldAccents } from "./format";
-import { projectInTenant, type Tx } from "./project-client";
+import { projectInTenant, projectsInTenant, type Tx } from "./project-client";
 
 // ─── Budget: the client and the address it names ──────────────────────────────
 // The project is the one source of truth for who the client is and where the
@@ -79,4 +79,18 @@ export async function projectIdentity(tenantId: string, projectId: string, tx: T
   if (!row) return { client: null, address: null };
   const profile = [row.firstName, row.surnames].filter(Boolean).join(" ").trim();
   return { client: profile || row.name?.trim() || null, address: row.address.trim() || null };
+}
+
+/** `projectIdentity`'s client name for several projects at once (one read): the profile's name, else the account's. */
+export async function projectClientNames(tenantId: string, projectIds: string[]): Promise<Map<string, string | null>> {
+  if (projectIds.length === 0) return new Map();
+  const rows = await db
+    .select({ id: projects.id, firstName: clientProfiles.firstName, surnames: clientProfiles.surnames, name: users.name })
+    .from(projects)
+    .leftJoin(users, and(eq(users.id, projects.clientUserId), eq(users.tenantId, tenantId)))
+    .leftJoin(clientProfiles, eq(clientProfiles.userId, users.id))
+    .where(and(projectsInTenant(tenantId), inArray(projects.id, projectIds)));
+  return new Map(
+    rows.map((row) => [row.id, [row.firstName, row.surnames].filter(Boolean).join(" ").trim() || row.name?.trim() || null]),
+  );
 }

@@ -1,4 +1,17 @@
-export { canDecideRequest, canEdit, requireAdmin, requireEditor, type Ctx, type UserRole } from "./context";
+export {
+  canAdminister,
+  canDecideRequest,
+  canDecideTechnically,
+  canEdit,
+  canKeepPurchases,
+  requireAdmin,
+  requireAdministration,
+  requireEditor,
+  requirePurchaseClerk,
+  requireTechnician,
+  type Ctx,
+  type UserRole,
+} from "./context";
 export { CoreError, notFound, forbidden, invalid } from "./errors";
 export { hashPassword, mobileCredentials, normalizeEmail, portalCredentials } from "./accounts";
 export { countSignIn, SIGN_IN_LIMITS } from "./throttle";
@@ -31,6 +44,11 @@ export * as purchasingService from "./purchasing";
 export * as purchaseInvoicesService from "./purchase-invoices";
 export * as purchaseDocumentsService from "./purchase-documents";
 export * as purchaseRequestsService from "./purchase-requests";
+export * as supplierQuotesService from "./supplier-quotes";
+export * as salesService from "./sales";
+export * as contractsService from "./contracts";
+export * as remittancesService from "./remittances";
+export * as invoiceExtractionService from "./invoice-extraction";
 export * as purchaseSuppliersService from "./purchase-suppliers";
 export * as purchaseAmendmentsService from "./purchase-amendments";
 export * as purchaseChecksService from "./purchase-document-checks";

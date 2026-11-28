@@ -66,6 +66,8 @@ export type Hito = {
   actaSignedOn: string | null;
   /** Set while the invoice (PDF) is uploaded. */
   invoicedOn: string | null;
+  /** The invoice's number, as Administración issued it (Ventas). */
+  invoiceNumber: string | null;
   /** 5 business days after the acta (or the invoice, without one). */
   dueOn: string | null;
   paidOn: string | null;
@@ -203,6 +205,15 @@ export type ObraError =
   | "milestones_cut"
   | "exceeds_amount"
   | "request_not_approved"
+  | "line_taken"
+  | "offer_not_received"
+  | "missing_documents"
+  | "invalid_iban"
+  | "not_approved"
+  | "no_account"
+  | "account_unverified"
+  | "in_remittance"
+  | "unreadable"
   | "no_changes"
   | "below_invoiced"
   | "budget_exists"

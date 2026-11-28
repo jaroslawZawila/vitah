@@ -25,7 +25,7 @@ import {
   type SQL,
 } from "@repo/db";
 import { toCalendarDate } from "./calendar";
-import { requireEditor, type Ctx } from "./context";
+import { requireEditor, requirePurchaseClerk, type Ctx } from "./context";
 import {
   CONTINGENCY_CHAPTER,
   PURCHASE_FLOWS,
@@ -71,6 +71,7 @@ import { loadDocuments, ordersWithDocuments } from "./purchase-document-data";
 import { loadAmendments } from "./purchase-amendment-data";
 import { loadChecks } from "./purchase-check-data";
 import { orderRequest, reopenRequestOf } from "./purchase-request-data";
+import { reopenOfferOf } from "./supplier-offer-data";
 import { addInvoicing, isDueSoon, purchaseProgress, termsOf } from "./purchase-calc";
 import {
   buildInvoices,
@@ -1004,7 +1005,13 @@ export async function createPurchase(ctx: Ctx, projectId: string, input: Record<
   return idempotent<{ orderId: string; number: number }>(ctx, "purchase.order.create", { projectId }, input, (once) => placeOrder(ctx, projectId, input, once));
 }
 
-async function placeOrder(ctx: Ctx, projectId: string, input: Record<string, unknown>, once: Once<{ orderId: string; number: number }>) {
+async function placeOrder(
+  ctx: Ctx,
+  projectId: string,
+  input: Record<string, unknown>,
+  once: Once<{ orderId: string; number: number }>,
+  link?: OrderLink,
+) {
   await requireProject(ctx.tenantId, projectId);
   const { kind } = parse(orderKindSchema, input);
   const schema = newOrderSchemas[kind];
@@ -1045,12 +1052,32 @@ async function placeOrder(ctx: Ctx, projectId: string, input: Record<string, unk
         if (!row) continue;
         await tx.insert(purchaseOrderLines).values(lines.map((l) => ({ ...l, tenantId: ctx.tenantId, orderId: row.id })));
         if (requestId) await orderRequest(tx, ctx, projectId, requestId, row);
-        await logEvent(tx, ctx, row.id, "created", { number: row.number, status, amountCents, lines: lines.length, ...(requestId ? { requestId } : {}) });
+        const linked = link ? await link(tx, row) : {};
+        await logEvent(tx, ctx, row.id, "created", { number: row.number, status, amountCents, lines: lines.length, ...(requestId ? { requestId } : {}), ...linked });
         return { orderId: row.id, number: row.number };
       }
       throw new Error("Could not number the order");
     }),
   );
+}
+
+/** In the order's transaction, once it is numbered: what else the order is made from (an approved offer). */
+export type OrderLink = (
+  tx: Tx,
+  order: { id: string; number: number },
+) => Promise<Record<string, unknown>>;
+
+/**
+ * An order made by another service in the same transaction as its own write: `link` runs after the order is
+ * numbered, and what it returns goes into the order's "created" event. The caller checks who may do it.
+ */
+export function placeLinkedOrder(
+  ctx: Ctx,
+  projectId: string,
+  input: Record<string, unknown>,
+  link: OrderLink,
+) {
+  return placeOrder(ctx, projectId, input, (_tx, fn) => fn(), link);
 }
 
 /**
@@ -1064,7 +1091,7 @@ async function placeOrder(ctx: Ctx, projectId: string, input: Record<string, unk
  * previous value. → { orderId }
  */
 export async function updatePurchase(ctx: Ctx, orderId: string, input: Record<string, unknown>) {
-  requireEditor(ctx);
+  requirePurchaseClerk(ctx);
   const order = await requireOrder(ctx, orderId);
   // A cancelled order is history; reopen it (setPurchaseStatus) to change it.
   if (order.status === "cancelled") fail("invalid_state");
@@ -1152,7 +1179,7 @@ export function diffLines(before: NewLine[], after: NewLine[], contract: Awaited
  * may be before today, never after. → { orderId, status }
  */
 export async function setPurchaseStatus(ctx: Ctx, orderId: string, input: Record<string, unknown>) {
-  requireEditor(ctx);
+  requirePurchaseClerk(ctx);
   const order = await requireOrder(ctx, orderId);
   const schema = statusChangeSchemas[order.kind];
   // The status first: the state checks come before the day and the note.
@@ -1184,7 +1211,10 @@ export async function setPurchaseStatus(ctx: Ctx, orderId: string, input: Record
     // The date it records: the day it was placed or completed (none for the steps between).
     const day = completedOn ?? (status === placedStatus(order.kind) ? orderedOn : null);
     await logEvent(tx, ctx, orderId, "status", { from: order.status, to: status, date: day }, note);
-    if (status === "cancelled") await reopenRequestOf(tx, ctx, order);
+    if (status === "cancelled") {
+      await reopenRequestOf(tx, ctx, order);
+      await reopenOfferOf(tx, ctx, order);
+    }
   });
   return { orderId, status };
 }

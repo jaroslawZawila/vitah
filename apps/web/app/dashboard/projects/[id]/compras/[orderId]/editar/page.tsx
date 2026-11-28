@@ -9,7 +9,7 @@ export default async function EditPurchaseOrderPage({ params }: { params: Promis
   const { id, orderId } = await params;
   const result = await getPurchaseForm(id, orderId);
   if (!result?.form.editing) notFound();
-  if (!result.canManage) forbidden();
+  if (!result.canKeep) forbidden();
   // A cancelled order is no longer edited: its page says so.
   if (result.form.editing.status === "cancelled") redirect(orderHref(id, orderId));
   return <OrderFormScreen projectId={id} form={result.form} />;

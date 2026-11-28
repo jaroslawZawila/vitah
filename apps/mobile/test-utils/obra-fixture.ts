@@ -23,6 +23,7 @@ export function hito(overrides: Partial<Hito> = {}): Hito {
     checks: [{ id: "c1", label: "Prueba de estanqueidad provisional", done: false }],
     photoIds: [],
     actaSignedOn: null,
+    invoiceNumber: null,
     invoicedOn: null,
     dueOn: null,
     paidOn: null,

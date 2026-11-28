@@ -69,3 +69,19 @@ export const invoiceFileUrl = (invoiceId: string, fileId?: string) =>
 
 /** A payment's proof. */
 export const paymentFileUrl = (paymentId: string) => `/api/v1/purchases/payments/${paymentId}/file`;
+
+/** Compras › Solicitudes de oferta: requests for an offer to one supplier, and the offers received (`?obra=` narrows). */
+export const QUOTES_HREF = `${COMPANY_PURCHASES_HREF}/ofertas`;
+
+export const quotesHref = (projectId?: string) => (projectId ? `${QUOTES_HREF}?obra=${encodeURIComponent(projectId)}` : QUOTES_HREF);
+
+export const quoteHref = (quoteId: string) => `${QUOTES_HREF}/${quoteId}`;
+
+/** A file of a request's folder (a PDF or an e-mail), served by /api/v1 with the session. */
+export const quoteFileUrl = (quoteId: string, fileId: string) => `/api/v1/purchases/quotes/${quoteId}/files/${fileId}`;
+
+/** The project's received offers, for the técnico to approve one. */
+export const offersViewHref = (projectId: string) => `${purchasesHref(projectId)}?vista=ofertas`;
+
+/** Compras › Remesas: the SEPA transfer files prepared for the bank. */
+export const REMITTANCES_LIST_HREF = `${COMPANY_PURCHASES_HREF}/remesas`;

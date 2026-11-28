@@ -21,6 +21,10 @@ export * from "./contract/purchase-invoices";
 export * from "./contract/purchase-checks";
 export * from "./contract/purchase-suppliers";
 export * from "./contract/purchase-requests";
+export * from "./contract/supplier-quotes";
+export * from "./contract/sales";
+export * from "./contract/contracts";
+export * from "./contract/remittances";
 export * from "./contract/planning";
 export { lateToFinishDays, lateToStartDays, projectSchedule, scheduleStatus, type ScheduleChapterInput } from "./schedule-status";
 export * from "./contract/subcontractors";
@@ -47,6 +51,9 @@ export type { ActaPhotosInput, HitoChangesInput, HitoCheckChangesInput, HitoFile
 export type { ObraStageInput } from "./inputs/obra";
 
 export type { OrderLinesInput, PurchaseOrderChangesInput, PurchaseOrderInput, PurchaseStatusInput } from "./inputs/purchasing";
+export type { BankAccountInput, InvoiceApprovalInput, RemittanceInput, TransferResultInput, VerifyAccountInput } from "./inputs/remittances";
+export type { ContractFileInput, ContractSignedInput } from "./inputs/contracts";
+export type { SupplierOfferInput, SupplierQuoteCancelInput, SupplierQuoteInput } from "./inputs/supplier-quotes";
 export type { PurchaseRequestCancelInput, PurchaseRequestChangesInput, PurchaseRequestDecisionInput, PurchaseRequestInput } from "./inputs/purchase-requests";
 export type { PurchaseAmendmentInput } from "./inputs/purchase-amendments";
 export type { OrderDocumentInput, OrderDocumentVersionInput } from "./inputs/purchase-documents";

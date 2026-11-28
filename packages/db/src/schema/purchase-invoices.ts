@@ -43,6 +43,12 @@ export const purchaseInvoices = pgTable(
     retentionBp: integer("retention_bp").default(0).notNull(),
     retentionCents: integer("retention_cents").default(0).notNull(),
     notes: text("notes"),
+    // Its review by the responsable de Compras, apart from its payment: pending_review | approved | incident. Only an
+    // approved invoice goes into a remittance.
+    approvalStatus: text("approval_status").$type<(typeof COLUMN_VALUES.purchaseInvoiceApproval)[number]>().default("pending_review").notNull(),
+    approvalNote: text("approval_note"),
+    approvedById: text("approved_by_id").references(() => users.id, { onDelete: "set null" }),
+    approvedAt: timestamp("approved_at", { mode: "date" }),
     createdById: text("created_by_id").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { mode: "date" })
@@ -63,6 +69,7 @@ export const purchaseInvoices = pgTable(
     // A credit note's invoice: settling an invoice reads its credit notes.
     rectifiesIdx: index("purchase_invoices_rectifies_idx").on(table.rectifiesId),
     tenantIdUnique: unique("purchase_invoices_id_tenant_id_unique").on(table.id, table.tenantId),
+    approvalCheck: oneOf("purchase_invoices_approval_status_check", table.approvalStatus, COLUMN_VALUES.purchaseInvoiceApproval),
     orderFk: foreignKey({
       name: "purchase_invoices_order_id_tenant_fk",
       columns: [table.tenantId, table.orderId],

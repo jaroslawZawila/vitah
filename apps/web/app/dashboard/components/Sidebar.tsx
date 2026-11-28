@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { useParams, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArchiveRestore, Building2, Contact, FolderKanban, HardHat, KeyRound, LogOut, Settings, ShieldCheck, ShoppingCart, UserCog } from "lucide-react";
+import { ArchiveRestore, Building2, Contact, FolderKanban, HardHat, KeyRound, LogOut, Receipt, Settings, ShieldCheck, ShoppingCart, UserCog } from "lucide-react";
 import { APP_LANGUAGES, type AppLanguage, type MfaStatus, type PurchasingCounts, type SubcontractorCounts } from "@repo/core/contract";
 import {
   DropdownMenu,
@@ -27,12 +27,15 @@ import {
   COMPANY_PURCHASES_HREF,
   INVOICES_HREF,
   PAYMENTS_HREF,
+  QUOTES_HREF,
+  REMITTANCES_LIST_HREF,
   REQUESTS_HREF,
   SUPPLIERS_HREF,
 } from "../projects/[id]/components/purchasing/links";
 
 const NAV_ITEMS = [
   { key: "projects", href: "/dashboard/projects", icon: FolderKanban, adminOnly: false },
+  { key: "sales", href: "/dashboard/ventas", icon: Receipt, adminOnly: false },
   { key: "clients", href: "/dashboard/clients", icon: Contact, adminOnly: true },
   { key: "users", href: "/dashboard/users", icon: UserCog, adminOnly: true },
 ] as const;
@@ -52,14 +55,16 @@ const SUBCONTRACTOR_TABS = [
   { key: "expiries", href: `${SUBCONTRACTORS_HREF}/empresas#caducidades` },
 ] as const;
 
-/** Compras' pages, nested under it in the rail's "Red" group. */
+/** Compras' pages, nested under it in the rail's "Red" group, each with the count it shows (if any). */
 const PURCHASE_TABS = [
-  { key: "requests", href: REQUESTS_HREF },
-  { key: "orders", href: COMPANY_PURCHASES_HREF },
-  { key: "invoices", href: INVOICES_HREF },
-  { key: "payments", href: PAYMENTS_HREF },
-  { key: "suppliers", href: SUPPLIERS_HREF },
-] as const;
+  { key: "quotes", href: QUOTES_HREF },
+  { key: "requests", href: REQUESTS_HREF, count: "requests" },
+  { key: "orders", href: COMPANY_PURCHASES_HREF, count: "orders" },
+  { key: "invoices", href: INVOICES_HREF, count: "invoices" },
+  { key: "payments", href: PAYMENTS_HREF, count: "payments" },
+  { key: "remittances", href: REMITTANCES_LIST_HREF },
+  { key: "suppliers", href: SUPPLIERS_HREF, count: "suppliers" },
+] as const satisfies readonly { key: string; href: string; count?: keyof PurchasingCounts }[];
 
 const navLinkClass = (active: boolean) =>
   cn(
@@ -426,7 +431,7 @@ function PurchasesNav({ pathname, counts }: { pathname: string; counts: Purchasi
         <SubList label={t("purchaseTabs.label")} pathname={pathname} subRow>
           {PURCHASE_TABS.map((tab) => {
             const here = current(tab.href);
-            const count = counts?.[tab.key];
+            const count = "count" in tab ? counts?.[tab.count] : undefined;
             return (
               <li key={tab.key} className="flex-none">
                 <Link href={tab.href} className={cn(subLinkClass(here), "gap-2")} aria-current={here ? "page" : undefined}>

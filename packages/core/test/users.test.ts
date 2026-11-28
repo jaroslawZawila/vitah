@@ -2,7 +2,14 @@ import bcrypt from "bcryptjs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db, eq, users } from "@repo/db";
 import { createTestTenant, createTestUser, resetDatabase } from "@repo/db/testing";
-import { usersService as svc, type Ctx } from "../src";
+import {
+  canAdminister,
+  canDecideTechnically,
+  canEdit,
+  canKeepPurchases,
+  usersService as svc,
+  type Ctx,
+} from "../src";
 
 // Clients (mobile app users) must stay out of staff management.
 
@@ -77,6 +84,43 @@ describe("usersService and clients", () => {
     const created = await db.query.users.findFirst({ where: eq(users.email, "new@example.com") });
     expect(created).toMatchObject({ tenantId: tenant.id, role: "manager" });
     expect(created?.passwordHash).toMatch(/^\$2[aby]\$/);
+  });
+
+  it("creates and lists Administración users, and moves a user into the role", async () => {
+    const { tenant, ctx } = await setup();
+    await svc.createUser(ctx, {
+      email: "office@example.com",
+      name: "Office",
+      password: "Long-enough1",
+      role: "administration",
+    });
+    const office = await db.query.users.findFirst({
+      where: eq(users.email, "office@example.com"),
+    });
+    expect(office).toMatchObject({
+      tenantId: tenant.id,
+      role: "administration",
+    });
+    expect(
+      (await svc.listUsers(ctx)).find((u) => u.id === office!.id)?.role,
+    ).toBe("administration");
+    const viewer = await createTestUser(tenant.id, { role: "viewer" });
+    await svc.updateUser(ctx, viewer.id, { role: "administration" });
+    expect((await reload(viewer.id))?.role).toBe("administration");
+  });
+});
+
+describe("what each role may do", () => {
+  it("keeps technical decisions for admins and managers, and formalising for admins and Administración", () => {
+    const roles = ["admin", "manager", "administration", "viewer"] as const;
+    expect(roles.filter(canDecideTechnically)).toEqual(["admin", "manager"]);
+    expect(roles.filter(canAdminister)).toEqual(["admin", "administration"]);
+    expect(roles.filter(canKeepPurchases)).toEqual([
+      "admin",
+      "manager",
+      "administration",
+    ]);
+    expect(roles.filter(canEdit)).toEqual(["admin", "manager"]);
   });
 });
 

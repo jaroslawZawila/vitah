@@ -19,7 +19,12 @@ import { optionalPhone, sentText, strongPassword, text } from "./fields";
 // the database schema in. packages/core/test/schema-values.test.ts fails when
 // they differ from the schema's STAFF_ROLES.
 
-export const STAFF_ROLE_WORDS = ["admin", "manager", "viewer"] as const;
+export const STAFF_ROLE_WORDS = [
+  "admin",
+  "manager",
+  "viewer",
+  "administration",
+] as const;
 const STAFF = STAFF_ROLE_WORDS;
 
 /** A role a staff user may have (never "client"); `undefined` for anything else. */

@@ -28,7 +28,7 @@ describe("RequestsScreen (project)", () => {
   it("lists the obra's requests, those to approve first, with what waits and the way to ask", () => {
     renderScreen();
     expect(screen.getByRole("heading", { level: 1, name: "Solicitudes de compra" })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Vista" })).toHaveTextContent("PartidasSolicitudesPedidos");
+    expect(screen.getByRole("navigation", { name: "Vista" })).toHaveTextContent("PartidasOfertasSolicitudesPedidos");
     expect(screen.getByRole("link", { name: "Solicitudes" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: /Nueva solicitud/ })).toHaveAttribute("href", "/dashboard/projects/p-1/compras/solicitudes/nueva");
 

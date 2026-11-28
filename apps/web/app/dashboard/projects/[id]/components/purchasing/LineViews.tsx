@@ -16,6 +16,7 @@ import {
   invoiceHref,
   ordersViewHref,
   requestsViewHref,
+  offersViewHref,
   purchasesHref,
 } from "./links";
 import { cn } from "@/lib/utils";
@@ -24,16 +25,19 @@ import { touchLink } from "../../../../components/touch";
 // Presentational: the project's Compras by budget line (the four states), its
 // figures and its invoices due. The container (PurchaseLinesScreen) filters.
 
-/** Partidas | Pedidos: the tab's two views, as links. */
+/** Partidas | Ofertas | Solicitudes | Pedidos: the tab's views, as links. */
 export function ViewSwitch({
   projectId,
   view,
 }: {
   projectId: string;
-  view: "lines" | "requests" | "orders";
+  view: "lines" | "offers" | "requests" | "orders";
 }) {
   const t = useTranslations("purchasing.views");
-  const tab = (key: "lines" | "requests" | "orders", href: string) => (
+  const tab = (
+    key: "lines" | "offers" | "requests" | "orders",
+    href: string,
+  ) => (
     <Link
       href={href}
       aria-current={view === key ? "page" : undefined}
@@ -45,9 +49,10 @@ export function ViewSwitch({
   return (
     <nav
       aria-label={t("label")}
-      className="inline-flex max-w-full gap-0.5 rounded-[10px] border bg-raise p-[3px]"
+      className="relative inline-flex max-w-full gap-0.5 overflow-x-auto rounded-[10px] border bg-raise p-[3px]"
     >
       {tab("lines", purchasesHref(projectId))}
+      {tab("offers", offersViewHref(projectId))}
       {tab("requests", requestsViewHref(projectId))}
       {tab("orders", ordersViewHref(projectId))}
     </nav>

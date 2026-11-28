@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { lastPageUrl, type SearchParams } from "../../../lib/list-query";
 import { getPurchases } from "../../actions/purchasing";
+import { getApprovedOffers } from "../../actions/supplier-quotes";
 import ComprasScreen from "./ComprasScreen";
 import { ordersPage, parseOrdersQuery } from "./list-query";
 
@@ -13,10 +14,19 @@ import { ordersPage, parseOrdersQuery } from "./list-query";
 export default async function CompanyPurchasesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   const query = parseOrdersQuery(params);
-  const result = await getPurchases(ordersPage(query));
+  const [result, approved] = await Promise.all([
+    getPurchases(ordersPage(query)),
+    getApprovedOffers(),
+  ]);
   if (!result) notFound();
   // A page past the end (an order cancelled on the last one, an old bookmark): the last there is.
   const last = lastPageUrl("/dashboard/compras", params, result.purchases.paging);
   if (last) redirect(last);
-  return <ComprasScreen purchases={result.purchases} query={query} />;
+  return (
+    <ComprasScreen
+      purchases={result.purchases}
+      query={query}
+      approved={approved?.offers ?? []}
+    />
+  );
 }

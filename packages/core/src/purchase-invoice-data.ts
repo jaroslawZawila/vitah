@@ -162,6 +162,7 @@ export function buildInvoices(loaded: LoadedInvoice[], today: string) {
       retainedCents: settlement?.retainedCents ?? 0,
       ...invoiceState({ kind: invoice.kind, dueOn: invoice.dueOn, paidCents, outstandingCents }, today),
       hasFile: l.hasFile,
+      approvalStatus: invoice.approvalStatus,
       createdAt: invoice.createdAt.toISOString(),
     });
   }
