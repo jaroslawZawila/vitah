@@ -820,7 +820,8 @@
       "exclusion_exists": "Ya hay una línea con ese texto en la lista.",
       "exclusion_library_full": "La lista de la empresa está llena: quita alguna línea de la lista antes de guardar otra.",
       "too_many_exclusions": "Este presupuesto ya tiene el máximo de gastos no incluidos: quita alguno antes de añadir otro.",
-      "duplicate_number": "Ese número de factura ya lo tiene otra factura."
+      "duplicate_number": "Ese número de factura ya lo tiene otra factura.",
+      "several_budgets": "Sube un solo presupuesto existente: la IA copia uno."
     }
   },
   "construction": {
@@ -1655,19 +1656,30 @@
         "inconsistency": "{count, plural, one {# incoherencia} other {# incoherencias}}",
         "assumption": "{count, plural, one {# supuesto} other {# supuestos}}",
         "estimated": "{count, plural, one {# partida estimada} other {# partidas estimadas}}",
-        "ratio": "{count, plural, one {# capítulo fuera de media} other {# capítulos fuera de media}}"
+        "ratio": "{count, plural, one {# capítulo fuera de media} other {# capítulos fuera de media}}",
+        "unmapped": "{count, plural, one {# partida sin capítulo} other {# partidas sin capítulo}}",
+        "incomplete": "{count, plural, one {# partida sin medición o precio} other {# partidas sin medición o precio}}",
+        "total": "Total del documento"
       },
       "kinds": {
         "inconsistency": "Incoherencia",
         "assumption": "Supuesto",
         "estimated": "Estimada",
-        "ratio": "Fuera de media"
+        "ratio": "Fuera de media",
+        "unmapped": "Sin capítulo",
+        "incomplete": "Incompleta",
+        "total": "Total"
       },
       "ratioDetail": "{perM2}/m² construido frente a una media de {average}/m² en vuestros presupuestos.",
       "go": "Ver {ref}",
       "mark": "Marcar revisado",
       "done": "Revisado",
-      "all": "Ver los {count} puntos →"
+      "all": "Ver los {count} puntos →",
+      "totalTitle": "Total del presupuesto copiado",
+      "totalDetail": "El documento da {document}; sus partidas copiadas suman {copied} a sus precios; el borrador, {draft} en los capítulos 01–19. Todo sin IVA; el capítulo 20 (imprevistos) va aparte.",
+      "totalNoDocument": "El documento no da un total; sus partidas copiadas suman {copied} a sus precios; el borrador, {draft} en los capítulos 01–19. Todo sin IVA; el capítulo 20 (imprevistos) va aparte.",
+      "unmappedDetail": "No encaja en ningún capítulo FRAMER: está en el {chapter}. En el documento: {source}.",
+      "incompleteDetail": "El documento no da su medición o su precio: está a 0."
     },
     "kpis": {
       "work": "Importe de la obra",
@@ -1875,7 +1887,8 @@
         "plans": "Planos",
         "basic": "Proyecto básico",
         "execution": "Proyecto de ejecución",
-        "measurements": "Mediciones"
+        "measurements": "Mediciones",
+        "existing": "Presupuesto existente"
       }
     },
     "conditions": {
@@ -2000,7 +2013,7 @@
       "generatingSummary": "La IA está preparando el primer borrador.",
       "eyebrow": "Primer borrador · con IA",
       "title": "Sube la documentación del proyecto",
-      "intro": "Basta con un documento; con los cuatro la IA mide con más precisión. Los lee, adapta el proyecto al sistema FRAMER Steel Frame y monta el borrador con los 20 capítulos y la Base de precios FRAMER 2026.",
+      "intro": "Basta con un documento; con los cuatro primeros la IA mide con más precisión. Los lee, adapta el proyecto al sistema FRAMER Steel Frame y monta el borrador con los 20 capítulos y la Base de precios FRAMER 2026. Si ya hay un presupuesto de la obra, súbelo en el quinto: la IA lo copia en vez de estimarlo.",
       "failed": "La IA no pudo terminar el borrador.",
       "kinds": {
         "plans": {
@@ -2018,6 +2031,10 @@
         "measurements": {
           "title": "Mediciones",
           "hint": "Estado de mediciones · PDF, Excel o BC3"
+        },
+        "existing": {
+          "title": "Presupuesto existente",
+          "hint": "Si la obra ya tiene presupuesto, la IA lo copia tal cual: partidas, mediciones y precios, colocados en los 20 capítulos. Los demás documentos solo le dan contexto · PDF, Excel o BC3"
         }
       },
       "ready": "Listo",
@@ -2079,7 +2096,8 @@
         "forbidden": "No tienes permiso para cambiar los documentos.",
         "missing_fields": "Faltan datos del archivo.",
         "generation_running": "La IA está leyendo este documento: espera a que termine o cancélala."
-      }
+      },
+      "copy": "Con un presupuesto existente, la IA lo copia en el borrador en vez de estimarlo. Sus precios pasan a coste con los márgenes del borrador, así el importe de la obra queda como en el documento; lo que no sepa colocar queda en la lista de revisión."
     },
     "generation": {
       "step": "Paso {step} de {total}",
@@ -2115,6 +2133,11 @@
           "title": "Capítulos 16–19 e imprevistos",
           "done": "{lines, plural, one {# partida} other {# partidas}}",
           "todo": "Pinturas, calidad, seguridad, residuos · capítulo 20 = 5 %"
+        },
+        "copy": {
+          "title": "Partidas copiadas · parte {part} de {parts}",
+          "done": "{lines, plural, one {# partida} other {# partidas}}",
+          "todo": "Coloca las partidas del presupuesto en los capítulos FRAMER, con sus mediciones y precios"
         }
       },
       "leave": "Puedes cerrar esta página. El borrador aparecerá aquí cuando termine.",
@@ -2148,8 +2171,10 @@
         "no_documents": "No hay documentos del proyecto para leer.",
         "missing_file": "Falta el archivo de uno de los documentos. Vuelve a subirlo.",
         "budget_exists": "Mientras tanto se creó un presupuesto para este proyecto.",
-        "unexpected": "Algo falló al generar el borrador. Vuelve a intentarlo; si se repite, avisa a soporte."
-      }
+        "unexpected": "Algo falló al generar el borrador. Vuelve a intentarlo; si se repite, avisa a soporte.",
+        "empty_budget": "El presupuesto existente no tiene partidas que copiar. Comprueba el archivo o súbelo en otro formato."
+      },
+      "copyTitle": "Copiando el presupuesto existente"
     },
     "pdf": {
       "back": "Volver al presupuesto",

@@ -1,5 +1,6 @@
 import { defaultTexts } from "../budget-template";
-import type { BudgetTexts } from "../contract";
+import { CONTINGENCY_CHAPTER, type BudgetTexts } from "../contract";
+import { MAX_DESCRIPTION, MAX_NOTE, MAX_UNIT } from "../inputs/budget";
 import { formatNumber } from "../format";
 import { priceBaseItem } from "../price-base";
 import type { ChapterLines, ProjectExtraction } from "./schemas";
@@ -22,9 +23,11 @@ export type DraftLine = {
   note: string | null;
 };
 
-const MAX_DESCRIPTION = 2_000;
-const MAX_UNIT = 10;
-const MAX_NOTE = 2_000;
+/** A FRAMER chapter code 01–19 from an answer ("3" → "03"), else null (20 is computed). */
+export function framerChapter(raw: string): string | null {
+  const code = raw.trim().padStart(2, "0");
+  return /^\d{2}$/.test(code) && code >= "01" && code < CONTINGENCY_CHAPTER ? code : null;
+}
 
 /** One group's lines, in the order the AI gave them. */
 export function toDraftLines(result: ChapterLines, group: readonly string[]) {
@@ -99,8 +102,10 @@ export function toTexts(e: ProjectExtraction): BudgetTexts {
 /** The AI's notes for chapters 01–19 ("Sustituye a…"), by code. */
 export function chapterNotes(e: ProjectExtraction): Map<string, string> {
   return new Map(
-    e.notasCapitulo
-      .map((n) => [n.cod.trim().padStart(2, "0"), n.nota.trim()] as const)
-      .filter(([code, note]) => note && code >= "01" && code <= "19"),
+    e.notasCapitulo.flatMap((n) => {
+      const code = framerChapter(n.cod);
+      const note = n.nota.trim();
+      return code && note ? [[code, note] as const] : [];
+    }),
   );
 }

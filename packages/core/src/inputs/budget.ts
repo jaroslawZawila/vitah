@@ -24,13 +24,14 @@ import {
 // defaults, the options chosen) is checked there, around parse.
 
 export const MAX_NAME = 200;
-const MAX_DESCRIPTION = 2_000;
-const MAX_UNIT = 10;
-const MAX_NOTE = 2_000;
+// A line's bounds, also those of the lines the AI drafts (budget-ai/postprocess.ts, copy.ts).
+export const MAX_DESCRIPTION = 2_000;
+export const MAX_UNIT = 10;
+export const MAX_NOTE = 2_000;
 const MAX_TEXT = 10_000;
-const MAX_QUANTITY = 1_000_000;
+export const MAX_QUANTITY = 1_000_000;
 const MAX_AREA_M2 = 1_000_000;
-const MAX_UNIT_PRICE_CENTS = 100_000_000;
+export const MAX_UNIT_PRICE_CENTS = 100_000_000;
 const MAX_BLOCKS = 50;
 /** A budget's exclusion lines at most (its `texts.exclusions`). */
 export const MAX_EXCLUSIONS = MAX_BLOCKS;

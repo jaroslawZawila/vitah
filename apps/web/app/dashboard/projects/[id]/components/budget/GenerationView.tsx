@@ -21,7 +21,15 @@ const JOBS = [
   { key: "group3", step: 5 },
 ] as const;
 
-/** Presentational: the AI drafting the budget: its steps, what it has read so far, and Cancel. */
+type Job = { key: (typeof JOBS)[number]["key"] | "copy"; step: number; part?: { part: number; parts: number } };
+
+/** Copying an existing budget (CV-06), the groups' steps are the parts of the copy. */
+const COPY_JOBS: Job[] = [
+  ...JOBS.slice(0, 2),
+  ...JOBS.slice(2).map(({ step }, i, parts) => ({ key: "copy" as const, step, part: { part: i + 1, parts: parts.length } })),
+];
+
+/** Presentational: the AI drafting the budget (or copying an existing one): its steps, what it has read so far, and Cancel. */
 export default function GenerationView({
   generation,
   pending,
@@ -33,10 +41,11 @@ export default function GenerationView({
 }) {
   const t = useTranslations("budget.generation");
   const f = useObraFormat();
+  const jobs: readonly Job[] = generation.copy ? COPY_JOBS : JOBS;
   const done = (step: number) => generation.log.some((l) => l.step === step && l.kind === "done");
   const detail = (step: number) => generation.log.find((l) => l.step === step && l.kind === "done")?.params ?? {};
-  const doneCount = JOBS.filter((job) => done(job.step)).length;
-  const current = JOBS.find((job) => !done(job.step));
+  const doneCount = jobs.filter((job) => done(job.step)).length;
+  const current = jobs.find((job) => !done(job.step));
   const { facts } = generation;
 
   return (
@@ -44,18 +53,18 @@ export default function GenerationView({
       <section className={cn(cardVariants(), "min-w-0 flex-1")} aria-labelledby="generation-title" aria-live="polite">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="eyebrow">{t("step", { step: Math.min(doneCount + 1, JOBS.length), total: JOBS.length })}</p>
-            <h2 id="generation-title">{t("title")}</h2>
+            <p className="eyebrow">{t("step", { step: Math.min(doneCount + 1, jobs.length), total: jobs.length })}</p>
+            <h2 id="generation-title">{t(generation.copy ? "copyTitle" : "title")}</h2>
           </div>
-          <span className="num text-sm text-muted-foreground">{t("pct", { pct: Math.round((doneCount * 100) / JOBS.length) })}</span>
+          <span className="num text-sm text-muted-foreground">{t("pct", { pct: Math.round((doneCount * 100) / jobs.length) })}</span>
         </div>
-        <ProgressBar pct={(doneCount * 100) / JOBS.length} className="h-2.5 flex-none" />
+        <ProgressBar pct={(doneCount * 100) / jobs.length} className="h-2.5 flex-none" />
         <ol>
-          {JOBS.map((job) => {
+          {jobs.map((job) => {
             const state = done(job.step) ? "done" : job === current ? "run" : "todo";
             const params = detail(job.step);
             return (
-              <li key={job.key} className="flex items-start gap-3 border-b py-3">
+              <li key={job.step} className="flex items-start gap-3 border-b py-3">
                 <span
                   className={cn(
                     "flex size-[26px] flex-none items-center justify-center rounded-full text-xs font-bold",
@@ -67,7 +76,7 @@ export default function GenerationView({
                   {state === "done" ? <Check size={14} aria-hidden /> : job.step + 1}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[14.5px] font-semibold">{t(`jobs.${job.key}.title`)}</div>
+                  <div className="text-[14.5px] font-semibold">{t(`jobs.${job.key}.title`, job.part)}</div>
                   <div className={muted}>
                     {state === "done"
                       ? t(`jobs.${job.key}.done`, {

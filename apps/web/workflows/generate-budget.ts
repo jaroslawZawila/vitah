@@ -22,9 +22,9 @@ import {
  * Runs a pipeline step. A failure no retry will fix is recorded on the
  * generation there and then (a cancel needs nothing), and ends the run.
  */
-async function attempt(generationId: string, run: () => Promise<unknown>) {
+async function attempt<T>(generationId: string, run: () => Promise<T>): Promise<T> {
   try {
-    await run();
+    return await run();
   } catch (error) {
     if (!isFinal(error)) throw error;
     if (!(error instanceof GenerationStopped)) {
@@ -37,7 +37,7 @@ async function attempt(generationId: string, run: () => Promise<unknown>) {
 
 async function prepare(generationId: string) {
   "use step";
-  await attempt(generationId, () => prepareInputs(generationId));
+  return attempt(generationId, () => prepareInputs(generationId));
 }
 
 async function extract(generationId: string) {
@@ -64,11 +64,14 @@ async function fail(generationId: string, message: string) {
 export async function generateBudget(generationId: string) {
   "use workflow";
   try {
-    await prepare(generationId);
+    // A step 0 recorded by an older deployment returned nothing: it shared a prefix.
+    const prepared: { sharedPrefix: boolean } | undefined = await prepare(generationId);
+    const sharedPrefix = prepared?.sharedPrefix ?? true;
     await extract(generationId);
-    // The first group writes the prompt cache the others then read.
-    await group(generationId, 0);
-    await Promise.all([1, 2, 3].map((index) => group(generationId, index)));
+    // The first group writes the prompt cache the others then read; parts that share nothing (placing a
+    // read budget's lines) all run at once.
+    if (sharedPrefix) await group(generationId, 0);
+    await Promise.all((sharedPrefix ? [1, 2, 3] : [0, 1, 2, 3]).map((index) => group(generationId, index)));
     await save(generationId);
   } catch (error) {
     await fail(generationId, error instanceof Error ? error.message : String(error));
