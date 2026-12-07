@@ -70,13 +70,11 @@
     },
     "purchaseTabs": {
       "label": "Secciones de compras",
-      "orders": "Pedidos",
+      "flow": "Ofertas y pedidos",
       "invoices": "Facturas",
       "payments": "Pagos",
       "dueCount": "{count, plural, one {# factura vencida o por vencer} other {# facturas vencidas o por vencer}}",
-      "requests": "Solicitudes",
       "suppliers": "Proveedores",
-      "quotes": "Solicitudes de oferta",
       "remittances": "Remesas"
     },
     "officeContact": "Contacto para clientes",
@@ -249,7 +247,6 @@
         "to_invoice": "{count, plural, one {# hito por facturar} other {# hitos por facturar}}",
         "collection_overdue": "{count, plural, one {# cobro de hito vencido} other {# cobros de hito vencidos}}",
         "supplier_overdue": "{count, plural, one {# factura de proveedor vencida} other {# facturas de proveedor vencidas}} ({amount})",
-        "requests": "{count, plural, one {# solicitud de compra por aprobar} other {# solicitudes de compra por aprobar}}",
         "late_deliveries": "{count, plural, one {# entrega de material con retraso} other {# entregas de material con retraso}}",
         "documents": "{count, plural, one {# aviso de documentación CAE} other {# avisos de documentación CAE}}"
       }
@@ -3111,50 +3108,24 @@
     "latePill": {
       "days": "{days} d tarde"
     },
-    "groups": {
-      "label": "Estado",
-      "all": "Todos",
-      "open": "Abiertos",
-      "pending": "Sin enviar",
-      "done": "Cerrados",
-      "cancelled": "Cancelados"
-    },
     "list": {
       "cards": "Pedidos",
       "table": "Pedidos",
-      "number": "Nº",
       "projectNumber": "Obra · Nº",
-      "supplier": "Proveedor",
       "concept": "Concepto",
-      "chapter": "Cap.",
       "chapterShort": "cap. {codes}",
       "amount": "Importe",
-      "orderedOn": "Pedido",
-      "expected": "Entrega prevista",
       "when": "Entrega / trabajos",
       "status": "Estado",
-      "footer": "{count, plural, one {# pedido} other {# pedidos}} · contratado",
       "supplierFooter": "Contratado con este proveedor",
-      "all": "Todos",
-      "chapterFilter": "Capítulo",
-      "lateOnly": "Solo con retraso",
-      "noMatch": "Ningún pedido con estos filtros.",
       "invoiced": "Facturado",
       "notCounted": "Pendientes y cancelados no suman"
     },
     "kpis": {
-      "label": "Resumen de compras",
-      "contracted": "Contratado",
-      "contractedHint": "{pct} de {cost} a coste (cap. 01–19)",
       "deviation": "Desviación",
       "savingHint": "Ahorro del {pct} sobre {count, plural, one {# partida cerrada} other {# partidas cerradas}}. Las que siguen abiertas no cuentan.",
       "overrunHint": "Sobrecoste del {pct} sobre {count, plural, one {# partida cerrada} other {# partidas cerradas}}. Las que siguen abiertas no cuentan.",
-      "noneClosed": "Ninguna partida cerrada todavía: la desviación solo se mide sobre las cerradas.",
-      "toContract": "Por contratar",
-      "toContractHint": "{lines, plural, one {# partida} other {# partidas}} sin pedido · {pending, plural, one {# pedido pendiente} other {# pedidos pendientes}} de enviar",
-      "late": "Entregas con retraso",
-      "lateHint": "{supplier} · prevista {date}, {days, plural, one {# día} other {# días}}",
-      "noneLate": "Ninguna entrega va con retraso."
+      "noneClosed": "Ninguna partida cerrada todavía: la desviación solo se mide sobre las cerradas."
     },
     "project": {
       "title": "Compras",
@@ -3423,10 +3394,7 @@
       "vatKind": "IVA de sus facturas",
       "vatDefault": "Según el tipo ({vat})",
       "firstDocument": "Pedido o contrato",
-      "supplierOptionalHint": "Opcional: el proveedor que propone la obra. Vuelve a pulsarlo para dejarlo a la oficina.",
-      "estimateHint": "Marca las partidas que hacen falta y cuánto calculas de cada una. Importes sin IVA.",
-      "estimate": "Estimado",
-      "fromRequest": "Desde la solicitud <b>{number}</b> de {by}: revisa el proveedor, los importes y las fechas antes de guardar. El pedido quedará enlazado a ella."
+      "supplierOptionalHint": "Opcional: el proveedor que propone la obra. Vuelve a pulsarlo para dejarlo a la oficina."
     },
     "chapter": {
       "title": "Pedidos",
@@ -3435,37 +3403,6 @@
       "empty": "Ningún pedido tiene partidas de este capítulo."
     },
     "company": {
-      "eyebrow": "Compras · todas las obras",
-      "title": "Pedidos",
-      "description": "Cada pedido y subcontrato de la empresa, de todas las obras. Los pedidos se crean desde la obra.",
-      "export": "Exportar CSV",
-      "ordersLabel": "Pedidos",
-      "view": "Vista",
-      "views": {
-        "orders": "Pedidos",
-        "suppliers": "Por proveedor"
-      },
-      "search": "Nº, proveedor o concepto",
-      "project": "Obra",
-      "allProjects": "Todas",
-      "kind": "Tipo",
-      "orderedOn": "Fecha de pedido",
-      "none": "Todavía no hay pedidos.",
-      "csv": [
-        "Obra",
-        "Nº",
-        "Tipo",
-        "Proveedor",
-        "Concepto",
-        "Capítulos",
-        "Importe (€, sin IVA)",
-        "Fecha de pedido",
-        "Entrega / trabajos",
-        "Entregado / finalizado",
-        "Estado",
-        "Días de retraso"
-      ],
-      "csvName": "compras-{date}.csv",
       "kpis": {
         "label": "Resumen",
         "year": "Contratado en {year}",
@@ -3477,15 +3414,6 @@
         "late": "Entregas con retraso",
         "lateIn": "En {refs}",
         "noneLate": "Ninguna entrega va con retraso."
-      },
-      "bySupplier": {
-        "label": "Pedidos por proveedor",
-        "supplier": "Proveedor",
-        "kind": "Tipo",
-        "orders": "Pedidos",
-        "projects": "Obras",
-        "contracted": "Contratado",
-        "open": "Abierto"
       }
     },
     "errors": {
@@ -3529,9 +3457,70 @@
     "views": {
       "label": "Vista",
       "lines": "Partidas",
-      "orders": "Pedidos",
-      "requests": "Solicitudes",
-      "offers": "Ofertas"
+      "flow": "Ofertas y pedidos"
+    },
+    "flow": {
+      "eyebrow": "Compras · todas las obras",
+      "title": "Compras",
+      "projectTitle": "Ofertas y pedidos",
+      "description": "Cada compra en una sola lista, en su etapa: solicitud de oferta, oferta recibida, pedido en tramitación y pedido. El técnico aprueba la oferta que se contrata.",
+      "table": "Compras",
+      "cards": "Compras",
+      "stages": {
+        "label": "Etapa",
+        "all": "Todas",
+        "requested": "Solicitada",
+        "offer_received": "Oferta recibida",
+        "order_pending": "Pedido en tramitación",
+        "ordered": "Pedido",
+        "cancelled": "Cancelada"
+      },
+      "columns": {
+        "purchase": "Compra",
+        "supplier": "Proveedor",
+        "amount": "Importe",
+        "date": "Fecha",
+        "stage": "Etapa"
+      },
+      "offers": "{count, plural, one {# oferta por decidir} other {# ofertas por decidir}}",
+      "quote": "Solicitud de oferta",
+      "requestedOn": "solicitada el {date}",
+      "approve": "Aprobar oferta",
+      "search": "Obra, proveedor, concepto, oferta o nº",
+      "project": "Obra",
+      "allProjects": "Todas",
+      "supplier": "Proveedor",
+      "kind": "Tipo",
+      "all": "Todos",
+      "lateOnly": "Solo entregas con retraso",
+      "newQuote": "Nueva solicitud de oferta",
+      "newOrder": "Nuevo pedido",
+      "pickObra": "Elige una obra en el filtro para crear un pedido.",
+      "none": "Todavía no hay compras.",
+      "noMatch": "Ninguna compra con estos filtros.",
+      "export": "Exportar CSV",
+      "csv": [
+        "Obra",
+        "Etapa",
+        "Estado del pedido",
+        "Nº de pedido",
+        "Oferta",
+        "Concepto",
+        "Tipo",
+        "Proveedor",
+        "Importe (€, sin IVA)",
+        "Solicitada",
+        "Fecha",
+        "Días de retraso"
+      ],
+      "csvName": "compras-{date}.csv",
+      "footnote": "Una solicitud de oferta sigue aquí hasta que el técnico aprueba una de sus ofertas; entonces su pedido ocupa su lugar, en «Pedido en tramitación» hasta que Administración lo formaliza. Un pedido hecho a mano, sin solicitud, empieza en la etapa de pedido. El importe es el de la última oferta recibida o el del pedido.",
+      "newQuotePage": {
+        "eyebrow": "Compras",
+        "title": "Nueva solicitud de oferta",
+        "description": "Una petición de oferta a un proveedor o subcontratista, con su PDF y sus correos. Elige la obra arriba.",
+        "pickObra": "Elige una obra para crear la solicitud."
+      }
     },
     "progress": {
       "to_contract": "Pendiente de contratar",
@@ -3912,140 +3901,6 @@
       "reading": "Leyendo…",
       "readDone": "Datos propuestos por la lectura automática: revísalos todos antes de guardar. Lo que el PDF no dice queda como estaba."
     },
-    "requests": {
-      "status": {
-        "pending": "Por aprobar",
-        "approved": "Aprobada",
-        "ordered": "Pedida",
-        "rejected": "Rechazada",
-        "cancelled": "Cancelada"
-      },
-      "groups": {
-        "label": "Estado",
-        "all": "Todas",
-        "pending": "Por aprobar",
-        "approved": "Por pedir",
-        "closed": "Cerradas"
-      },
-      "kpis": {
-        "label": "Resumen",
-        "pending": "Por aprobar",
-        "approved": "Aprobadas sin pedir",
-        "amount": "{amount} estimados"
-      },
-      "list": {
-        "title": "Solicitudes",
-        "project": "Obra",
-        "all": "Todas",
-        "noMatch": "Ninguna solicitud con estos filtros.",
-        "cards": "Solicitudes",
-        "table": "Solicitudes de compra",
-        "projectNumber": "Obra · Nº",
-        "number": "Nº",
-        "concept": "Concepto",
-        "supplier": "Proveedor propuesto",
-        "estimate": "Estimado",
-        "neededBy": "Para el",
-        "requestedBy": "Solicitada por",
-        "status": "Estado",
-        "noSupplier": "Sin proveedor propuesto",
-        "chapterShort": "cap. {codes}"
-      },
-      "project": {
-        "title": "Solicitudes de compra",
-        "description": "Lo que la obra necesita comprar o subcontratar, antes de pedirlo. Un administrador la aprueba o la rechaza; aprobada, se convierte en pedido.",
-        "new": "Nueva solicitud",
-        "none": "Todavía no hay solicitudes en esta obra.",
-        "footnote": "Una solicitud no contrata nada: Obra y Compras solo cuentan los pedidos. También se pueden crear pedidos sin solicitud."
-      },
-      "company": {
-        "eyebrow": "Compras · todas las obras",
-        "title": "Solicitudes",
-        "description": "Lo que piden las obras, primero lo que espera aprobación. Cada solicitud se decide y se pide desde su obra.",
-        "none": "Todavía no hay solicitudes."
-      },
-      "form": {
-        "newLabel": "Nueva solicitud de compra",
-        "editLabel": "Editar solicitud de compra",
-        "newTitle": "Nueva solicitud",
-        "editTitle": "Editar solicitud",
-        "intro": "Qué hace falta, para cuándo y cuánto calculas. Un administrador la revisa antes de hacer el pedido.",
-        "noBudget": "Todavía no hay un presupuesto aceptado: las solicitudes se hacen sobre sus partidas.",
-        "conceptTitle": "2 · Qué hace falta",
-        "description": "Concepto",
-        "descriptionPlaceholder": "Ej.: piedra para la fachada norte",
-        "neededBy": "Para el",
-        "neededByHint": "El día que la obra lo necesita (opcional).",
-        "notes": "Notas",
-        "notesPlaceholder": "Calidades, cantidades, ofertas recibidas…",
-        "totalLabel": "Importe estimado",
-        "total": "Estimado (sin IVA)",
-        "cancel": "Cancelar",
-        "saving": "Guardando…",
-        "saveChanges": "Guardar cambios",
-        "send": "Enviar para aprobar"
-      },
-      "detail": {
-        "askedBy": "Solicitada por {name} el {date}",
-        "late": "{days, plural, one {# día} other {# días}} tarde",
-        "lateHint": "Hacía falta para el {date} y todavía no hay pedido.",
-        "lines": "Partidas",
-        "line": "Partida",
-        "cost": "Coste",
-        "contracted": "Ya contratado",
-        "estimate": "Estimado",
-        "total": "Total estimado",
-        "notInBudget": "Ya no está en el presupuesto aceptado",
-        "data": "Datos",
-        "neededBy": "Para el",
-        "supplier": "Proveedor propuesto",
-        "noSupplier": "Lo elige la oficina",
-        "chapters": "Capítulos",
-        "notes": "Notas",
-        "createOrder": "Crear pedido",
-        "edit": "Editar",
-        "cancel": "Cancelar solicitud",
-        "cancelDialog": {
-          "title": "¿Cancelar la solicitud {number}?",
-          "description": "Queda cancelada, con su historial, y ya no se podrá convertir en pedido ni reabrir.",
-          "confirm": "Cancelar solicitud",
-          "keep": "Mantener solicitud"
-        }
-      },
-      "decision": {
-        "title": "Aprobación",
-        "waiting": "Espera la aprobación de un administrador.",
-        "hint": "Revisa las partidas y el estimado. Aprobada, cualquiera de la obra puede convertirla en pedido.",
-        "approve": "Aprobar",
-        "reject": "Rechazar",
-        "reason": "Motivo del rechazo",
-        "reasonPlaceholder": "Ej.: hay material en otra obra",
-        "back": "Volver",
-        "saving": "Guardando…",
-        "confirmReject": "Rechazar solicitud",
-        "approvedBy": "Aprobada por {name} el {date}.",
-        "rejectedBy": "Rechazada por {name} el {date}.",
-        "toOrder": "Lista para pedir.",
-        "ordered": "Pedida en",
-        "cancelled": "Cancelada: no se pedirá."
-      }
-    },
-    "requestErrors": {
-      "generic": "No se ha podido guardar. Inténtalo de nuevo.",
-      "missing_fields": "Escribe el concepto y marca al menos una partida con su importe. Para rechazar, escribe el motivo.",
-      "invalid_input": "Revisa los importes y los valores introducidos.",
-      "invalid_date": "Revisa la fecha.",
-      "unknown_line": "Una de las partidas ya no está en el presupuesto aceptado. Recarga la página.",
-      "unknown_supplier": "Ese proveedor ya no está en Subcontratas.",
-      "supplies_only": "Un proveedor de material solo recibe pedidos de material, no subcontratos.",
-      "invalid_state": "La solicitud ya no está en ese estado. Recarga la página.",
-      "not_found": "No se ha encontrado la solicitud.",
-      "idempotency_key_reused": "Este envío ya se había registrado con otros datos. Recarga la página y comprueba si ya está guardado antes de repetirlo.",
-      "forbidden": "No tienes permiso: solo un administrador aprueba o rechaza, y administradores y gestores solicitan.",
-      "project_not_found": "Proyecto no encontrado.",
-      "no_budget": "Todavía no hay un presupuesto aceptado.",
-      "request_not_approved": "La solicitud ya no está aprobada (se ha pedido o cancelado mientras tanto). Vuelve a ella para ver qué ha pasado."
-    },
     "suppliers": {
       "eyebrow": "Compras · todas las obras",
       "title": "Proveedores",
@@ -4180,8 +4035,6 @@
       "offerWarningsHint": "La IA ha visto posibles errores en los archivos de esta oferta. Revísalos antes de aprobarla: nunca impiden aprobarla."
     },
     "quotes": {
-      "docCount": "{pdfs} PDF · {emails, plural, one {# correo} other {# correos}}",
-      "incomplete": "Documentación incompleta",
       "status": {
         "pending": "Pendiente",
         "offer_received": "Oferta recibida",
@@ -4191,28 +4044,6 @@
         "received": "Pendiente de selección",
         "approved": "Oferta aprobada",
         "cancelled": "Anulada"
-      },
-      "table": {
-        "subject": "Asunto",
-        "project": "Obra",
-        "supplier": "Proveedor",
-        "requestedOn": "Fecha solicitud",
-        "documents": "Documentos",
-        "status": "Estado",
-        "offers": "Ofertas recibidas",
-        "offer": {
-          "approved": "aprobada",
-          "cancelled": "anulada"
-        }
-      },
-      "page": {
-        "eyebrow": "Compras",
-        "title": "Solicitudes de oferta",
-        "description": "Peticiones de oferta a proveedores y subcontratistas, una por proveedor, y las ofertas recibidas. Elige la obra arriba.",
-        "new": "Nueva solicitud",
-        "pickObra": "Elige una obra para crear una solicitud.",
-        "none": "Todavía no hay solicitudes.",
-        "footnote": "La oferta a contratar la aprueba el técnico en la pestaña Compras de la obra (vista Ofertas). Las ofertas no elegidas no se rechazan: siguen archivadas con su código."
       },
       "form": {
         "title": "Nueva solicitud",
@@ -4330,14 +4161,6 @@
         "chapterApproved": "· con oferta aprobada",
         "approve": "Aprobar oferta",
         "footnote": "Al aprobar, se crea el pedido en «Pedido en tramitación» para Administración. No se genera ni se envía nada al proveedor desde aquí."
-      },
-      "inbox": {
-        "title": "Ofertas aprobadas por el técnico",
-        "waiting": "{count, plural, =0 {Ninguna por tramitar} one {# por tramitar} other {# por tramitar}}",
-        "approved": "aprobada el {date} por {name}",
-        "pending": "Pedido en tramitación",
-        "noOrder": "Sin pedido",
-        "hint": "Cada aprobación crea su pedido una sola vez. La adjudicación es del técnico: aquí solo se tramita."
       }
     }
   },

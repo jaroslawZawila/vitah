@@ -26,7 +26,7 @@ export function canEdit(role: UserRole) {
   return role === "admin" || role === "manager";
 }
 
-/** Only admins approve or reject a purchase request. */
+/** Only admins approve or reject a purchase request. @deprecated with those requests (CV-07): /api/v1 only. */
 export const canDecideRequest = (role: UserRole) => role === "admin";
 
 export function requireEditor(ctx: Ctx) {

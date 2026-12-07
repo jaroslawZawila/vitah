@@ -53,6 +53,12 @@ import {
 // createPurchase({ requestId }), which links the two. Every change is logged.
 // Staff only; viewers read. The lock, history and ordering are in
 // ./purchase-request-data, shared with ./purchasing.
+//
+// @deprecated Retired from the portal with its approval circuit (CV-02/CV-07):
+// a purchase now starts as a quote request (./supplier-quotes) and Compras
+// shows it in one list (./purchase-flow). Kept working as it was, untouched,
+// for the API clients that may still call /api/v1/purchases/requests*; its
+// rows are history and are never deleted. Nothing new should use it.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const sumCents = (rows: { amountCents: number }[]) => rows.reduce((sum, r) => sum + r.amountCents, 0);

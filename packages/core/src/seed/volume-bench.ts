@@ -19,6 +19,7 @@ import {
   photosService,
   planningService,
   projectsService,
+  purchaseFlowService,
   purchaseInvoicesService,
   purchaseRequestsService,
   purchaseSuppliersService,
@@ -213,16 +214,18 @@ async function run() {
   await add(company_, "listBudgets", "GET /api/v1/budgets", () => budgetOverviewService.listBudgets(ctx), list((r) => r.items));
   // The portal's lists ask for their first page; an API client that asks for none still gets everything.
   const first = { page: 1 };
-  await add(company_, "listPurchases (page 1)", "/dashboard/compras", () => purchasingService.listPurchases(ctx, first), list((r) => r.orders));
-  await add(company_, "listPurchases (page 1, search + late)", "/dashboard/compras?q=&late=1", () => purchasingService.listPurchases(ctx, { ...first, q: "suministro", late: "1" }), list((r) => r.orders));
-  await add(company_, "listPurchases (by supplier)", "/dashboard/compras?vista=proveedores", () => purchasingService.listPurchases(ctx, { ...first, by: "supplier" }), list((r) => r.bySupplier ?? []));
-  await add(company_, "listPurchases (unpaged)", "GET /api/v1/purchases, CSV export", () => purchasingService.listPurchases(ctx), list((r) => r.orders));
+  await add(company_, "listPurchaseFlow (page 1)", "/dashboard/compras", () => purchaseFlowService.listPurchaseFlow(ctx, first), list((r) => r.rows));
+  await add(company_, "listPurchaseFlow (page 1, stage + search)", "/dashboard/compras?etapa=pedido&q=", () => purchaseFlowService.listPurchaseFlow(ctx, { ...first, stage: "ordered", q: "suministro" }), list((r) => r.rows));
+  await add(company_, "listPurchases (page 1)", "GET /api/v1/purchases?page=1", () => purchasingService.listPurchases(ctx, first), list((r) => r.orders));
+  await add(company_, "listPurchases (page 1, search + late)", "GET /api/v1/purchases?q=&late=1", () => purchasingService.listPurchases(ctx, { ...first, q: "suministro", late: "1" }), list((r) => r.orders));
+  await add(company_, "listPurchases (by supplier)", "GET /api/v1/purchases?by=supplier", () => purchasingService.listPurchases(ctx, { ...first, by: "supplier" }), list((r) => r.bySupplier ?? []));
+  await add(company_, "listPurchases (unpaged)", "GET /api/v1/purchases", () => purchasingService.listPurchases(ctx), list((r) => r.orders));
   await add(company_, "listInvoices (page 1)", "/dashboard/compras/facturas", () => purchaseInvoicesService.listInvoices(ctx, {}, first), list((r) => r.invoices));
   await add(company_, "listInvoices (page 1, open + search)", "/dashboard/compras/facturas?estado=open&q=", () => purchaseInvoicesService.listInvoices(ctx, {}, { ...first, group: "open", q: "f26" }), list((r) => r.invoices));
   await add(company_, "listInvoices (unpaged)", "GET /api/v1/purchases/invoices", () => purchaseInvoicesService.listInvoices(ctx), list((r) => r.invoices));
   await add(company_, "listPayments (forecast + page 1)", "/dashboard/compras/pagos", () => purchaseInvoicesService.listPayments(ctx, {}, first), list((r) => r.payments));
   await add(company_, "listPayments (unpaged)", "GET /api/v1/purchases/payments", () => purchaseInvoicesService.listPayments(ctx), list((r) => r.payments));
-  await add(company_, "listRequests", "/dashboard/compras/solicitudes", () => purchaseRequestsService.listRequests(ctx), list((r) => r.requests));
+  await add(company_, "listRequests", "GET /api/v1/purchases/requests (deprecated)", () => purchaseRequestsService.listRequests(ctx), list((r) => r.requests));
   await add(company_, "listSuppliers", "/dashboard/compras/proveedores", () => purchaseSuppliersService.listSuppliers(ctx), list((r) => r.suppliers));
   await add(company_, "getSupplierPurchasing", "/dashboard/compras/proveedores/[id]", () => purchaseSuppliersService.getSupplierPurchasing(ctx, supplier.id), list((r) => r.orders));
   await add(company_, "loadNetwork (whole tenant)", "behind every Subcontratas list", async () => {
@@ -239,8 +242,8 @@ async function run() {
   await add(company_, "getWorker", "/dashboard/subcontratas/trabajadores/[id]", () => subcontractorWorkersService.getWorker(ctx, worker.id));
 
   await add(obra, "getProjectPurchaseLines", "/dashboard/projects/[id]/compras", () => purchasingService.getProjectPurchaseLines(ctx, p), list((r) => r.chapters.flatMap((c) => c.lines)));
-  await add(obra, "getProjectPurchases", "/dashboard/projects/[id]/compras?vista=pedidos", () => purchasingService.getProjectPurchases(ctx, p), list((r) => r.orders));
-  await add(obra, "listRequests (one obra)", "/dashboard/projects/[id]/compras?vista=solicitudes", () => purchaseRequestsService.listRequests(ctx, { projectId: p }), list((r) => r.requests));
+  await add(obra, "getProjectPurchases", "GET /api/v1/projects/[id]/purchases", () => purchasingService.getProjectPurchases(ctx, p), list((r) => r.orders));
+  await add(obra, "listPurchaseFlow (one obra)", "/dashboard/projects/[id]/compras?vista=compras", () => purchaseFlowService.listPurchaseFlow(ctx, { page: 1, projectId: p }), list((r) => r.rows));
   await add(obra, "getPurchaseForm", "/dashboard/projects/[id]/compras/nuevo", () => purchasingService.getPurchaseForm(ctx, p), list((r) => r.suppliers));
   await add(obra, "getPurchase", "/dashboard/projects/[id]/compras/[orderId]", () => purchasingService.getPurchase(ctx, invoice.orderId));
   await add(obra, "getInvoice", "/dashboard/compras/facturas/[invoiceId]", () => purchaseInvoicesService.getInvoice(ctx, invoice.id));

@@ -26,7 +26,6 @@ import { ChapterStatePill } from "../construction/pills";
 import { StageEyebrow } from "../construction/ObraFrame";
 import { deviationTone } from "../construction/format";
 import { day, usePurchaseFormat } from "./format";
-import { requestHref } from "./links";
 import { PurchaseKindPill, PurchaseStatusPill, SupplierCaePill } from "./pills";
 import { touchLink } from "../../../../components/touch";
 import { phoneLabel, phoneLine } from "../../../../components/phone-table";
@@ -61,11 +60,8 @@ export function OrderHeading({ order, actions }: { order: PurchaseOrderDetail; a
               ·{" "}
               {t.rich("fromRequest", {
                 number: requestLabel(order.request.number),
-                link: (chunks) => (
-                  <Link href={requestHref(order.projectId, order.request!.id)} className="num font-semibold text-brand-ink hover:text-primary">
-                    {chunks}
-                  </Link>
-                ),
+                // The old internal request (retired, CV-07) has no page any more: its number only.
+                link: (chunks) => <span className="num font-semibold text-brand-ink">{chunks}</span>,
               })}
             </span>
           )}

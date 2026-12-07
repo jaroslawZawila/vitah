@@ -62,7 +62,7 @@ export type SupplierPurchasing = {
 
 /** GET /api/v1/purchases/counts: Compras' sections in the rail. */
 export type PurchasingCounts = {
-  /** Requests waiting for approval. */
+  /** Requests waiting for approval. @deprecated: the old internal requests left the rail (CV-07); kept for API clients. */
   requests: number;
   orders: number;
   invoices: number;

@@ -54,7 +54,7 @@ describe("client messages", () => {
   it("finds the route files and what they read", () => {
     expect(routes.length).toBeGreaterThan(50);
     expect(used.get(join(appDir, "page.tsx"))).toEqual(new Set(["login"]));
-    expect(used.get(join(appDir, "dashboard/compras/page.tsx"))).toContain("purchasing");
+    expect(used.get(join(appDir, "dashboard/compras/page.tsx"))).toContain("purchasing.flow");
   });
 
   it("leaves the last-resort error page to its own text: no layout, so no messages, is above it", () => {

@@ -8,12 +8,18 @@ import ClientsPage from "./clients/page";
 import InvoicePage from "./compras/facturas/[invoiceId]/page";
 import InvoicesPage from "./compras/facturas/page";
 import PaymentsPage from "./compras/pagos/page";
+import OldQuotesPage from "./compras/ofertas/page";
 import CompanyPurchasesPage from "./compras/page";
+import OldRequestsPage from "./compras/solicitudes/page";
 import ProjectLinesPage from "./projects/[id]/budget/(obras)/lines/page";
 import ProjectBudgetPage from "./projects/[id]/budget/(obras)/page";
 import BudgetPdfPage from "./projects/[id]/budget/pdf/page";
 import ProjectDocumentsPage from "./projects/[id]/documents/page";
 import ProjectPage from "./projects/[id]/page";
+import ProjectPurchasesPage from "./projects/[id]/compras/page";
+import OldNewRequestPage from "./projects/[id]/compras/solicitudes/nueva/page";
+import OldRequestPage from "./projects/[id]/compras/solicitudes/[requestId]/page";
+import OldEditRequestPage from "./projects/[id]/compras/solicitudes/[requestId]/editar/page";
 import ObraChapterPage from "./projects/[id]/obra/avance/[code]/page";
 import ObraPage from "./projects/[id]/obra/page";
 import ObraProgressPage from "./projects/[id]/obra/avance/page";
@@ -146,7 +152,7 @@ describe("a page that can show what was asked for", () => {
       companies: [],
     });
     // Compras' lists too: an empty first page, not an error.
-    expect(propsOf(await CompanyPurchasesPage(search({})))).toMatchObject({ purchases: { orders: [], paging: { page: 1, total: 0, pages: 1 } } });
+    expect(propsOf(await CompanyPurchasesPage(search({})))).toMatchObject({ flow: { rows: [], paging: { page: 1, total: 0, pages: 1 } } });
     expect(propsOf(await InvoicesPage(search({})))).toMatchObject({ canManage: false, invoices: { invoices: [], paging: { page: 1, total: 0, pages: 1 } } });
     expect(propsOf(await PaymentsPage(search({})))).toMatchObject({ canManage: false, payments: { payments: [], paging: { page: 1, total: 0, pages: 1 } } });
   });
@@ -174,17 +180,20 @@ describe("a page that can show what was asked for", () => {
       query: { projectId: "", access: "blocked", companyId: "c-1", query: "ana" },
       page: { workers: [], paging: { page: 1 } },
     });
-    expect(propsOf(await CompanyPurchasesPage(search({ estado: "open", obra: project.id, tipo: "material", desde: "2026-10-01", retraso: "1", q: "piedra" })))).toMatchObject({
-      query: { view: "orders", group: "open", projectId: project.id, kind: "material", from: "2026-10-01", to: "", lateOnly: true, query: "piedra", page: 1 },
-      purchases: { orders: [], paging: { page: 1, total: 0 } },
+    expect(propsOf(await CompanyPurchasesPage(search({ etapa: "pedido", obra: project.id, tipo: "material", retraso: "1", q: "piedra" })))).toMatchObject({
+      query: { stage: "ordered", projectId: project.id, kind: "material", lateOnly: true, query: "piedra", page: 1 },
+      flow: { rows: [], paging: { page: 1, total: 0 } },
+      canQuote: false,
+      canOrder: true,
+      canApprove: true,
     });
     expect(propsOf(await InvoicesPage(search({ estado: "overdue", proveedor: "s-1" })))).toMatchObject({
       query: { group: "overdue", supplierId: "s-1", page: 1 },
       invoices: { invoices: [] },
     });
-    // Not a page, a state or a day: the first page of everything, never an error.
-    expect(propsOf(await CompanyPurchasesPage(search({ estado: "nope", desde: "2026-13-40", page: "abc" })))).toMatchObject({
-      query: { group: "all", from: "", page: 1 },
+    // Not a page, a stage or a kind: the first page of everything, never an error.
+    expect(propsOf(await CompanyPurchasesPage(search({ etapa: "nope", tipo: "x", page: "abc" })))).toMatchObject({
+      query: { stage: "all", kind: "all", page: 1 },
     });
     expect(propsOf(await PaymentsPage(search({ page: "0" })))).toMatchObject({ payments: { paging: { page: 1 } } });
   });
@@ -223,7 +232,7 @@ describe("a redirect that is part of a flow", () => {
     await expect(WorkersPage(search({ obra: project.id, page: "9" }))).rejects.toEqual(
       redirectTo(`/dashboard/subcontratas/trabajadores?obra=${project.id}`),
     );
-    await expect(CompanyPurchasesPage(search({ estado: "open", page: "4" }))).rejects.toEqual(redirectTo("/dashboard/compras?estado=open"));
+    await expect(CompanyPurchasesPage(search({ etapa: "pedido", page: "4" }))).rejects.toEqual(redirectTo("/dashboard/compras?etapa=pedido"));
     await expect(InvoicesPage(search({ q: "msn", page: "2" }))).rejects.toEqual(redirectTo("/dashboard/compras/facturas?q=msn"));
     await expect(PaymentsPage(search({ page: "3" }))).rejects.toEqual(redirectTo("/dashboard/compras/pagos"));
   });
@@ -238,5 +247,28 @@ describe("an old address", () => {
     await expect(ObraProgressPage(page({ estado: "pending", tag: ["a", "b"] }))).rejects.toEqual(
       redirectTo(`/dashboard/projects/${id}/obra/planificacion?estado=pending&tag=a&tag=b`),
     );
+  });
+
+  it("goes to Compras' one list (CV-02): the old quotes, orders and internal requests, keeping the obra and stage", async () => {
+    const id = "p-1";
+    const project = (query: Record<string, string>, more: Record<string, string> = {}) => ({
+      params: Promise.resolve({ id, requestId: "r-1", ...more }),
+      searchParams: Promise.resolve(query),
+    });
+
+    await expect(OldQuotesPage(search({ obra: id }))).rejects.toEqual(redirectTo(`/dashboard/compras?obra=${id}`));
+    await expect(OldQuotesPage(search({}))).rejects.toEqual(redirectTo("/dashboard/compras"));
+    await expect(Promise.resolve().then(() => OldRequestsPage())).rejects.toEqual(redirectTo("/dashboard/compras"));
+    await expect(CompanyPurchasesPage(search({ estado: "pending", obra: id, desde: "2026-01-01" }))).rejects.toEqual(
+      redirectTo(`/dashboard/compras?obra=${id}&etapa=tramitacion`),
+    );
+    await expect(CompanyPurchasesPage(search({ vista: "proveedores" }))).rejects.toEqual(redirectTo("/dashboard/compras/proveedores"));
+    // An obra's tab: the old views and the retired request pages open its list.
+    const list = redirectTo(`/dashboard/projects/${id}/compras?vista=compras`);
+    await expect(ProjectPurchasesPage(project({ vista: "pedidos" }))).rejects.toEqual(list);
+    await expect(ProjectPurchasesPage(project({ vista: "solicitudes" }))).rejects.toEqual(list);
+    await expect(OldRequestPage(project({}))).rejects.toEqual(list);
+    await expect(OldEditRequestPage(project({}))).rejects.toEqual(list);
+    await expect(OldNewRequestPage(project({}))).rejects.toEqual(list);
   });
 });

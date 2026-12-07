@@ -45,6 +45,7 @@ export * as purchaseInvoicesService from "./purchase-invoices";
 export * as purchaseDocumentsService from "./purchase-documents";
 export * as purchaseRequestsService from "./purchase-requests";
 export * as supplierQuotesService from "./supplier-quotes";
+export * as purchaseFlowService from "./purchase-flow";
 export * as salesService from "./sales";
 export * as contractsService from "./contracts";
 export * as remittancesService from "./remittances";

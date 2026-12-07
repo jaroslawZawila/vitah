@@ -180,20 +180,18 @@ export function KindAndSupplier({
 
 /**
  * One budget line: tick it, its amount, whether it closes the line, and the
- * deviation that leaves; an `estimate` (a purchase request) only its amount.
+ * deviation that leaves.
  */
 function LineRow({
   line,
   draft,
   parse,
-  estimate,
   onToggle,
   onChange,
 }: {
   line: PurchaseFormLine;
   draft: LineDraft | undefined;
   parse: ParseAmount;
-  estimate: boolean;
   onToggle: () => void;
   onChange: (patch: Partial<LineDraft>) => void;
 }) {
@@ -230,8 +228,8 @@ function LineRow({
           )}
         </span>
       </TableCell>
-      <TableCell className={cn("text-right", estimate && "pr-[18px]", phone.cell, !ticked && "max-md:hidden")}>
-        <span className={phone.label}>{estimate ? t("estimate") : t("thisOrder")}</span>
+      <TableCell className={cn("text-right", phone.cell, !ticked && "max-md:hidden")}>
+        <span className={phone.label}>{t("thisOrder")}</span>
         <Input
           inputMode="decimal"
           className="num ml-auto w-[120px] text-right"
@@ -241,51 +239,45 @@ function LineRow({
           onChange={(e) => onChange({ amount: e.target.value })}
         />
       </TableCell>
-      {!estimate && (
-        <>
-          <TableCell className={cn(phone.cell, "max-md:justify-start", !ticked && "max-md:hidden")}>
-            <label className={cn("inline-flex min-h-10 items-center gap-2 text-meta pointer-coarse:min-h-11 pointer-coarse:min-w-11", ticked ? "cursor-pointer" : "cursor-not-allowed")}>
-              <input
-                type="checkbox"
-                className={check}
-                checked={draft?.closes ?? false}
-                disabled={!ticked}
-                onChange={(e) => onChange({ closes: e.target.checked })}
-                aria-label={t("closesOf", { code: line.code })}
-              />
-              {ticked && (draft.closes ? t("closesYes") : t("closesNo"))}
-            </label>
-          </TableCell>
-          <TableCell className={cn("num pr-[18px] text-right", deviationTone(deviationCents), phone.cell, !ticked && "max-md:hidden")}>
-            <span className={phone.label}>{t("deviation")}</span>
-            {ticked && (draft.closes ? (deviationCents === null ? "—" : f.signedAmount(deviationCents)) : <span className="font-sans text-muted-foreground">{t("open")}</span>)}
-          </TableCell>
-        </>
-      )}
+      <TableCell className={cn(phone.cell, "max-md:justify-start", !ticked && "max-md:hidden")}>
+        <label className={cn("inline-flex min-h-10 items-center gap-2 text-meta pointer-coarse:min-h-11 pointer-coarse:min-w-11", ticked ? "cursor-pointer" : "cursor-not-allowed")}>
+          <input
+            type="checkbox"
+            className={check}
+            checked={draft?.closes ?? false}
+            disabled={!ticked}
+            onChange={(e) => onChange({ closes: e.target.checked })}
+            aria-label={t("closesOf", { code: line.code })}
+          />
+          {ticked && (draft.closes ? t("closesYes") : t("closesNo"))}
+        </label>
+      </TableCell>
+      <TableCell className={cn("num pr-[18px] text-right", deviationTone(deviationCents), phone.cell, !ticked && "max-md:hidden")}>
+        <span className={phone.label}>{t("deviation")}</span>
+        {ticked && (draft.closes ? (deviationCents === null ? "—" : f.signedAmount(deviationCents)) : <span className="font-sans text-muted-foreground">{t("open")}</span>)}
+      </TableCell>
     </TableRow>
   );
 }
 
-/** What the lines step reads and writes: an order's or a purchase request's. */
+/** What the lines step reads and writes of an order. */
 type LinesDraft = Pick<OrderDraft, "chapter" | "lines">;
 
 /**
  * Step 3: one chapter's lines at a time; lines ticked elsewhere stay in the
- * order. An `estimate` (a purchase request) asks only for amounts.
+ * order.
  */
 export function Lines({
   form,
   draft,
   parse,
   onChange,
-  estimate = false,
   title,
 }: {
   form: PurchaseForm;
   draft: LinesDraft;
   parse: ParseAmount;
   onChange: (patch: Partial<LinesDraft>) => void;
-  estimate?: boolean;
   /** Its heading, when the form numbers its steps otherwise. */
   title?: string;
 }) {
@@ -315,7 +307,7 @@ export function Lines({
           <h2 id="form-lines" className="text-[22px]">
             {title ?? t("linesTitle")}
           </h2>
-          <p className="mt-1 text-meta text-muted-foreground">{estimate ? t("estimateHint") : t("linesHint")}</p>
+          <p className="mt-1 text-meta text-muted-foreground">{t("linesHint")}</p>
         </div>
         <Field className="w-full sm:w-[320px]">
           <Label htmlFor="form-chapter">{t("chapter")}</Label>
@@ -342,7 +334,7 @@ export function Lines({
         {!chapter || chapter.lines.length === 0 ? (
           <p className="px-[18px] py-4 text-sm text-muted-foreground">{t("noLines")}</p>
         ) : (
-          <Table className={cn(phone.table, estimate ? "md:min-w-[640px]" : "md:min-w-[900px]")} aria-label={t("linesOf", { code: chapter.code })}>
+          <Table className={cn(phone.table, "md:min-w-[900px]")} aria-label={t("linesOf", { code: chapter.code })}>
             <TableHeader className="max-md:hidden">
               <TableRow>
                 <TableHead className="pl-[18px]">
@@ -351,15 +343,9 @@ export function Lines({
                 <TableHead>{t("line")}</TableHead>
                 <TableHead className="text-right">{t("cost")}</TableHead>
                 <TableHead className="text-right">{t("contracted")}</TableHead>
-                {estimate ? (
-                  <TableHead className="pr-[18px] text-right">{t("estimate")}</TableHead>
-                ) : (
-                  <>
-                    <TableHead className="text-right">{t("thisOrder")}</TableHead>
-                    <TableHead>{t("closes")}</TableHead>
-                    <TableHead className="pr-[18px] text-right">{t("deviation")}</TableHead>
-                  </>
-                )}
+                <TableHead className="text-right">{t("thisOrder")}</TableHead>
+                <TableHead>{t("closes")}</TableHead>
+                <TableHead className="pr-[18px] text-right">{t("deviation")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="max-md:block">
@@ -369,7 +355,6 @@ export function Lines({
                   line={line}
                   draft={draft.lines[line.lineageId]}
                   parse={parse}
-                  estimate={estimate}
                   onToggle={() => toggle(line)}
                   onChange={(patch) => setLine(line.lineageId, patch)}
                 />
@@ -378,7 +363,7 @@ export function Lines({
           </Table>
         )}
       </div>
-      {!estimate && <p className="text-meta leading-normal text-muted-foreground">{t("closesNote")}</p>}
+      <p className="text-meta leading-normal text-muted-foreground">{t("closesNote")}</p>
     </section>
   );
 }

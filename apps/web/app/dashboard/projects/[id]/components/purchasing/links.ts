@@ -1,24 +1,11 @@
-// Where the Compras pages live (project tab, an order, its form, its PDF, a purchase request).
+// Where the Compras pages live (project tab, its list, an order, its form, its PDF, a quote request).
 
 import type { DocumentFinding } from "@repo/core/contract";
 
 export const purchasesHref = (projectId: string) => `/dashboard/projects/${projectId}/compras`;
 
-/** The project's Compras as a list of orders (the tab opens on its budget lines). */
-export const ordersViewHref = (projectId: string) => `${purchasesHref(projectId)}?vista=pedidos`;
-
-/** The project's purchase requests (Solicitudes). */
-export const requestsViewHref = (projectId: string) => `${purchasesHref(projectId)}?vista=solicitudes`;
-
-export const requestHref = (projectId: string, requestId: string) => `${purchasesHref(projectId)}/solicitudes/${requestId}`;
-
-export const newRequestHref = (projectId: string) => `${purchasesHref(projectId)}/solicitudes/nueva`;
-
-export const editRequestHref = (projectId: string, requestId: string) => `${requestHref(projectId, requestId)}/editar`;
-
-/** The new-order form, filled in from an approved request. */
-export const orderFromRequestHref = (projectId: string, requestId: string) =>
-  `${purchasesHref(projectId)}/nuevo?solicitud=${encodeURIComponent(requestId)}`;
+/** The project's Compras as one list, each purchase at its stage (the tab opens on its budget lines). */
+export const flowViewHref = (projectId: string) => `${purchasesHref(projectId)}?vista=compras`;
 
 export const orderHref = (projectId: string, orderId: string) => `${purchasesHref(projectId)}/${orderId}`;
 
@@ -35,11 +22,12 @@ export const amendOrderHref = (projectId: string, orderId: string) => `${orderHr
 export const orderDocumentUrl = (orderId: string, documentId: string, versionId?: string) =>
   `/api/v1/purchases/${orderId}/documents/${documentId}${versionId ? `?versionId=${encodeURIComponent(versionId)}` : ""}`;
 
-/** The company-wide list (rail › Red › Compras), for Administration. */
+/** The company-wide list (rail › Red › Compras): every purchase of every obra, each at its stage. */
 export const COMPANY_PURCHASES_HREF = "/dashboard/compras";
 
-/** Compras › Solicitudes: what the obras ask to buy, those to approve first. */
-export const REQUESTS_HREF = `${COMPANY_PURCHASES_HREF}/solicitudes`;
+/** The company-wide list on one obra (`?obra=`). */
+export const companyFlowHref = (projectId?: string) =>
+  projectId ? `${COMPANY_PURCHASES_HREF}?obra=${encodeURIComponent(projectId)}` : COMPANY_PURCHASES_HREF;
 
 /** Compras › Facturas: the suppliers' invoices of every obra. */
 export const INVOICES_HREF = `${COMPANY_PURCHASES_HREF}/facturas`;
@@ -72,10 +60,15 @@ export const invoiceFileUrl = (invoiceId: string, fileId?: string) =>
 /** A payment's proof. */
 export const paymentFileUrl = (paymentId: string) => `/api/v1/purchases/payments/${paymentId}/file`;
 
-/** Compras › Solicitudes de oferta: requests for an offer to one supplier, and the offers received (`?obra=` narrows). */
+/** Where a request for an offer lives (its page; its old list now redirects to Compras' one list). */
 export const QUOTES_HREF = `${COMPANY_PURCHASES_HREF}/ofertas`;
 
-export const quotesHref = (projectId?: string) => (projectId ? `${QUOTES_HREF}?obra=${encodeURIComponent(projectId)}` : QUOTES_HREF);
+/** The requests for an offer of an obra: Compras' one list on it (CV-02). */
+export const quotesHref = companyFlowHref;
+
+/** The new request form, on an obra when one is given. */
+export const newQuoteHref = (projectId?: string) =>
+  `${QUOTES_HREF}/nueva${projectId ? `?obra=${encodeURIComponent(projectId)}` : ""}`;
 
 export const quoteHref = (quoteId: string) => `${QUOTES_HREF}/${quoteId}`;
 
@@ -90,7 +83,7 @@ export const duplicateHref = (duplicate: NonNullable<DocumentFinding["duplicate"
 /** A file of a request's folder (a PDF or an e-mail), served by /api/v1 with the session. */
 export const quoteFileUrl = (quoteId: string, fileId: string) => `/api/v1/purchases/quotes/${quoteId}/files/${fileId}`;
 
-/** The project's received offers, for the técnico to approve one. */
+/** The project's received offers by chapter, for the técnico to compare and approve one (reached from the list's rows). */
 export const offersViewHref = (projectId: string) => `${purchasesHref(projectId)}?vista=ofertas`;
 
 /** Compras › Remesas: the SEPA transfer files prepared for the bank. */

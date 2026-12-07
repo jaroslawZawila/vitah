@@ -34,7 +34,7 @@ describe("PurchaseLinesScreen", () => {
 
     const views = within(screen.getByRole("navigation", { name: "Vista" }));
     expect(views.getByRole("link", { name: "Partidas" })).toHaveAttribute("aria-current", "page");
-    expect(views.getByRole("link", { name: "Pedidos" })).toHaveAttribute("href", "/dashboard/projects/p-1/compras?vista=pedidos");
+    expect(views.getByRole("link", { name: "Ofertas y pedidos" })).toHaveAttribute("href", "/dashboard/projects/p-1/compras?vista=compras");
 
     const kpis = within(screen.getByRole("region", { name: "Resumen de compras" }));
     // Money by budget line is without VAT, as compared with the cost.

@@ -22,10 +22,10 @@ beforeEach(() => router.push.mockReset());
 
 describe("ComprasObraBar", () => {
   it("opens another obra on the same view", async () => {
-    renderBar("pedidos");
+    renderBar("compras");
     await userEvent.type(screen.getByRole("combobox"), "comillas");
     await userEvent.click(within(screen.getByRole("listbox")).getByRole("option"));
-    expect(router.push).toHaveBeenCalledWith("/dashboard/projects/p-2/compras?vista=pedidos");
+    expect(router.push).toHaveBeenCalledWith("/dashboard/projects/p-2/compras?vista=compras");
   });
 
   it("opens its lines view when that is where it is", async () => {

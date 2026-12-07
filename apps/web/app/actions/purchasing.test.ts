@@ -4,6 +4,7 @@ import { purchaseInvoicesService, purchasingService, subcontractorsService } fro
 import { files } from "@repo/core/testing";
 import { seedObra } from "@repo/core/seed";
 import { signInAs } from "../../test/session";
+import { exportPurchaseFlow, getPurchaseFlow } from "./purchase-flow";
 import { NOT_FOUND, TO_LOGIN } from "../../test/navigation";
 import {
   addOrderDocumentAction,
@@ -11,11 +12,8 @@ import {
   amendPurchaseAction,
   createPurchaseAction,
   deleteOrderDocumentAction,
-  exportPurchases,
-  getProjectPurchases,
   getPurchase,
   getPurchaseForm,
-  getPurchases,
   setPurchaseStatusAction,
   updatePurchaseAction,
 } from "./purchasing";
@@ -94,7 +92,6 @@ describe("purchasing actions", () => {
     expect(await deleteOrderDocumentAction(project.id, orderId, documentId)).toEqual({ success: true });
     expect(await deleteOrderDocumentAction(project.id, orderId, documentId)).toEqual({ error: "not_found" });
     expect((await getPurchase(orderId))!.order).toMatchObject({ documents: [], hasFile: false, file: null });
-    expect((await getPurchases())!.purchases.orders[0]).toMatchObject({ id: orderId, hasFile: false });
     expect(files.size).toBe(stored);
   });
 
@@ -142,12 +139,17 @@ describe("purchasing actions", () => {
     expect(await createPurchaseAction(project.id, order)).toEqual({ error: "forbidden" });
     expect(revalidatePath).not.toHaveBeenCalled();
 
-    expect(await getProjectPurchases(project.id)).toMatchObject({ canManage: false, purchases: { orders: [] } });
-    expect(await getPurchases()).toMatchObject({ canManage: false, purchases: { orders: [] } });
+    // Compras' one list (CV-02): a viewer reads it and may start nothing from it.
+    expect(await getPurchaseFlow({ projectId: project.id })).toMatchObject({
+      canQuote: false,
+      canOrder: false,
+      canApprove: false,
+      flow: { rows: [], stageCounts: { all: 0 } },
+    });
     expect((await getPurchaseForm(project.id))!.form.suppliers).toHaveLength(1);
   });
 
-  it("read a page of the tenant's orders with its filters, and every filtered order for the export", async () => {
+  it("read a page of Compras' one list with its filters, and every filtered row for the export", async () => {
     const { project, order, admin } = await setup("viewer");
     const ids: string[] = [];
     for (const description of ["Piedra", "Lámina", "Grava"]) {
@@ -155,25 +157,23 @@ describe("purchasing actions", () => {
     }
     const idsOf = (orders: { id: string }[]) => orders.map((o) => o.id);
 
-    // Without a query: all of them, as before.
-    expect(idsOf((await getPurchases())!.purchases.orders)).toEqual(ids);
-    const page = (await getPurchases({ page: 2, limit: 2 }))!;
-    expect(page.canManage).toBe(false);
-    expect(idsOf(page.purchases.orders)).toEqual(ids.slice(2));
-    expect(page.purchases.paging).toEqual({ page: 2, limit: 2, total: 3, pages: 2 });
-    expect(page.purchases.groupCounts).toMatchObject({ all: 3, open: 2, pending: 1 });
-    expect(idsOf((await getPurchases({ page: 1, group: "pending" }))!.purchases.orders)).toEqual([ids[1]]);
-    expect(idsOf((await getPurchases({ page: 1, q: "grava" }))!.purchases.orders)).toEqual([ids[0]]);
-    expect((await getPurchases({ page: 1, by: "supplier" }))!.purchases.bySupplier).toMatchObject([{ orders: 3 }]);
-    // A page that isn't one is the service's error: nothing is read.
-    expect(await getPurchases({ page: "abc" })).toBeNull();
+    const all = (await getPurchaseFlow())!.flow.rows;
+    expect(new Set(idsOf(all))).toEqual(new Set(ids));
+    const page = (await getPurchaseFlow({ page: 2, limit: 2 }))!;
+    expect(idsOf(page.flow.rows)).toEqual(idsOf(all).slice(2));
+    expect(page.flow.paging).toEqual({ page: 2, limit: 2, total: 3, pages: 2 });
+    expect(page.flow.stageCounts).toMatchObject({ all: 3, ordered: 2, order_pending: 1 });
+    expect(idsOf((await getPurchaseFlow({ page: 1, stage: "order_pending" }))!.flow.rows)).toEqual([ids[1]]);
+    expect(idsOf((await getPurchaseFlow({ page: 1, q: "grava" }))!.flow.rows)).toEqual([ids[0]]);
+    // A stage that isn't one is the service's error: nothing is read.
+    expect(await getPurchaseFlow({ page: 1, stage: "approved" })).toBeNull();
 
-    // The export: every order the filters keep, whatever page the screen shows.
-    expect(idsOf(await exportPurchases({ group: "open" }))).toEqual([ids[0], ids[2]]);
-    expect(idsOf(await exportPurchases({ ...({ page: 2, limit: 1 } as object), q: "" }))).toEqual(ids);
+    // The export: every row the filters keep, whatever page the screen shows.
+    expect(new Set(idsOf(await exportPurchaseFlow({ stage: "ordered" })))).toEqual(new Set([ids[0], ids[2]]));
+    expect(idsOf(await exportPurchaseFlow({ ...({ page: 2, limit: 1 } as object), q: "" }))).toHaveLength(3);
     // Signed out meanwhile: on to the login page, like every other read.
     signInAs(null);
-    await expect(exportPurchases()).rejects.toEqual(TO_LOGIN);
+    await expect(exportPurchaseFlow()).rejects.toEqual(TO_LOGIN);
   });
 
   it("return the service's errors and nothing for another tenant", async () => {
@@ -182,8 +182,10 @@ describe("purchasing actions", () => {
     expect(await setPurchaseStatusAction(project.id, "nope", { status: "ordered" })).toEqual({ error: "not_found" });
 
     await setup();
-    await expect(getProjectPurchases(project.id)).rejects.toEqual(NOT_FOUND);
+    await expect(getPurchase("nope")).rejects.toEqual(NOT_FOUND);
+    // Another tenant's obra named as a filter: nothing of it.
+    expect((await getPurchaseFlow({ projectId: project.id }))!.flow.rows).toEqual([]);
     signInAs(null);
-    await expect(getPurchases()).rejects.toEqual(TO_LOGIN);
+    await expect(getPurchaseFlow()).rejects.toEqual(TO_LOGIN);
   });
 });
