@@ -1,7 +1,7 @@
 "use client";
 
 // Container for the obra picker on top of the project's Compras views (by
-// line, requests, orders): another obra opens on the same view.
+// line, the one list, the offers): another obra opens on the same view.
 
 import { useRouter } from "next/navigation";
 import ObraPicker from "../../components/ObraPicker";

@@ -6,8 +6,9 @@ import type {
   CompanyStatus,
   PurchaseInvoiceState,
   PurchaseKind,
+  PurchaseFlowRow,
+  PurchaseFlowStage,
   PurchaseProgress,
-  PurchaseRequestStatus,
   PurchaseStatus,
 } from "@repo/core/contract";
 import { Badge, type badgeVariants } from "@/components/ui/badge";
@@ -39,22 +40,29 @@ export function PurchaseStatusPill({ status, className }: { status: PurchaseStat
   );
 }
 
-const REQUEST_STATUS_TONE: Record<PurchaseRequestStatus, Variant> = {
-  pending: "yel",
-  approved: "info",
+const STAGE_TONE: Record<PurchaseFlowStage, Variant> = {
+  requested: "outline",
+  offer_received: "yel",
+  order_pending: "info",
   ordered: "good",
-  rejected: "destructive",
-  cancelled: "outline",
+  cancelled: "destructive",
 };
 
-/** A purchase request's state: por aprobar, aprobada, pedida, rechazada or cancelada. */
-export function RequestStatusPill({ status, className }: { status: PurchaseRequestStatus; className?: string }) {
-  const t = useTranslations("purchasing.requests.status");
+/** Where a purchase is in Compras' one list: its stage, or once placed its order's own status; a late delivery says so. */
+export function FlowStagePill({ row }: { row: Pick<PurchaseFlowRow, "stage" | "orderStatus" | "lateDays"> }) {
+  const t = useTranslations("purchasing.flow.stages");
   return (
-    <Badge variant={REQUEST_STATUS_TONE[status]} className={className}>
-      <Dot />
-      {t(status)}
-    </Badge>
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      {row.stage === "ordered" && row.orderStatus ? (
+        <PurchaseStatusPill status={row.orderStatus} />
+      ) : (
+        <Badge variant={STAGE_TONE[row.stage]}>
+          <Dot />
+          {t(row.stage)}
+        </Badge>
+      )}
+      {row.lateDays !== null && <LatePill days={row.lateDays} />}
+    </span>
   );
 }
 

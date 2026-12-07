@@ -1,13 +1,8 @@
-import { notFound } from "next/navigation";
-import { forbidden } from "@/lib/access";
-import { getPurchaseForm } from "../../../../../../actions/purchasing";
-import RequestFormScreen from "../../RequestFormScreen";
+import { redirect } from "next/navigation";
+import { flowViewHref } from "../../../components/purchasing/links";
 
-/** Compras › Nueva solicitud (admins and managers): what the obra needs, for approval. */
-export default async function NewPurchaseRequestPage({ params }: { params: Promise<{ id: string }> }) {
+/** The old new-request form (retired, CV-07): a purchase starts as a request for an offer, from the obra's Compras list. */
+export default async function OldNewPurchaseRequestPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const result = await getPurchaseForm(id);
-  if (!result) notFound();
-  if (!result.canManage) forbidden();
-  return <RequestFormScreen projectId={id} form={result.form} />;
+  redirect(flowViewHref(id));
 }

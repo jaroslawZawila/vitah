@@ -70,13 +70,11 @@
     },
     "purchaseTabs": {
       "label": "Purchasing sections",
-      "orders": "Orders",
+      "flow": "Quotes and orders",
       "invoices": "Invoices",
       "payments": "Payments",
       "dueCount": "{count, plural, one {# invoice overdue or due soon} other {# invoices overdue or due soon}}",
-      "requests": "Requests",
       "suppliers": "Suppliers",
-      "quotes": "Quote requests",
       "remittances": "Remittances"
     },
     "officeContact": "Client contact",
@@ -249,7 +247,6 @@
         "to_invoice": "{count, plural, one {# milestone to invoice} other {# milestones to invoice}}",
         "collection_overdue": "{count, plural, one {# milestone payment overdue} other {# milestone payments overdue}}",
         "supplier_overdue": "{count, plural, one {# supplier invoice overdue} other {# supplier invoices overdue}} ({amount})",
-        "requests": "{count, plural, one {# purchase request to approve} other {# purchase requests to approve}}",
         "late_deliveries": "{count, plural, one {# material delivery late} other {# material deliveries late}}",
         "documents": "{count, plural, one {# CAE document alert} other {# CAE document alerts}}"
       }
@@ -3108,50 +3105,24 @@
     "latePill": {
       "days": "{days} d late"
     },
-    "groups": {
-      "label": "Status",
-      "all": "All",
-      "open": "Open",
-      "pending": "Not sent",
-      "done": "Closed",
-      "cancelled": "Cancelled"
-    },
     "list": {
       "cards": "Orders",
       "table": "Orders",
-      "number": "No.",
       "projectNumber": "Project · No.",
-      "supplier": "Supplier",
       "concept": "Description",
-      "chapter": "Ch.",
       "chapterShort": "ch. {codes}",
       "amount": "Amount",
-      "orderedOn": "Ordered",
-      "expected": "Expected delivery",
       "when": "Delivery / works",
       "status": "Status",
-      "footer": "{count, plural, one {# order} other {# orders}} · contracted",
       "supplierFooter": "Contracted with this supplier",
-      "all": "All",
-      "chapterFilter": "Chapter",
-      "lateOnly": "Late only",
-      "noMatch": "No orders match these filters.",
       "invoiced": "Invoiced",
       "notCounted": "Pending and cancelled orders don't count"
     },
     "kpis": {
-      "label": "Purchasing summary",
-      "contracted": "Contracted",
-      "contractedHint": "{pct} of {cost} at cost (ch. 01–19)",
       "deviation": "Deviation",
       "savingHint": "A {pct} saving over {count, plural, one {# closed line} other {# closed lines}}. Lines still open don't count.",
       "overrunHint": "A {pct} overrun over {count, plural, one {# closed line} other {# closed lines}}. Lines still open don't count.",
-      "noneClosed": "No line is closed yet: the deviation is only measured over closed lines.",
-      "toContract": "To contract",
-      "toContractHint": "{lines, plural, one {# line} other {# lines}} without an order · {pending, plural, one {# pending order} other {# pending orders}} to send",
-      "late": "Late deliveries",
-      "lateHint": "{supplier} · expected {date}, {days, plural, one {# day} other {# days}}",
-      "noneLate": "No delivery is late."
+      "noneClosed": "No line is closed yet: the deviation is only measured over closed lines."
     },
     "project": {
       "title": "Purchasing",
@@ -3420,10 +3391,7 @@
       "vatKind": "Its invoices' VAT",
       "vatDefault": "By type ({vat})",
       "firstDocument": "Order or contract",
-      "supplierOptionalHint": "Optional: the supplier the site suggests. Pick it again to leave it to the office.",
-      "estimateHint": "Tick the lines needed and how much you estimate for each. Amounts excl. VAT.",
-      "estimate": "Estimate",
-      "fromRequest": "From request <b>{number}</b> by {by}: check the supplier, amounts and dates before saving. The order will be linked to it."
+      "supplierOptionalHint": "Optional: the supplier the site suggests. Pick it again to leave it to the office."
     },
     "chapter": {
       "title": "Orders",
@@ -3432,37 +3400,6 @@
       "empty": "No order has lines in this chapter."
     },
     "company": {
-      "eyebrow": "Purchasing · all projects",
-      "title": "Orders",
-      "description": "Every order and subcontract of the company, across all projects. Orders are created from the project.",
-      "export": "Export CSV",
-      "ordersLabel": "Orders",
-      "view": "View",
-      "views": {
-        "orders": "Orders",
-        "suppliers": "By supplier"
-      },
-      "search": "No., supplier or description",
-      "project": "Project",
-      "allProjects": "All",
-      "kind": "Type",
-      "orderedOn": "Order date",
-      "none": "There are no orders yet.",
-      "csv": [
-        "Project",
-        "No.",
-        "Type",
-        "Supplier",
-        "Description",
-        "Chapters",
-        "Amount (€, excl. VAT)",
-        "Order date",
-        "Delivery / works",
-        "Delivered / finished",
-        "Status",
-        "Days late"
-      ],
-      "csvName": "purchasing-{date}.csv",
       "kpis": {
         "label": "Summary",
         "year": "Contracted in {year}",
@@ -3474,15 +3411,6 @@
         "late": "Late deliveries",
         "lateIn": "In {refs}",
         "noneLate": "No delivery is late."
-      },
-      "bySupplier": {
-        "label": "Orders by supplier",
-        "supplier": "Supplier",
-        "kind": "Type",
-        "orders": "Orders",
-        "projects": "Projects",
-        "contracted": "Contracted",
-        "open": "Open"
       }
     },
     "errors": {
@@ -3526,9 +3454,70 @@
     "views": {
       "label": "View",
       "lines": "Line items",
-      "orders": "Orders",
-      "requests": "Requests",
-      "offers": "Offers"
+      "flow": "Quotes and orders"
+    },
+    "flow": {
+      "eyebrow": "Purchasing · all sites",
+      "title": "Purchases",
+      "projectTitle": "Quotes and orders",
+      "description": "Every purchase in one list, at its stage: quote request, offer received, order in progress and order. The site engineer approves the offer to contract.",
+      "table": "Purchases",
+      "cards": "Purchases",
+      "stages": {
+        "label": "Stage",
+        "all": "All",
+        "requested": "Requested",
+        "offer_received": "Offer received",
+        "order_pending": "Order in progress",
+        "ordered": "Ordered",
+        "cancelled": "Cancelled"
+      },
+      "columns": {
+        "purchase": "Purchase",
+        "supplier": "Supplier",
+        "amount": "Amount",
+        "date": "Date",
+        "stage": "Stage"
+      },
+      "offers": "{count, plural, one {# offer to decide} other {# offers to decide}}",
+      "quote": "Quote request",
+      "requestedOn": "requested on {date}",
+      "approve": "Approve offer",
+      "search": "Site, supplier, concept, offer or no.",
+      "project": "Site",
+      "allProjects": "All",
+      "supplier": "Supplier",
+      "kind": "Type",
+      "all": "All",
+      "lateOnly": "Late deliveries only",
+      "newQuote": "New quote request",
+      "newOrder": "New order",
+      "pickObra": "Pick a site in the filter to create an order.",
+      "none": "No purchases yet.",
+      "noMatch": "No purchase matches these filters.",
+      "export": "Export CSV",
+      "csv": [
+        "Site",
+        "Stage",
+        "Order status",
+        "Order no.",
+        "Offer",
+        "Concept",
+        "Type",
+        "Supplier",
+        "Amount (€, excl. VAT)",
+        "Requested",
+        "Date",
+        "Days late"
+      ],
+      "csvName": "purchases-{date}.csv",
+      "footnote": "A quote request stays here until the site engineer approves one of its offers; its order then takes its place, «Order in progress» until Administration formalises it. An order made by hand, without a request, starts at the order stage. The amount is the latest offer received or the order's.",
+      "newQuotePage": {
+        "eyebrow": "Purchasing",
+        "title": "New quote request",
+        "description": "A request for an offer to a supplier or subcontractor, with its PDF and e-mails. Pick the site above.",
+        "pickObra": "Pick a site to create the request."
+      }
     },
     "progress": {
       "to_contract": "To contract",
@@ -3909,140 +3898,6 @@
       "reading": "Reading…",
       "readDone": "Data proposed by the automatic reading: check all of it before saving. What the PDF doesn't say is left as it was."
     },
-    "requests": {
-      "status": {
-        "pending": "To approve",
-        "approved": "Approved",
-        "ordered": "Ordered",
-        "rejected": "Rejected",
-        "cancelled": "Cancelled"
-      },
-      "groups": {
-        "label": "Status",
-        "all": "All",
-        "pending": "To approve",
-        "approved": "To order",
-        "closed": "Closed"
-      },
-      "kpis": {
-        "label": "Summary",
-        "pending": "To approve",
-        "approved": "Approved, not ordered",
-        "amount": "{amount} estimated"
-      },
-      "list": {
-        "title": "Requests",
-        "project": "Site",
-        "all": "All",
-        "noMatch": "No request matches these filters.",
-        "cards": "Requests",
-        "table": "Purchase requests",
-        "projectNumber": "Site · No.",
-        "number": "No.",
-        "concept": "Concept",
-        "supplier": "Suggested supplier",
-        "estimate": "Estimate",
-        "neededBy": "Needed by",
-        "requestedBy": "Requested by",
-        "status": "Status",
-        "noSupplier": "No supplier suggested",
-        "chapterShort": "ch. {codes}"
-      },
-      "project": {
-        "title": "Purchase requests",
-        "description": "What the site needs to buy or subcontract, before it is ordered. An admin approves or rejects it; once approved it becomes an order.",
-        "new": "New request",
-        "none": "No requests on this site yet.",
-        "footnote": "A request contracts nothing: Obra and Purchasing only count orders. Orders can also be made without a request."
-      },
-      "company": {
-        "eyebrow": "Purchasing · all sites",
-        "title": "Requests",
-        "description": "What the sites ask for, those waiting for approval first. Each request is decided and ordered from its site.",
-        "none": "No requests yet."
-      },
-      "form": {
-        "newLabel": "New purchase request",
-        "editLabel": "Edit purchase request",
-        "newTitle": "New request",
-        "editTitle": "Edit request",
-        "intro": "What is needed, by when and how much you estimate. An admin reviews it before the order is placed.",
-        "noBudget": "There is no accepted budget yet: requests are made on its lines.",
-        "conceptTitle": "2 · What is needed",
-        "description": "Concept",
-        "descriptionPlaceholder": "E.g. stone for the north façade",
-        "neededBy": "Needed by",
-        "neededByHint": "The day the site needs it (optional).",
-        "notes": "Notes",
-        "notesPlaceholder": "Specs, quantities, quotes received…",
-        "totalLabel": "Estimated amount",
-        "total": "Estimate (excl. VAT)",
-        "cancel": "Cancel",
-        "saving": "Saving…",
-        "saveChanges": "Save changes",
-        "send": "Send for approval"
-      },
-      "detail": {
-        "askedBy": "Requested by {name} on {date}",
-        "late": "{days, plural, one {# day} other {# days}} late",
-        "lateHint": "It was needed by {date} and there is no order yet.",
-        "lines": "Lines",
-        "line": "Line",
-        "cost": "Cost",
-        "contracted": "Already contracted",
-        "estimate": "Estimate",
-        "total": "Total estimate",
-        "notInBudget": "No longer in the accepted budget",
-        "data": "Details",
-        "neededBy": "Needed by",
-        "supplier": "Suggested supplier",
-        "noSupplier": "The office picks one",
-        "chapters": "Chapters",
-        "notes": "Notes",
-        "createOrder": "Create order",
-        "edit": "Edit",
-        "cancel": "Cancel request",
-        "cancelDialog": {
-          "title": "Cancel request {number}?",
-          "description": "It is cancelled, with its history, and can no longer be turned into an order or reopened.",
-          "confirm": "Cancel request",
-          "keep": "Keep request"
-        }
-      },
-      "decision": {
-        "title": "Approval",
-        "waiting": "Waiting for an admin to approve it.",
-        "hint": "Check the lines and the estimate. Once approved, anyone on the site can turn it into an order.",
-        "approve": "Approve",
-        "reject": "Reject",
-        "reason": "Reason for rejecting",
-        "reasonPlaceholder": "E.g. there is stock on another site",
-        "back": "Back",
-        "saving": "Saving…",
-        "confirmReject": "Reject request",
-        "approvedBy": "Approved by {name} on {date}.",
-        "rejectedBy": "Rejected by {name} on {date}.",
-        "toOrder": "Ready to order.",
-        "ordered": "Ordered as",
-        "cancelled": "Cancelled: it will not be ordered."
-      }
-    },
-    "requestErrors": {
-      "generic": "Could not save. Please try again.",
-      "missing_fields": "Write the concept and tick at least one line with its amount. To reject, write the reason.",
-      "invalid_input": "Check the amounts and values entered.",
-      "invalid_date": "Check the date.",
-      "unknown_line": "One of the lines is no longer in the accepted budget. Reload the page.",
-      "unknown_supplier": "That supplier is no longer in Subcontractors.",
-      "supplies_only": "A material supplier only takes material orders, not subcontracts.",
-      "invalid_state": "The request is no longer in that state. Reload the page.",
-      "not_found": "Request not found.",
-      "idempotency_key_reused": "This was already submitted with different details. Reload the page and check whether it was saved before sending it again.",
-      "forbidden": "Not allowed: only an admin approves or rejects, and admins and managers make requests.",
-      "project_not_found": "Project not found.",
-      "no_budget": "There is no accepted budget yet.",
-      "request_not_approved": "The request is no longer approved (it was ordered or cancelled meanwhile). Go back to it to see what happened."
-    },
     "suppliers": {
       "eyebrow": "Purchasing · all sites",
       "title": "Suppliers",
@@ -4174,8 +4029,6 @@
       "skippedHint": "The company has reached its monthly AI limit. Ask again once there is room."
     },
     "quotes": {
-      "docCount": "{pdfs} PDF · {emails, plural, one {# e-mail} other {# e-mails}}",
-      "incomplete": "Incomplete documents",
       "status": {
         "pending": "Pending",
         "offer_received": "Offer received",
@@ -4185,28 +4038,6 @@
         "received": "Awaiting selection",
         "approved": "Offer approved",
         "cancelled": "Cancelled"
-      },
-      "table": {
-        "subject": "Subject",
-        "project": "Project",
-        "supplier": "Supplier",
-        "requestedOn": "Requested on",
-        "documents": "Documents",
-        "status": "Status",
-        "offers": "Offers received",
-        "offer": {
-          "approved": "approved",
-          "cancelled": "cancelled"
-        }
-      },
-      "page": {
-        "eyebrow": "Purchasing",
-        "title": "Quote requests",
-        "description": "Requests for an offer to suppliers and subcontractors, one per supplier, and the offers received. Pick the project above.",
-        "new": "New request",
-        "pickObra": "Pick a project to create a request.",
-        "none": "No requests yet.",
-        "footnote": "The technician approves the offer to contract in the project's Purchasing tab (Offers view). Offers not chosen are not rejected: they stay filed with their code."
       },
       "form": {
         "title": "New request",
@@ -4324,14 +4155,6 @@
         "chapterApproved": "· has an approved offer",
         "approve": "Approve offer",
         "footnote": "Approving creates the order as “Order being processed” for Administration. Nothing is generated or sent to the supplier from here."
-      },
-      "inbox": {
-        "title": "Offers approved by the technician",
-        "waiting": "{count, plural, =0 {None to process} one {# to process} other {# to process}}",
-        "approved": "approved on {date} by {name}",
-        "pending": "Order being processed",
-        "noOrder": "No order",
-        "hint": "Each approval creates its order once only. The award is the technician's: here it is only processed."
       }
     }
   },

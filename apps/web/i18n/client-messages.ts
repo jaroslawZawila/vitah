@@ -54,7 +54,6 @@ export const CLIENT_MESSAGES = {
     "subcontractors.wizard.documents",
   ],
   "dashboard/compras": [
-    "construction.filters",
     "obraPicker",
     "purchasing",
     "subcontractors.errors",
@@ -69,8 +68,6 @@ export const CLIENT_MESSAGES = {
   "dashboard/ventas": ["sales"],
   // A company's orders.
   "dashboard/subcontratas/empresas/[id]": [
-    "purchasing.cae",
-    "purchasing.kind",
     "purchasing.latePill",
     "purchasing.list",
     "purchasing.status",

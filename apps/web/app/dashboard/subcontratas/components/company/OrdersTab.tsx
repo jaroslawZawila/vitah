@@ -62,7 +62,6 @@ export default function OrdersTab({
       </h2>
       <OrderList
         orders={orders}
-        variant="supplier"
         orderHref={(order) => orderHref(order.projectId, order.id)}
         projectHref={(order) => purchasesHref(order.projectId)}
         empty={t("empty")}

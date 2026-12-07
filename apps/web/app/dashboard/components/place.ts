@@ -33,7 +33,7 @@ type ProjectTab = (typeof PROJECT_TABS)[number]["key"];
 /** The page within its section, as the rail names it: `sidebar.<key>`. */
 export type PlacePart =
   | `projectTabs.${ProjectTab}`
-  | `purchaseTabs.${"quotes" | "requests" | "orders" | "invoices" | "payments" | "remittances" | "suppliers"}`
+  | `purchaseTabs.${"flow" | "invoices" | "payments" | "remittances" | "suppliers"}`
   | `subcontractorTabs.${"companies" | "workers"}`
   | `salesTabs.${"invoices" | "contracts"}`;
 
@@ -47,10 +47,11 @@ function projectTab(segment: string | undefined): PlacePart | undefined {
   return tab && `projectTabs.${tab.key}`;
 }
 
+/** Compras' pages by their path; a request for an offer (`ofertas/…`) belongs to the one list (CV-02), as the old Solicitudes do. */
 const PURCHASE_TABS: Record<string, PlacePart> = {
-  ofertas: "purchaseTabs.quotes",
+  ofertas: "purchaseTabs.flow",
   remesas: "purchaseTabs.remittances",
-  solicitudes: "purchaseTabs.requests",
+  solicitudes: "purchaseTabs.flow",
   facturas: "purchaseTabs.invoices",
   pagos: "purchaseTabs.payments",
   proveedores: "purchaseTabs.suppliers",
@@ -90,7 +91,7 @@ export function placeOf(pathname: string): Place {
       if (first === "new") return { title: "newProject" };
       return { title: "project", part: projectTab(second) };
     case "compras":
-      return { title: "purchases", part: first === undefined ? "purchaseTabs.orders" : own(PURCHASE_TABS, first) };
+      return { title: "purchases", part: first === undefined ? "purchaseTabs.flow" : own(PURCHASE_TABS, first) };
     case "subcontratas":
       return { title: "subcontractors", part: own(SUBCONTRACTOR_TABS, first) };
     case "ventas":

@@ -1,7 +1,7 @@
 "use client";
 
-// Presentational: requests for an offer and the offers received (Compras › Solicitudes de oferta), the técnico's
-// offers by line, and Administración's inbox of approved offers. Data and callbacks come in as props; the
+// Presentational: requests for an offer and the offers received (Compras › Solicitudes de oferta) and the técnico's
+// offers by line. Data and callbacks come in as props; the
 // containers call the server actions.
 
 import Link from "next/link";
@@ -15,7 +15,6 @@ import {
   type SupplierOfferStatus,
   type SupplierQuoteDetail,
   type SupplierQuoteForm,
-  type SupplierQuoteListItem,
   type SupplierQuoteStatus,
 } from "@repo/core/contract";
 import { Badge } from "@/components/ui/badge";
@@ -29,9 +28,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { useFormat } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import FormError from "../../../../components/FormError";
-import { stretchedLink, touchLink } from "../../../../components/touch";
+import { touchLink } from "../../../../components/touch";
 import { parseHundredths } from "../obra/format";
-import { orderHref, quoteFileUrl, quoteHref } from "./links";
+import { orderHref, quoteFileUrl } from "./links";
 
 const QUOTE_BADGE: Record<SupplierQuoteStatus, "outline" | "good" | "destructive"> = {
   pending: "outline",
@@ -53,113 +52,6 @@ export function QuoteStatusPill({ status }: { status: SupplierQuoteStatus }) {
 export function OfferStatusPill({ status }: { status: SupplierOfferStatus }) {
   const t = useTranslations("purchasing.quotes.offerStatus");
   return <Badge variant={OFFER_BADGE[status]}>{t(status)}</Badge>;
-}
-
-/** "2 PDF · 1 correo", and the incomplete-documents warning. */
-function DocCount({ quote }: { quote: Pick<SupplierQuoteListItem, "pdfs" | "emails" | "incompleteDocs"> }) {
-  const t = useTranslations("purchasing.quotes");
-  return (
-    <span className="flex flex-col items-start gap-1">
-      <span>{t("docCount", { pdfs: quote.pdfs, emails: quote.emails })}</span>
-      {quote.incompleteDocs && <Badge variant="warn">{t("incomplete")}</Badge>}
-    </span>
-  );
-}
-
-/** The requests: a table from 768 px, cards below. */
-export function QuoteTable({
-  quotes,
-  showProject,
-  empty,
-}: {
-  quotes: SupplierQuoteListItem[];
-  showProject: boolean;
-  empty: string;
-}) {
-  const t = useTranslations("purchasing.quotes.table");
-  const f = useFormat();
-  if (quotes.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
-  const offerList = (quote: SupplierQuoteListItem) =>
-    quote.offers.length === 0 ? (
-      <span className="text-muted-foreground">—</span>
-    ) : (
-      <span className="flex flex-col gap-0.5">
-        {quote.offers.map((offer) => (
-          <span key={offer.id} className="num">
-            {offer.code} · {f.money(offer.amountCents)}
-            {offer.status !== "received" && (
-              <span className="ml-1.5 font-sans text-meta text-muted-foreground">({t(`offer.${offer.status}`)})</span>
-            )}
-          </span>
-        ))}
-      </span>
-    );
-  return (
-    <>
-      <ul className="flex flex-col gap-2.5 md:hidden">
-        {quotes.map((quote) => (
-          <li key={quote.id} className="relative flex flex-col gap-1.5 rounded-[12px] border bg-card p-3.5">
-            <div className="flex items-start justify-between gap-2">
-              <Link href={quoteHref(quote.id)} className={cn("font-semibold", stretchedLink)}>
-                {quote.subjectCode} · {quote.subject}
-              </Link>
-              <QuoteStatusPill status={quote.status} />
-            </div>
-            <span className="text-sm">{quote.supplierName}</span>
-            <span className="text-meta text-muted-foreground">
-              {showProject ? `${quote.projectRef} · ` : ""}
-              {f.date(quote.requestedOn)}
-            </span>
-            <span className="text-sm">
-              <DocCount quote={quote} />
-            </span>
-            <span className="text-sm">{offerList(quote)}</span>
-          </li>
-        ))}
-      </ul>
-      <div className="relative overflow-x-auto max-md:hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left text-xs tracking-wide text-muted-foreground uppercase">
-              <th className="py-2.5 pr-3 font-semibold">{t("subject")}</th>
-              {showProject && <th className="py-2.5 pr-3 font-semibold">{t("project")}</th>}
-              <th className="py-2.5 pr-3 font-semibold">{t("supplier")}</th>
-              <th className="py-2.5 pr-3 font-semibold">{t("requestedOn")}</th>
-              <th className="py-2.5 pr-3 font-semibold">{t("documents")}</th>
-              <th className="py-2.5 pr-3 font-semibold">{t("status")}</th>
-              <th className="py-2.5 font-semibold">{t("offers")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {quotes.map((quote) => (
-              <tr key={quote.id} className="border-b align-top hover:bg-raise">
-                <td className="py-3 pr-3">
-                  <Link href={quoteHref(quote.id)} className={cn("font-semibold hover:underline", touchLink)}>
-                    {quote.subjectCode} · {quote.subject}
-                  </Link>
-                </td>
-                {showProject && <td className="py-3 pr-3">{quote.projectRef}</td>}
-                <td className="py-3 pr-3">
-                  {quote.supplierName}
-                  {quote.supplierCode && (
-                    <span className="num ml-1.5 text-meta text-muted-foreground">{quote.supplierCode}</span>
-                  )}
-                </td>
-                <td className="num py-3 pr-3">{f.date(quote.requestedOn)}</td>
-                <td className="py-3 pr-3">
-                  <DocCount quote={quote} />
-                </td>
-                <td className="py-3 pr-3">
-                  <QuoteStatusPill status={quote.status} />
-                </td>
-                <td className="py-3">{offerList(quote)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
-  );
 }
 
 /** The kinds of a list of files: whether a PDF and an e-mail are among them. */
@@ -649,63 +541,5 @@ export function QuoteHistory({ events }: { events: SupplierQuoteDetail["events"]
         </li>
       ))}
     </ol>
-  );
-}
-
-/** Administración's inbox in Pedidos: the offers the técnico approved, and where their order is. */
-export function ApprovedOffersCard({ offers }: { offers: (SupplierOffer & { projectRef: string })[] }) {
-  const t = useTranslations("purchasing.quotes.inbox");
-  const ts = useTranslations("purchasing.status");
-  const f = useFormat();
-  const waiting = offers.filter((o) => o.order?.status === "pending").length;
-  if (offers.length === 0) return null;
-  return (
-    <Card className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2>{t("title")}</h2>
-        <span className="text-meta text-muted-foreground">{t("waiting", { count: waiting })}</span>
-      </div>
-      <ul className="flex flex-col divide-y">
-        {offers.map((offer) => (
-          <li
-            key={offer.id}
-            className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 text-sm"
-          >
-            <span className="min-w-0">
-              <span className="num font-semibold">{offer.code}</span>
-              <span className="text-muted-foreground">
-                {" · "}
-                {offer.projectRef} · {offer.supplierName}
-              </span>
-              <span className="block text-meta text-muted-foreground">
-                {offer.lines
-                  .map((l) => l.chapterCode)
-                  .filter((c, i, all) => all.indexOf(c) === i)
-                  .join(", ")}{" "}
-                ·{" "}
-                {t("approved", {
-                  date: offer.approvedAt ? f.date(offer.approvedAt) : "—",
-                  name: offer.approvedBy ?? "—",
-                })}
-              </span>
-            </span>
-            <span className="flex items-center gap-3">
-              <span className="num">{f.money(offer.amountCents)}</span>
-              {offer.order ? (
-                <Link
-                  href={orderHref(offer.projectId, offer.order.id)}
-                  className={cn("font-semibold hover:underline", touchLink)}
-                >
-                  {offer.order.status === "pending" ? t("pending") : ts(offer.order.status)}
-                </Link>
-              ) : (
-                <Badge variant="outline">{t("noOrder")}</Badge>
-              )}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p className="text-meta text-muted-foreground">{t("hint")}</p>
-    </Card>
   );
 }

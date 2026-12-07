@@ -182,19 +182,18 @@ describe("Sidebar", () => {
     expect(link).not.toHaveAttribute("aria-current");
   });
 
-  it("opens Compras on Pedidos, with Solicitudes (those to approve), Facturas and Pagos and their counts", () => {
+  it("opens Compras on its one list, then Facturas, Pagos, Remesas and Proveedores with their counts", () => {
     renderAt("/dashboard/compras", true, null, { requests: 2, orders: 58, invoices: 9, payments: 4, suppliers: 12, dueAttention: 3 });
     const sections = within(screen.getByRole("list", { name: "Secciones de compras" }));
+    // The old Solicitudes de oferta, Solicitudes and Pedidos are the one list now (CV-02).
     expect(sections.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-      ["Solicitudes de oferta", "/dashboard/compras/ofertas"],
-      ["Solicitudes2", "/dashboard/compras/solicitudes"],
-      ["Pedidos58", "/dashboard/compras"],
+      ["Ofertas y pedidos", "/dashboard/compras"],
       ["Facturas9", "/dashboard/compras/facturas"],
       ["Pagos4", "/dashboard/compras/pagos"],
       ["Remesas", "/dashboard/compras/remesas"],
       ["Proveedores12", "/dashboard/compras/proveedores"],
     ]);
-    expect(sections.getByRole("link", { name: /Pedidos/ })).toHaveAttribute("aria-current", "page");
+    expect(sections.getByRole("link", { name: "Ofertas y pedidos" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: /^Compras/ })).toHaveTextContent("3 · 3 facturas vencidas o por vencer");
   });
 
@@ -202,16 +201,15 @@ describe("Sidebar", () => {
     renderAt("/dashboard/compras/facturas/inv-1", true, null, { requests: 0, orders: 1, invoices: 1, payments: 0, suppliers: 0, dueAttention: 0 });
     const sections = within(screen.getByRole("list", { name: "Secciones de compras" }));
     expect(sections.getByRole("link", { name: /Facturas/ })).toHaveAttribute("aria-current", "page");
-    expect(sections.getByRole("link", { name: /Pedidos/ })).not.toHaveAttribute("aria-current");
+    expect(sections.getByRole("link", { name: "Ofertas y pedidos" })).not.toHaveAttribute("aria-current");
     expect(screen.getByRole("link", { name: "Compras" })).toBeInTheDocument();
   });
 
-  it("marks Solicitudes current on its page, not Pedidos", () => {
-    renderAt("/dashboard/compras/solicitudes", true, null, { requests: 1, orders: 1, invoices: 0, payments: 0, suppliers: 0, dueAttention: 0 });
+  it("marks the one list current on a request for an offer's pages", () => {
+    renderAt("/dashboard/compras/ofertas/q-1", true, null, { requests: 0, orders: 1, invoices: 0, payments: 0, suppliers: 0, dueAttention: 0 });
     const sections = within(screen.getByRole("list", { name: "Secciones de compras" }));
-    expect(sections.getByRole("link", { name: /^Solicitudes\d*$/ })).toHaveAttribute("aria-current", "page");
-    expect(sections.getByRole("link", { name: "Solicitudes de oferta" })).not.toHaveAttribute("aria-current");
-    expect(sections.getByRole("link", { name: /Pedidos/ })).not.toHaveAttribute("aria-current");
+    expect(sections.getByRole("link", { name: "Ofertas y pedidos" })).toHaveAttribute("aria-current", "page");
+    expect(sections.getByRole("link", { name: /Facturas/ })).not.toHaveAttribute("aria-current");
   });
 
   describe("Subcontratas", () => {

@@ -25,7 +25,7 @@ const projects = toProjectRows([
     attention: [
       { kind: "to_invoice", count: 1 },
       { kind: "supplier_overdue", count: 2, amountCents: 1_234_500 },
-      { kind: "requests", count: 3 },
+      { kind: "late_deliveries", count: 3 },
     ],
   },
   {
@@ -104,7 +104,7 @@ describe("ProjectsListClient", () => {
     expect(
       within(first!).getByRole("button", {
         // Money is formatted with a non-breaking space before the €.
-        name: /^Qué necesita atención en VTH-1: 1 hito por facturar, 2 facturas de proveedor vencidas \(12\.345,00\s€\), 3 solicitudes de compra por aprobar$/,
+        name: /^Qué necesita atención en VTH-1: 1 hito por facturar, 2 facturas de proveedor vencidas \(12\.345,00\s€\), 3 entregas de material con retraso$/,
       }),
     ).toHaveTextContent("6 avisos");
     // No contract: no schedule nor progress; a CAE warning still counts.
@@ -124,9 +124,9 @@ describe("ProjectsListClient", () => {
       "href",
       "/dashboard/compras/facturas?estado=overdue&obra=p-1",
     );
-    expect(screen.getByRole("link", { name: "3 solicitudes de compra por aprobar" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "3 entregas de material con retraso" })).toHaveAttribute(
       "href",
-      "/dashboard/projects/p-1/compras?vista=solicitudes",
+      "/dashboard/compras?obra=p-1&retraso=1",
     );
   });
 

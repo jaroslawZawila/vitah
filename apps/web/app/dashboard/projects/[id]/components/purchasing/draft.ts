@@ -3,7 +3,6 @@ import type {
   PurchaseFormLine,
   PurchaseKind,
   PurchaseOrderInput,
-  PurchaseRequestDetail,
   PurchaseVatKind,
 } from "@repo/core/contract";
 
@@ -94,40 +93,6 @@ export function orderDraftFrom(
   };
 }
 
-/**
- * A new order from an approved purchase request: its kind, supplier, concept
- * and lines with their estimates; a material request's needed-by day is the
- * delivery asked for. Everything stays editable.
- */
-export function orderDraftFromRequest(
-  request: PurchaseRequestDetail,
-  form: PurchaseForm,
-  { decimal }: { decimal: (euros: number) => string },
-): OrderDraft {
-  const { lines, chapter } = linesFromRequest(request, form, decimal);
-  return {
-    ...newOrderDraft(form, chapter),
-    kind: request.kind,
-    subcontractorId: request.subcontractorId ?? "",
-    description: request.description,
-    expectedOn: request.kind === "material" ? (request.neededBy ?? "") : "",
-    lines,
-  };
-}
-
-/**
- * A request's lines as the form's, each closing its budget line (a request
- * closes nothing itself), and the chapter of the first. Lines the accepted
- * budget no longer has are left out: the form couldn't show or untick them.
- */
-export function linesFromRequest(request: PurchaseRequestDetail, form: PurchaseForm, decimal: (euros: number) => string) {
-  const known = new Set(form.chapters.flatMap((c) => c.lines.map((l) => l.lineageId)));
-  const kept = request.lines.filter((line) => known.has(line.lineageId));
-  return {
-    lines: Object.fromEntries(kept.map((line) => [line.lineageId, { amount: decimal(line.amountCents / 100), closes: true }])) as Record<string, LineDraft>,
-    chapter: kept[0]?.chapterCode,
-  };
-}
 
 /** What a line still has to contract (never below zero): the amount a newly ticked line starts with. */
 export const remainingCents = (line: PurchaseFormLine) => Math.max(0, line.costCents - line.contractedCents);
