@@ -3470,6 +3470,7 @@
       "below_invoiced": "A line can’t go below what has already been invoiced on it.",
       "line_taken": "One of its budget lines already has another approved offer.",
       "offer_not_received": "This offer can no longer be approved: it is approved or cancelled.",
+      "offer_unavailable": "This order cannot be reactivated: its offer was approved in another order, cancelled, or one of its lines already has another approved offer.",
       "missing_documents": "A PDF or an e-mail is missing. Confirm “Save anyway” to save it like this.",
       "invalid_iban": "The IBAN is not valid: check its digits.",
       "not_approved": "One of the invoices is not approved.",
@@ -4143,6 +4144,7 @@
         "offer_approved": "Offer {code} approved by the technician",
         "offer_cancelled": "Offer {code} cancelled",
         "approval_reopened": "Order cancelled: the offer is awaiting selection again",
+        "approval_restored": "Order reactivated: the offer is approved in it again",
         "cancelled": "Request cancelled"
       },
       "detail": {

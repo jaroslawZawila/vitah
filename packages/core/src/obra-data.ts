@@ -83,6 +83,7 @@ const STATUS: Record<ObraError, number> = {
   request_not_approved: 409,
   line_taken: 409,
   offer_not_received: 409,
+  offer_unavailable: 409,
   missing_documents: 400,
   invalid_iban: 400,
   not_approved: 409,

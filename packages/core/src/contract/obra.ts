@@ -214,6 +214,7 @@ export type ObraError =
   | "request_not_approved"
   | "line_taken"
   | "offer_not_received"
+  | "offer_unavailable"
   | "missing_documents"
   | "invalid_iban"
   | "not_approved"

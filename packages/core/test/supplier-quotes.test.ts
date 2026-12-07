@@ -394,6 +394,70 @@ describe("approving an offer", () => {
     await svc.approveOffer(s.tech, b.offerId);
   });
 
+  describe("when its cancelled order is reactivated", () => {
+    async function cancelledOrder(s: Setup) {
+      const offers = await offered(s);
+      const { orderId } = await svc.approveOffer(s.tech, offers.a.offerId);
+      await purchasingService.setPurchaseStatus(s.admin, orderId, { status: "cancelled" });
+      return { ...offers, orderId };
+    }
+    const offerRow = async (offerId: string) =>
+      (await db.select().from(supplierOffers).where(eq(supplierOffers.id, offerId)))[0]!;
+    const orderCount = async (s: Setup) =>
+      (await db.select().from(purchaseOrders).where(eq(purchaseOrders.projectId, s.project.id))).length;
+
+    it("is approved into it again, so it can't be approved into a second order", async () => {
+      const s = await setup();
+      const { a, orderId } = await cancelledOrder(s);
+      await purchasingService.setPurchaseStatus(s.admin, orderId, { status: "pending" });
+      expect(await offerRow(a.offerId)).toMatchObject({ status: "approved", orderId });
+      // Sent again, approving answers with that same order and makes no other.
+      expect(await svc.approveOffer(s.tech, a.offerId)).toMatchObject({ orderId });
+      expect(await orderCount(s)).toBe(1);
+      const quote = await svc.getQuote(s.office, (await offerRow(a.offerId)).quoteId);
+      expect(quote.events.map((e) => e.action)).toEqual(
+        expect.arrayContaining(["offer_approved", "approval_reopened", "approval_restored"]),
+      );
+    });
+
+    it("keeps the order cancelled when its offer was cancelled meanwhile", async () => {
+      const s = await setup();
+      const { a, orderId } = await cancelledOrder(s);
+      await svc.cancelOffer(s.office, a.offerId);
+      await expect(
+        purchasingService.setPurchaseStatus(s.admin, orderId, { status: "pending" }),
+      ).rejects.toMatchObject({ code: "offer_unavailable", status: 409 });
+      expect((await purchasingService.getPurchase(s.admin, orderId)).status).toBe("cancelled");
+      expect(await offerRow(a.offerId)).toMatchObject({ status: "cancelled", orderId: null });
+    });
+
+    it("keeps the order cancelled when another offer took its line meanwhile", async () => {
+      const s = await setup();
+      const { a, b, orderId } = await cancelledOrder(s);
+      await svc.approveOffer(s.tech, b.offerId);
+      await expect(
+        purchasingService.setPurchaseStatus(s.admin, orderId, { status: "pending" }),
+      ).rejects.toMatchObject({ code: "offer_unavailable", status: 409 });
+      expect((await purchasingService.getPurchase(s.admin, orderId)).status).toBe("cancelled");
+      expect(await offerRow(a.offerId)).toMatchObject({ status: "received", orderId: null });
+      expect(await orderCount(s)).toBe(2);
+    });
+
+    it("leaves an order made by hand alone", async () => {
+      const s = await setup();
+      const { orderId } = await purchasingService.createPurchase(s.admin, s.project.id, {
+        kind: "subcontract",
+        subcontractorId: s.supplierA,
+        description: "A mano",
+        status: "pending",
+        lines: [{ lineageId: s.lineage("01"), amountCents: 10_000 }],
+      });
+      await purchasingService.setPurchaseStatus(s.admin, orderId, { status: "cancelled" });
+      await purchasingService.setPurchaseStatus(s.admin, orderId, { status: "pending" });
+      expect((await purchasingService.getPurchase(s.admin, orderId)).status).toBe("pending");
+    });
+  });
+
   it("shows in Administración's inbox, the pending orders first", async () => {
     const s = await setup();
     const { a } = await offered(s);
