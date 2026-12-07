@@ -118,7 +118,7 @@ ALTER TABLE project_documents
   ADD COLUMN visible_to_client  boolean NOT NULL DEFAULT true,  -- existing documents stay visible
   ADD COLUMN content_type       text NOT NULL DEFAULT 'application/pdf',
   ADD COLUMN filename           text,          -- original name, for downloads of BC3/XLSX
-  ADD COLUMN budget_input       text,          -- 'plans' | 'basic' | 'execution' | 'measurements'
+  ADD COLUMN budget_input       text,          -- 'plans' | 'basic' | 'execution' | 'measurements' | 'existing' (§17.6)
   ADD COLUMN budget_revision_id text REFERENCES budget_revisions(id) ON DELETE SET NULL,
   ADD COLUMN budget_pdf         text,          -- 'general' | 'detailed'
   ADD COLUMN claude_file_id     text;          -- Files API id, reused across generations
@@ -278,6 +278,8 @@ export async function generateBudget(generationId: string) {
 | XLSX/XLS/ODS | `budget-ai/sheet.ts` (`exceljs`), one CSV per sheet |
 
 The converters return rows, not text. Text is rendered from the rows, so later the mediciones can come from a DB table instead of a file without touching the prompts.
+
+An **existing budget** (`existing`, §17.6) is read the same way with prices: `parseBc3Budget` (`~C` prices, else what the `~D` decomposition adds up to; `~T` long texts; the root's price is the total) and `parseXlsxBudget` (a sheet whose heading row names description, quantity and price), both in `budget-ai/measurements.ts`. A PDF, or an Excel without such headings, is read by Claude.
 
 ### 6.4 Claude calls (`budget-ai/claude.ts`)
 
@@ -453,6 +455,34 @@ Draft edits, options, texts and generations → none: the app only sees accepted
 3. No monthly AI limit for now (the column stays null; usage is still logged per call).
 4. Vercel Workflow runs the generation.
 5. Admins and managers generate, edit, issue and accept; viewers read.
+6. **An existing budget is copied, not estimated (2026-12-07, client feedback CV-06:** "En el caso de que sea un
+   presupuesto debe de copiarlo. Si es otro documento (proyecto, planos...) deberá hacer una estimación que se
+   colocará en el borrador 1 para que el técnico lo modifique"). A fifth input, «Presupuesto existente»
+   (`budget_input = 'existing'`, PDF, XLSX or BC3; one per run, `several_budgets` otherwise). With it the run copies:
+   Rev.0 holds every line of the document with its description, unit, quantity and price, nothing invented or
+   re-estimated, each in a FRAMER chapter 01–19; chapter 20 stays computed by `syncDraft` (the default 5 %; the
+   técnico may change it). The other inputs are context for step 1 only (data, texts). How (`budget-ai/copy.ts`,
+   `pipeline.ts`):
+   - **BC3 or a readable Excel** (§6.3): parsed in code; Claude (Sonnet, effort low) only places each line in a
+     chapter by its number, a quarter of the lines in each of steps 2–5 (`budget.place.N` in `ai_usage`).
+   - **PDF, or an Excel without recognisable headings**: Claude (Sonnet) transcribes, one group of chapters per step
+     (`budget.copy.N`; the document and the rules are the cached prefix), the last group also the lines that fit no
+     chapter; a line two groups give is kept once. It also reads the total the document states.
+   - **Prices.** Our lines are at cost and a client budget shows selling prices, so each copied unit price becomes
+     the cost whose price at the draft's margins comes back to it: cost = price × (1 − gastos − beneficio) to the
+     cent, the nearest that returns the document's price (`unitCost` in `obra-calc.ts`, as the Caviedes seed, §18).
+     The draft's PEC of 01–19 then matches the document's lines within the unit prices' cent.
+   - **Review** (`budget-review.ts`; what can't be worked out later is kept in the draft's `review.copy`, beside the
+     ticks): the document's stated total, its
+     lines at its prices and the draft's 01–19 now, side by side (`total`); each line that fits no chapter, placed in
+     16 "Pinturas y varios" (`unmapped`, with its chapter in the document); each line whose quantity or price is 0
+     as it is now, copied at 0 with a note of what the document gave (`incomplete`). Ticked off like the rest. When
+     the document's lines are read in code, the four placing parts share nothing and run at once.
+   - The portal's start screen has the fifth slot with its explanation; the progress screen says "Copiando el
+     presupuesto existente" and shows four parts of the copy (log codes `copying` / `copied`). `/api/v1` is unchanged
+     for existing callers: `existing` is one more `budgetInput` value and `BudgetGeneration` gains `copy`.
+   - Prod SQL (before the code): `packages/db/sql/2026-12-07-1010-budget-existing-input.sql` widens
+     `project_documents_budget_input_check`.
 
 ## 18. Margins (2026-10-14, client feedback "Modificaciones plataforma")
 

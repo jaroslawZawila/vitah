@@ -12,7 +12,7 @@ import { type AnyPgColumn, check } from "drizzle-orm/pg-core";
  */
 export const COLUMN_VALUES = {
   language: ["es", "en"],
-  budgetInput: ["plans", "basic", "execution", "measurements"],
+  budgetInput: ["plans", "basic", "execution", "measurements", "existing"],
   budgetPdf: ["general", "detailed"],
   budgetModel: ["framer20"],
   budgetQuality: ["framer", "project"],

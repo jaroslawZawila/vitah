@@ -39,6 +39,23 @@ describe("generateBudget", () => {
     expect(pipeline.failGeneration).not.toHaveBeenCalled();
   });
 
+  it("runs the four parts at once when they share no cached prefix (placing a read budget's lines)", async () => {
+    vi.mocked(pipeline.prepareInputs).mockResolvedValueOnce({ sharedPrefix: false });
+    let running = 0;
+    let most = 0;
+    vi.mocked(pipeline.generateGroup).mockImplementation(async () => {
+      most = Math.max(most, ++running);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      running--;
+    });
+
+    await generateBudget("gen-1");
+
+    expect(vi.mocked(pipeline.generateGroup).mock.calls.map(([, index]) => index)).toEqual([0, 1, 2, 3]);
+    expect(most).toBe(4);
+    expect(pipeline.saveDraft).toHaveBeenCalledWith("gen-1");
+  });
+
   it("records a final failure with its own code and stops", async () => {
     vi.mocked(pipeline.extractProject).mockRejectedValueOnce(new pipeline.GenerationFailed("too_many_pages"));
 

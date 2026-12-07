@@ -820,7 +820,8 @@
       "exclusion_exists": "The list already has a line with that text.",
       "exclusion_library_full": "The company list is full: remove a line from the list before saving another.",
       "too_many_exclusions": "This budget already has the most costs not included it can: remove one before adding another.",
-      "duplicate_number": "Another invoice already has that number."
+      "duplicate_number": "Another invoice already has that number.",
+      "several_budgets": "Upload only one existing budget: the AI copies one."
     }
   },
   "construction": {
@@ -1655,19 +1656,30 @@
         "inconsistency": "{count, plural, one {# inconsistency} other {# inconsistencies}}",
         "assumption": "{count, plural, one {# assumption} other {# assumptions}}",
         "estimated": "{count, plural, one {# estimated line item} other {# estimated line items}}",
-        "ratio": "{count, plural, one {# chapter off the average} other {# chapters off the average}}"
+        "ratio": "{count, plural, one {# chapter off the average} other {# chapters off the average}}",
+        "unmapped": "{count, plural, one {# line item without a chapter} other {# line items without a chapter}}",
+        "incomplete": "{count, plural, one {# line item without quantity or price} other {# line items without quantity or price}}",
+        "total": "Document total"
       },
       "kinds": {
         "inconsistency": "Inconsistency",
         "assumption": "Assumption",
         "estimated": "Estimated",
-        "ratio": "Off average"
+        "ratio": "Off average",
+        "unmapped": "No chapter",
+        "incomplete": "Incomplete",
+        "total": "Total"
       },
       "ratioDetail": "{perM2}/m² built against an average of {average}/m² in your budgets.",
       "go": "View {ref}",
       "mark": "Mark as reviewed",
       "done": "Reviewed",
-      "all": "View all {count} items →"
+      "all": "View all {count} items →",
+      "totalTitle": "Total of the copied budget",
+      "totalDetail": "The document gives {document}; its copied line items add up to {copied} at its prices; the draft, {draft} in chapters 01–19. All without VAT; chapter 20 (contingency) comes on top.",
+      "totalNoDocument": "The document gives no total; its copied line items add up to {copied} at its prices; the draft, {draft} in chapters 01–19. All without VAT; chapter 20 (contingency) comes on top.",
+      "unmappedDetail": "It fits no FRAMER chapter: it is in {chapter}. In the document: {source}.",
+      "incompleteDetail": "The document gives no quantity or price for it: it is at 0."
     },
     "kpis": {
       "work": "Works price",
@@ -1875,7 +1887,8 @@
         "plans": "Plans",
         "basic": "Basic design",
         "execution": "Execution design",
-        "measurements": "Measurements"
+        "measurements": "Measurements",
+        "existing": "Existing budget"
       }
     },
     "conditions": {
@@ -2000,7 +2013,7 @@
       "generatingSummary": "The AI is preparing the first draft.",
       "eyebrow": "First draft · with AI",
       "title": "Upload the project documentation",
-      "intro": "One document is enough; with all four the AI measures more accurately. It reads them, adapts the project to the FRAMER Steel Frame system and builds the draft with the 20 chapters and the FRAMER 2026 price base.",
+      "intro": "One document is enough; with the first four the AI measures more accurately. It reads them, adapts the project to the FRAMER Steel Frame system and builds the draft with the 20 chapters and the FRAMER 2026 price base. If the works already have a budget, upload it as the fifth: the AI copies it instead of estimating.",
       "failed": "The AI could not finish the draft.",
       "kinds": {
         "plans": {
@@ -2018,6 +2031,10 @@
         "measurements": {
           "title": "Measurements",
           "hint": "Bill of quantities · PDF, Excel or BC3"
+        },
+        "existing": {
+          "title": "Existing budget",
+          "hint": "If the works already have a budget, the AI copies it as it is: line items, quantities and prices, placed in the 20 chapters. The other documents only give it context · PDF, Excel or BC3"
         }
       },
       "ready": "Ready",
@@ -2079,7 +2096,8 @@
         "forbidden": "You aren't allowed to change the documents.",
         "missing_fields": "Some of the file's details are missing.",
         "generation_running": "The AI is reading this document: wait for it to finish or cancel it."
-      }
+      },
+      "copy": "With an existing budget, the AI copies it into the draft instead of estimating. Its prices become costs with the draft's margins, so the works price stays as in the document; whatever it can't place goes on the review list."
     },
     "generation": {
       "step": "Step {step} of {total}",
@@ -2115,6 +2133,11 @@
           "title": "Chapters 16–19 and contingency",
           "done": "{lines, plural, one {# line item} other {# line items}}",
           "todo": "Painting, quality, safety, waste · chapter 20 = 5 %"
+        },
+        "copy": {
+          "title": "Line items copied · part {part} of {parts}",
+          "done": "{lines, plural, one {# line item} other {# line items}}",
+          "todo": "Places the budget's line items in the FRAMER chapters, with their quantities and prices"
         }
       },
       "leave": "You can close this page. The draft will appear here when it finishes.",
@@ -2148,8 +2171,10 @@
         "no_documents": "There are no project documents to read.",
         "missing_file": "The file for one of the documents is missing. Upload it again.",
         "budget_exists": "A budget was created for this project in the meantime.",
-        "unexpected": "Something went wrong generating the draft. Try again; if it happens again, contact support."
-      }
+        "unexpected": "Something went wrong generating the draft. Try again; if it happens again, contact support.",
+        "empty_budget": "The existing budget has no line items to copy. Check the file or upload it in another format."
+      },
+      "copyTitle": "Copying the existing budget"
     },
     "pdf": {
       "back": "Back to the budget",

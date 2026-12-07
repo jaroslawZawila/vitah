@@ -62,6 +62,19 @@ BASE DE PRECIOS (código | descripción | ud | P.U. de coste €):
 - Archivar los documentos subidos y vincularlos al presupuesto.
 - Ejecutar como **tarea en segundo plano** (cola) con progreso visible: tarda varios minutos.
 
+### Copia de un presupuesto existente (CV-06; TECH_DESIGN §17.6)
+Si entre los documentos hay un **presupuesto existente**, los pasos 2–5 no estiman: lo copian. El paso 1 se hace igual
+(los demás documentos solo dan contexto) y se le dice que el presupuesto se copia aparte. Textos exactos en
+`packages/core/src/budget-ai/prompts.ts` (`placementPrompt`, `copyPrompt`, `copyInstruction`).
+- **BC3 o Excel legible**: las partidas se leen en código; `claude-sonnet-5-5` solo dice el capítulo FRAMER de cada una
+  (`{"partidas":[{"n":0,"cap":"01"}]}`, `""` si no encaja), una cuarta parte de las partidas por paso.
+- **PDF (o Excel sin cabeceras reconocibles)**: `claude-sonnet-5-5` transcribe las partidas de un grupo de capítulos por
+  paso, tal cual (`{"partidas":[{"cap","cod","desc","ud","med","pu","capDocumento","nota"}],"total":0}`), sin inventar
+  ni corregir: lo que falte va a 0 con nota.
+- Post-proceso: el P.U. del documento (precio de venta) pasa a coste con los márgenes del borrador (el coste cuyo
+  precio vuelve al del documento); lo que no encaja va al capítulo 16; la revisión lista el total del documento frente
+  al del borrador, las partidas sin capítulo y las que no tienen medición o precio.
+
 ---
 
 ## 2. Subir y clasificar documentos (`claude-sonnet-5-5`)

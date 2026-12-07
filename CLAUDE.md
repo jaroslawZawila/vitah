@@ -587,14 +587,31 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
 - PDFs (`budget-pdf/`, `@react-pdf/renderer`, DejaVu Sans embedded): general and detailed, rendered by
   `budget-issue.ts`; a draft's are rendered on the fly with a "BORRADOR" watermark. The general one is shared with the
   client by default; the detailed one stays staff-only. Issued PDFs can't be deleted
-- First draft by AI (`budget-ai/`): up to four inputs (plans, basic project, execution project, measurements as
-  PDF/XLSX/BC3), uploaded straight from the browser to the private Blob store (`documents/uploads`, ≤ 100 MB) and
-  registered as staff-only project documents. A durable Vercel Workflow (`apps/web/workflows/generate-budget.ts`,
-  started by `lib/budget-generation.ts`) runs: read the project (`claude-opus-5-5`, Files API), then chapters in four
-  groups (`claude-sonnet-5-5`), then saves Rev.0. The portal polls the run's log. `tenants.ai_monthly_limit_cents`
-  caps spend (null = no limit). Tests mock `budget-ai/claude` — never call the real API in tests
+- First draft by AI (`budget-ai/`): up to five inputs (plans, basic project, execution project, measurements as
+  PDF/XLSX/BC3, and an existing budget as PDF/XLSX/BC3: `budget_input` `existing`), uploaded straight from the browser
+  to the private Blob store (`documents/uploads`, ≤ 100 MB) and registered as staff-only project documents. A durable
+  Vercel Workflow (`apps/web/workflows/generate-budget.ts`, started by `lib/budget-generation.ts`) runs: read the
+  project (`claude-opus-5-5`, Files API), then chapters in four groups (`claude-sonnet-5-5`), then saves Rev.0. The
+  portal polls the run's log. `tenants.ai_monthly_limit_cents` caps spend (null = no limit). Tests mock
+  `budget-ai/claude` — never call the real API in tests
+- Copying an existing budget (CV-06, `budget-ai/copy.ts`): with an `existing` input (one per run, else
+  `several_budgets`; the run's `options.copy`, `BudgetGeneration.copy`) Rev.0 **copies** it instead of estimating:
+  every line with the document's description, unit, quantity and price, nothing invented, in a FRAMER chapter 01–19
+  (chapter 20 stays computed); the other inputs are context for step 1 only. A BC3 (`~C` prices, else the `~D`
+  decomposition; `~T` long text; `~M` measured) or an Excel whose heading row names description, quantity and price
+  is parsed in code (`parseBc3Budget`, `parseXlsxBudget` in `measurements.ts`) and Sonnet only places each line in a
+  chapter, a quarter of the lines per step 2–5; a PDF (or an Excel that doesn't parse) Sonnet transcribes, a group of
+  chapters per step (the PDF and the rules cached). The document's prices are selling prices: each becomes the cost
+  whose price at the draft's margins comes back to it (`unitCost`, price × (1 − gastos − beneficio) to the cent), so
+  the PEC of 01–19 matches the document within the unit prices' cent. A line that fits no chapter goes to 16 "Pinturas
+  y varios"; one without quantity or price goes in at 0 with a note. The run's log says `copying`/`copied`. No budget
+  lines → `empty_budget`. Prod SQL (before the code): `packages/db/sql/2026-12-07-1010-budget-existing-input.sql`
 - Review checks (`budget-review.ts`): the AI's inconsistencies and assumptions, estimated lines and chapters off the
-  tenant's own €/m² averages; staff tick them off before issuing
+  tenant's own €/m² averages; a copied draft also the document's total against the draft's (`total`: the total it
+  states, its lines at its prices, the draft's 01–19 at price), the lines placed in no chapter (`unmapped`) and those
+  with quantity or unit price 0 as they are now (`incomplete`); what the copy can't show later (the document's totals,
+  the unplaced lines) is kept with the draft in `budget_revisions.review.copy` (ticks only rewrite `done`); staff tick
+  them off before issuing
 - Client and address (`budget-identity.ts`): the project is the source of truth. A new draft (by hand, AI, copied
   revision) names the project's address and its client (profile's first name + surnames) on the cover's promoter and
   site, keeping a text that already names them and says more (accents, case, punctuation aside); the AI's or old text

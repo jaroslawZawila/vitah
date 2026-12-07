@@ -188,6 +188,8 @@ export type ObraError =
   | "ai_limit_reached"
   | "too_many_pages"
   | "no_documents"
+  /** More than one existing budget to copy in one AI run. */
+  | "several_budgets"
   | "missing_fields"
   | "invalid_input"
   | "invalid_stage"

@@ -240,7 +240,9 @@ export default function BudgetScreen({
       return updateRevision({ reviewed: tick });
     });
   };
-  const checkHref = (check: BudgetCheck) => (check.chapterCode ? chapterHref(check.chapterCode) : href("/texts"));
+  // What the AI noted is on Texts; a line or a chapter opens its chapter; the copied total, nothing.
+  const checkHref = (check: BudgetCheck) =>
+    check.kind === "inconsistency" || check.kind === "assumption" ? href("/texts") : check.chapterCode ? chapterHref(check.chapterCode) : null;
   // The same for a chapter's lines and an option's.
   const lineOps: LineOps = {
     onAddFromBase: (parent, item) => run(() => addLineAction(projectId, parent.id, { baseCode: item.code, quantity: 1 })),
