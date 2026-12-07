@@ -1,6 +1,7 @@
 // Part of @repo/core/contract (../contract.ts re-exports it): shared with the
 // mobile app and browser code, so it never imports server-only code or zod.
 
+import type { PurchaseDocumentCheck } from "./purchase-checks";
 import type { PurchaseKind, PurchaseOrderEvent, PurchaseStatus } from "./purchasing";
 
 // ─── Quote requests and received offers (Compras › Solicitudes de oferta) ───
@@ -75,6 +76,8 @@ export type SupplierOffer = {
   /** The order its approval made, and where that order is. */
   order: { id: string; number: number; status: PurchaseStatus } | null;
   lines: SupplierOfferLine[];
+  /** The AI's warnings on its files not yet marked as seen (they never block approving it). */
+  warnings: number;
 };
 
 export type SupplierQuoteListItem = {
@@ -112,6 +115,8 @@ export type SupplierQuoteDetail = Omit<SupplierQuoteListItem, "offers"> & {
   offers: SupplierOffer[];
   /** Shaped like an order's events. */
   events: PurchaseOrderEvent[];
+  /** The AI's review of the folder's files (the request's and its offers'), newest first. */
+  checks: PurchaseDocumentCheck[];
 };
 
 /** GET /api/v1/purchases/quotes/form?projectId: what the new-request and new-offer forms offer. */

@@ -1,7 +1,8 @@
 import { purchaseChecksService } from "@repo/core";
 import { withContext } from "../../../../../../../lib/api";
 
-// POST /api/v1/purchases/checks/:checkId/dismiss → { checkId }: its warnings are marked as seen.
+// POST /api/v1/purchases/checks/:checkId/dismiss → { checkId }: its warnings are marked as seen (go on as it is). Who
+// may: as for …/recheck.
 
 type Params = { params: Promise<{ checkId: string }> };
 

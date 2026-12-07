@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestProject, createTestTenant, createTestUser, resetDatabase } from "@repo/db/testing";
 import { db, eq, purchasePayments } from "@repo/db";
 import {
@@ -103,7 +103,10 @@ const remittance = (s: Setup, overrides: Record<string, unknown> = {}) => ({
 beforeEach(async () => {
   await resetDatabase();
   claude.mockReset();
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-28T10:00:00Z") });
 });
+
+afterEach(() => vi.useRealTimers());
 
 describe("IBANs", () => {
   it("are checked by their check digits and masked for who doesn't manage payments", () => {

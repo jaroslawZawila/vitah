@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import messages from "../../../../../../messages/es.json";
+import { OfferWarningsPill } from "./DocumentCheckViews";
 import { missingKinds, NewQuoteForm, OfferCard } from "./QuoteViews";
 
 const suppliers = [
@@ -97,6 +98,7 @@ describe("OfferCard", () => {
                 amountCents: 7_600_000,
               },
             ],
+            warnings: 0,
           }}
           actions={<button type="button">Aprobar oferta</button>}
         />,
@@ -106,5 +108,15 @@ describe("OfferCard", () => {
     expect(screen.getByText("Pendiente de selección")).toBeInTheDocument();
     expect(screen.getAllByText("76.000,00 €").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Aprobar oferta" })).toBeInTheDocument();
+    expect(screen.queryByText(/avisos?$/)).not.toBeInTheDocument();
+  });
+});
+
+describe("OfferWarningsPill", () => {
+  it("shows an offer's open AI warnings, linking to them on its request; none, nothing", () => {
+    const { rerender } = render(wrap(<OfferWarningsPill offer={{ quoteId: "q-1", warnings: 2 }} />));
+    expect(screen.getByRole("link", { name: /2 avisos/ })).toHaveAttribute("href", "/dashboard/compras/ofertas/q-1#revision-ia");
+    rerender(wrap(<OfferWarningsPill offer={{ quoteId: "q-1", warnings: 0 }} />));
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 });
