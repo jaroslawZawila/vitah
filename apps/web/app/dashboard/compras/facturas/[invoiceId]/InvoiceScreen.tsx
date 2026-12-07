@@ -20,7 +20,7 @@ import FormError from "../../../components/FormError";
 import { useConfirm } from "../../../components/useConfirm";
 import { useIdempotencyKey } from "../../../components/useIdempotencyKey";
 import { useObraAction } from "../../../projects/[id]/components/obra/useObraAction";
-import { INVOICES_HREF, editInvoiceHref, invoiceHref, newInvoiceHref, orderHref } from "../../../projects/[id]/components/purchasing/links";
+import { INVOICES_HREF, editInvoiceHref, newInvoiceHref } from "../../../projects/[id]/components/purchasing/links";
 import { DocumentChecks, reviewing } from "../../../projects/[id]/components/purchasing/DocumentCheckViews";
 import { useRefreshWhile } from "../../../projects/[id]/components/purchasing/useRefreshWhile";
 import { dismissCheckAction, recheckDocumentAction } from "../../../../actions/purchase-checks";
@@ -177,9 +177,6 @@ export default function InvoiceScreen({ invoice, canManage }: { invoice: Purchas
               canManage={canManage}
               pending={review.pending}
               error={review.state?.error}
-              duplicateHref={({ duplicate }) =>
-                duplicate!.invoiceId ? invoiceHref(duplicate!.invoiceId) : orderHref(duplicate!.projectId, duplicate!.orderId)
-              }
               onRecheck={(check) => review.run(() => recheckDocumentAction(check.id))}
               onDismiss={(check) => review.run(() => dismissCheckAction(check.id))}
             />

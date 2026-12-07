@@ -182,6 +182,11 @@ export const supplierQuoteFiles = pgTable(
   },
   (table) => ({
     quoteIdx: index("supplier_quote_files_quote_idx").on(table.quoteId),
+    // The AI review's queue (the tenant's files of the last day) and an offer's warnings (its files).
+    tenantCreatedIdx: index("supplier_quote_files_tenant_created_idx").on(table.tenantId, table.createdAt),
+    offerIdx: index("supplier_quote_files_offer_idx").on(table.offerId),
+    // The key a check of the file (purchase_document_checks) points to.
+    tenantIdUnique: unique("supplier_quote_files_id_tenant_id_unique").on(table.id, table.tenantId),
     quoteFk: foreignKey({
       name: "supplier_quote_files_quote_id_tenant_fk",
       columns: [table.tenantId, table.quoteId],

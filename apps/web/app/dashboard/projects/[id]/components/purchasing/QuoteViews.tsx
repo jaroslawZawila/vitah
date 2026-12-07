@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import FormError from "../../../../components/FormError";
 import { stretchedLink, touchLink } from "../../../../components/touch";
 import { parseHundredths } from "../obra/format";
+import { OfferWarningsPill } from "./DocumentCheckViews";
 import { orderHref, quoteFileUrl, quoteHref } from "./links";
 
 const QUOTE_BADGE: Record<SupplierQuoteStatus, "outline" | "good" | "destructive"> = {
@@ -559,6 +560,7 @@ export function OfferCard({
         </div>
         <div className="flex flex-col items-end gap-1">
           <OfferStatusPill status={offer.status} />
+          <OfferWarningsPill offer={offer} />
           <span className="num text-sm font-semibold">{f.money(offer.amountCents)}</span>
           <span className="text-meta text-muted-foreground">{t("withoutVat")}</span>
         </div>

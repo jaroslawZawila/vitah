@@ -282,7 +282,7 @@ describe("the AI's review of purchase documents", () => {
     expect(await db.select().from(purchaseDocumentChecks)).toEqual([]);
   });
 
-  it("is asked again, or its warnings marked as seen, by admins and managers only", async () => {
+  it("is asked again, or its warnings marked as seen, by who keeps purchases (not viewers)", async () => {
     const s = await setup();
     await purchaseDocumentsService.addOrderDocument(s.ctx, s.orderId, { title: "Pedido", file: pdf("p") });
     claude.mockResolvedValueOnce({ findings: [amountWarning] });
@@ -306,6 +306,9 @@ describe("the AI's review of purchase documents", () => {
     const viewer: Ctx = { ...s.ctx, userId: (await createTestUser(s.tenant.id, { role: "viewer" })).id, role: "viewer" };
     await expect(svc.recheckDocument(viewer, check!.id)).rejects.toMatchObject({ code: "forbidden" });
     await expect(svc.dismissCheck(viewer, check!.id)).rejects.toMatchObject({ code: "forbidden" });
+    // Administración keeps orders' documents, invoices and payments too, so it answers their reviews.
+    const office: Ctx = { ...s.ctx, userId: (await createTestUser(s.tenant.id, { role: "administration" })).id, role: "administration" };
+    expect(await svc.dismissCheck(office, check!.id)).toEqual({ checkId: check!.id });
 
     const other = await setup();
     await expect(svc.recheckDocument(other.ctx, check!.id)).rejects.toMatchObject({ code: "not_found" });

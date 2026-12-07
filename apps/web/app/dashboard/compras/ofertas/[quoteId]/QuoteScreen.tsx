@@ -33,6 +33,7 @@ import {
   QuoteStatusPill,
   type NewOfferValues,
 } from "../../../projects/[id]/components/purchasing/QuoteViews";
+import QuoteChecks from "./QuoteChecks";
 
 export default function QuoteScreen({
   quote,
@@ -192,6 +193,8 @@ export default function QuoteScreen({
         </div>
         <QuoteFiles quote={quote} offerCodes={offerCodes} />
       </Card>
+
+      <QuoteChecks checks={quote.checks} canManage={canRegister} />
 
       <Card className="flex flex-col gap-3">
         <h2>{t("history")}</h2>

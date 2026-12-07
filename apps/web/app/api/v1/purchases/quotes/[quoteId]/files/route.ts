@@ -1,5 +1,6 @@
 import { supplierQuotesService } from "@repo/core";
 import { readWithFiles, withContext } from "../../../../../../../lib/api";
+import { reviewed } from "../../../../../../../lib/review-documents";
 
 // POST /api/v1/purchases/quotes/:quoteId/files multipart { files (PDF, .eml, .msg; each ≤ 4 MB), data?: { offerId } }
 // → { files }: adds to the request's folder (or one of its offers'). Nothing is ever replaced or deleted.
@@ -12,11 +13,14 @@ export async function POST(request: Request, { params }: Params) {
     request,
     async (ctx) => {
       const { fields, files } = await readWithFiles(request);
-      return supplierQuotesService.addQuoteFiles(
+      return reviewed(
         ctx,
-        quoteId,
-        files,
-        typeof fields.offerId === "string" ? fields.offerId : undefined,
+        await supplierQuotesService.addQuoteFiles(
+          ctx,
+          quoteId,
+          files,
+          typeof fields.offerId === "string" ? fields.offerId : undefined,
+        ),
       );
     },
     201,
