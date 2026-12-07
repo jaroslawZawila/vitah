@@ -22,6 +22,7 @@ export * from "./contract/purchase-checks";
 export * from "./contract/purchase-suppliers";
 export * from "./contract/purchase-requests";
 export * from "./contract/supplier-quotes";
+export * from "./contract/purchase-flow";
 export * from "./contract/sales";
 export * from "./contract/contracts";
 export * from "./contract/remittances";

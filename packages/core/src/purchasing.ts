@@ -333,12 +333,8 @@ export async function listPurchases(ctx: Ctx, query: PurchaseListQuery = {}): Pr
       : undefined,
   );
   const shown = and(kept, group === "all" ? undefined : inGroup(group));
-  const year = today.slice(0, 4);
-  const thisYear = and(inArray(purchaseOrders.status, CONTRACTED), sql`to_char(${orderDay}, 'YYYY') = ${year}`)!;
-  const cents = (where: SQL) => sql<number>`coalesce(sum(${orderAmount}) filter (where ${where}), 0)`.mapWith(Number);
-  const many = (where: SQL) => sql<number>`(count(*) filter (where ${where}))::int`;
 
-  const [ids, [counts], [totals], supplierRows, projectRows, bySupplier] = await Promise.all([
+  const [ids, [counts], summary, supplierRows, projectRows, bySupplier] = await Promise.all([
     orderRows()
       .where(shown)
       .orderBy(desc(purchaseOrders.createdAt), desc(purchaseOrders.number), desc(purchaseOrders.id))
@@ -358,21 +354,7 @@ export async function listPurchases(ctx: Ctx, query: PurchaseListQuery = {}): Pr
       .innerJoin(subcontractors, eq(subcontractors.id, purchaseOrders.subcontractorId))
       .innerJoin(projects, eq(projects.id, purchaseOrders.projectId))
       .where(kept),
-    db
-      .select({
-        yearContractedCents: cents(thisYear),
-        yearOrders: many(thisYear),
-        yearProjects: sql<number>`(count(distinct ${purchaseOrders.projectId}) filter (where ${thisYear}))::int`,
-        openCents: cents(inGroup("open")),
-        openOrders: many(inGroup("open")),
-        pendingCents: cents(inGroup("pending")),
-        pendingOrders: many(inGroup("pending")),
-        lateDeliveries: many(isLate(today)),
-        lateProjectRefs: sql<string[] | null>`array_agg(distinct ${projects.ref}) filter (where ${isLate(today)})`,
-      })
-      .from(purchaseOrders)
-      .innerJoin(projects, eq(projects.id, purchaseOrders.projectId))
-      .where(ofTenant),
+    purchaseSummary(ctx, today),
     db
       .selectDistinct({ id: subcontractors.id, name: subcontractors.legalName })
       .from(purchaseOrders)
@@ -419,18 +401,45 @@ export async function listPurchases(ctx: Ctx, query: PurchaseListQuery = {}): Pr
         .sort((a, b) => b.contractedCents - a.contractedCents || byName(a, b)),
     }),
     projects: projectRows,
-    summary: {
-      yearContractedCents: totals?.yearContractedCents ?? 0,
-      yearOrders: totals?.yearOrders ?? 0,
-      yearProjects: totals?.yearProjects ?? 0,
-      openCents: totals?.openCents ?? 0,
-      openOrders: totals?.openOrders ?? 0,
-      pendingCents: totals?.pendingCents ?? 0,
-      pendingOrders: totals?.pendingOrders ?? 0,
-      lateDeliveries: totals?.lateDeliveries ?? 0,
-      lateProjectRefs: [...(totals?.lateProjectRefs ?? [])].sort(),
-    },
+    summary,
     today,
+  };
+}
+
+const cents = (where: SQL) => sql<number>`coalesce(sum(${orderAmount}) filter (where ${where}), 0)`.mapWith(Number);
+const many = (where: SQL) => sql<number>`(count(*) filter (where ${where}))::int`;
+
+/**
+ * The totals Administration watches, the whole tenant's whatever a list's filters (Compras' figures on top):
+ * contracted this year, open, still pending, late deliveries. One statement.
+ */
+export async function purchaseSummary(ctx: Ctx, today = todayInSpain()): Promise<TenantPurchases["summary"]> {
+  const thisYear = and(inArray(purchaseOrders.status, CONTRACTED), sql`to_char(${orderDay}, 'YYYY') = ${today.slice(0, 4)}`)!;
+  const [totals] = await db
+    .select({
+      yearContractedCents: cents(thisYear),
+      yearOrders: many(thisYear),
+      yearProjects: sql<number>`(count(distinct ${purchaseOrders.projectId}) filter (where ${thisYear}))::int`,
+      openCents: cents(inGroup("open")),
+      openOrders: many(inGroup("open")),
+      pendingCents: cents(inGroup("pending")),
+      pendingOrders: many(inGroup("pending")),
+      lateDeliveries: many(isLate(today)),
+      lateProjectRefs: sql<string[] | null>`array_agg(distinct ${projects.ref}) filter (where ${isLate(today)})`,
+    })
+    .from(purchaseOrders)
+    .innerJoin(projects, eq(projects.id, purchaseOrders.projectId))
+    .where(and(inTenant(ctx), projectNotDeleted()));
+  return {
+    yearContractedCents: totals?.yearContractedCents ?? 0,
+    yearOrders: totals?.yearOrders ?? 0,
+    yearProjects: totals?.yearProjects ?? 0,
+    openCents: totals?.openCents ?? 0,
+    openOrders: totals?.openOrders ?? 0,
+    pendingCents: totals?.pendingCents ?? 0,
+    pendingOrders: totals?.pendingOrders ?? 0,
+    lateDeliveries: totals?.lateDeliveries ?? 0,
+    lateProjectRefs: [...(totals?.lateProjectRefs ?? [])].sort(),
   };
 }
 
@@ -997,7 +1006,8 @@ export async function logEvent(
  * amountCents, closesLine? }], status? (pending, or ordered / contracted to
  * place it now), orderedOn?, expectedOn?, workStart?, workEnd?, notes?,
  * paymentDays?, retentionBp?, vatKind?, requestId? (the approved purchase
- * request it comes from), idempotencyKey? (sent again with the same key, it
+ * request it comes from; deprecated with those requests, CV-07: the portal
+ * no longer sends it, older API clients still may), idempotencyKey? (sent again with the same key, it
  * is one order with one number: ./idempotency) }. → { orderId, number }
  */
 export async function createPurchase(ctx: Ctx, projectId: string, input: Record<string, unknown>) {

@@ -27,9 +27,7 @@ import {
   COMPANY_PURCHASES_HREF,
   INVOICES_HREF,
   PAYMENTS_HREF,
-  QUOTES_HREF,
   REMITTANCES_LIST_HREF,
-  REQUESTS_HREF,
   SUPPLIERS_HREF,
 } from "../projects/[id]/components/purchasing/links";
 
@@ -55,11 +53,12 @@ const SUBCONTRACTOR_TABS = [
   { key: "expiries", href: `${SUBCONTRACTORS_HREF}/empresas#caducidades` },
 ] as const;
 
-/** Compras' pages, nested under it in the rail's "Red" group, each with the count it shows (if any). */
+/**
+ * Compras' pages, nested under it in the rail's "Red" group, each with the count it shows (if any). The first is
+ * its one list (CV-02): every purchase at its stage, from the request for an offer to the order.
+ */
 const PURCHASE_TABS = [
-  { key: "quotes", href: QUOTES_HREF },
-  { key: "requests", href: REQUESTS_HREF, count: "requests" },
-  { key: "orders", href: COMPANY_PURCHASES_HREF, count: "orders" },
+  { key: "flow", href: COMPANY_PURCHASES_HREF },
   { key: "invoices", href: INVOICES_HREF, count: "invoices" },
   { key: "payments", href: PAYMENTS_HREF, count: "payments" },
   { key: "remittances", href: REMITTANCES_LIST_HREF },
@@ -405,7 +404,7 @@ function PurchasesNav({ pathname, counts }: { pathname: string; counts: Purchasi
   const t = useTranslations("sidebar");
   const active = pathname.startsWith(COMPANY_PURCHASES_HREF);
   const due = counts?.dueAttention ?? 0;
-  // Pedidos is Compras' own page: current there and on its order pages, not under its siblings.
+  // The one list is Compras' own page: current there and on a request's pages, not under its siblings.
   const current = (href: string) =>
     href === COMPANY_PURCHASES_HREF
       ? pathname === href || (active && !PURCHASE_TABS.some((tab) => tab.href !== href && pathname.startsWith(tab.href)))

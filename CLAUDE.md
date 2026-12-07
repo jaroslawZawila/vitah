@@ -446,13 +446,26 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   partial, with an optional proof) go up to what is due, then release the retention. Invoice states pending → partial →
   overdue → paid (`credit` for a credit note). An invoiced order keeps its supplier, its invoiced lines and its place
   (`has_invoices`). Every change goes to `purchase_order_events` (`detail.invoiceId`)
-- Purchase requests (Solicitudes, `packages/core/src/purchase-requests.ts`, `purchaseRequestsService`): before an order,
-  the obra (admins/managers) asks for material or a subcontract on some contract lines with an estimate
-  (`purchase_requests` numbered per project SOL-001, `purchase_request_lines` by lineage), a needed-by day and maybe a
-  supplier. Pending → approved or rejected (admins only; a reason to reject) → ordered, or cancelled while open; edited
-  only while pending. `createPurchase({ requestId })` makes the order from an approved one in the same transaction and
-  links them (`purchase_requests.order_id`, once only; cancelling that order approves the request again, unlinked); orders can still be made without one. A request contracts
-  nothing. Every change goes to `purchase_request_events`
+- Quote requests and offers (Solicitudes de oferta, `packages/core/src/supplier-quotes.ts`, `supplierQuotesService`):
+  Administración (and admins) ask one supplier for an offer on a subject of an obra (`supplier_quotes`, with its PDFs and
+  e-mails), register the offers received (`supplier_offers`, coded SUBJECT-PRVnnn-NNN, split across budget lines); the
+  técnico's «Aprobar oferta» (admins/managers, on the obra's `compras?vista=ofertas`, offers compared by chapter) makes
+  the pending order («Pedido en tramitación») in the same transaction; cancelling that order gives the offer back
+- **One flow, one list** (CV-02; `packages/core/src/purchase-flow.ts`, `purchaseFlowService.listPurchaseFlow`, types
+  `PurchaseFlow*` in `@repo/core/contract`): every purchase is one row at its stage, `PURCHASE_FLOW_STAGES`: requested
+  (a quote request with no offer waiting) → offer_received (offers waiting: their count, the latest one's amount) →
+  order_pending (an order still pending: an approved offer's or one made by hand) → ordered (placed and onward, the
+  order's own status and a late delivery shown) or cancelled. A request leaves the list once an offer of it is approved
+  and none waits (its order is the row); orders made without a request start at the order's stage. One SQL union,
+  filtered (`stage`, `projectId`, `supplierId`, `kind`, `late`, `q`), counted by stage under the other filters and paged
+  in the database: a fixed four statements, sent at once; deleted obras' rows left out. API `GET /api/v1/purchases/flow`
+- The old internal purchase requests (Solicitudes, `packages/core/src/purchase-requests.ts`, `purchaseRequestsService`)
+  are **retired from the portal** with their approval circuit (CV-07): no rail tab, view, page, attention reason or seed.
+  Kept working, deprecated, for API clients: `/api/v1/purchases/requests*`, `createPurchase({ requestId })` and
+  `PurchasingCounts.requests`; their rows are history (never deleted). An order made from one still names its SOL-
+  number, without a link. What they were: the obra asked for material or a subcontract on some contract lines with an
+  estimate (`purchase_requests` SOL-001, `purchase_request_lines`), an admin approved or rejected it, and an approved one
+  became an order linked to it (`purchase_requests.order_id`); every change in `purchase_request_events`
 - Modificados (`packages/core/src/purchase-amendments.ts`, `purchaseAmendmentsService`; loader in
   `purchase-amendment-data.ts`): a placed order changes formally by a numbered modificado (`purchase_order_amendments`:
   reason, signed day ≤ today, amounts before and after, the line changes, optionally its signed PDF as one of the
@@ -487,26 +500,33 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   `projects/components/ObraPicker` + `obra-options.ts`), and choosing another obra keeps the view (`?vista=`). Its data
   is the project list (`GET /api/v1/projects`). The rail's old Proyectos › "Compras de obra"
   (`dashboard/projects/compras`) now redirects to the project list
-- Portal: the project tab opens by budget line (`compras`, `PurchaseLinesScreen`; `?vista=solicitudes` the requests,
-  `?vista=pedidos` the orders list); a request's page `compras/solicitudes/[requestId]` (+ `editar`, `solicitudes/nueva`)
-  decides it and opens the order form on it (`nuevo?solicitud=`); an order's page shows its milestones (editable) and
-  invoices. The rail's Compras has Solicitudes (with those to approve) · Pedidos · Facturas · Pagos · Proveedores
-  (`dashboard/compras/`, `solicitudes/`, `facturas/` list, `facturas/nueva` form with `?pedido=` and `?abono=` for a credit note,
-  `facturas/[invoiceId]` + `editar`, `pagos/` forecast and payments) with a badge for invoices due within a week.
+- Portal: the project tab opens by budget line (`compras`, `PurchaseLinesScreen`) beside «Ofertas y pedidos»
+  (`?vista=compras`: the one list on that obra); `?vista=ofertas` is the técnico's approval page, reached from a row at
+  «Oferta recibida» («Aprobar oferta») and from a request's page. The rail's Compras has «Ofertas y pedidos» (the one list,
+  `dashboard/compras/`: `?etapa=solicitada|oferta|tramitacion|pedido|cancelada&obra=&proveedor=&tipo=&retraso=1&q=&page=`,
+  the company's figures on top, CSV export) · Facturas · Pagos · Remesas · Proveedores, with a badge for invoices due
+  within a week. Both lists share `compras/ComprasScreen` (views `components/purchasing/FlowViews`: a table from `md`,
+  cards below) and start a request (`compras/ofertas/nueva?obra=`, Administración/admins) or an order by hand
+  (`projects/[id]/compras/nuevo`, admins/managers). A row opens its request (`compras/ofertas/[quoteId]`) or its order.
+  Old addresses redirect: `compras/ofertas?obra=` and `compras/solicitudes` to the list, `compras?estado=…` to its stage
+  (`oldOrdersRedirect`; `?vista=proveedores` to Proveedores), the project's `?vista=pedidos|solicitudes` and
+  `compras/solicitudes/**` to `?vista=compras`; `nuevo?solicitud=` is gone. An order's page shows its milestones
+  (editable) and invoices. Compras' other pages: `facturas/` list, `facturas/nueva` form with `?pedido=` and `?abono=`
+  for a credit note, `facturas/[invoiceId]` + `editar`, `pagos/` forecast and payments.
   Actions `app/actions/purchase-invoices.ts`; API `/api/v1/purchases/invoices` (GET), `/api/v1/purchases/:orderId/invoices`
   (POST JSON, or multipart with the fields as JSON in `data` and the PDF in `file`), `…/invoices/form`, `…/invoices/:invoiceId` (GET, PATCH, DELETE), `…/file` (GET `?fileId`, POST a version),
   `…/payments` (POST), `/api/v1/purchases/payments` (GET), `…/payments/:paymentId` (DELETE) and `…/file`,
   `/api/v1/purchases/:orderId/milestones` (PUT), `/api/v1/purchases/counts`, `/api/v1/projects/:id/purchases/lines`.
-  Requests: actions `app/actions/purchase-requests.ts`; API `/api/v1/purchases/requests` (GET `?projectId`),
-  `…/requests/:requestId` (GET, PATCH), `…/decision` (POST), `…/cancel` (POST), `/api/v1/projects/:id/purchases/requests`
-  (POST); an order takes `requestId` on POST `/api/v1/projects/:id/purchases`
-- Portal: project tab Compras (`dashboard/projects/[id]/compras/`: list, `nuevo`, `[orderId]`, `[orderId]/editar`) and the
-  rail's company-wide Compras (`dashboard/compras/`, every order of the tenant for Administration). API: `/api/v1/purchases`
+  The one list: actions `app/actions/purchase-flow.ts`. Old requests (deprecated, API only): `/api/v1/purchases/requests`
+  (GET `?projectId`), `…/requests/:requestId` (GET, PATCH), `…/decision` (POST), `…/cancel` (POST),
+  `/api/v1/projects/:id/purchases/requests` (POST); an order still takes `requestId` on POST `/api/v1/projects/:id/purchases`
+- Portal: project tab Compras (`dashboard/projects/[id]/compras/`: by line, the list, `nuevo`, `[orderId]`,
+  `[orderId]/editar`) and the rail's company-wide Compras (`dashboard/compras/`). API: `/api/v1/purchases`
   (`?projectId`, `?subcontractorId`), `/api/v1/purchases/:orderId` (GET, PATCH), `…/status` (POST), `…/file`,
   `…/documents` (POST), `…/documents/:documentId` (GET `?versionId`, POST a version, DELETE);
   `/api/v1/projects/:id/purchases` (GET, POST) and `…/purchases/form`. `pnpm db:seed` gives VTH-26-001 its orders
-  (`seed/purchasing.ts`), their invoices and payments (`seed/purchase-invoices.ts`) and three requests
-  (`seed/purchase-requests.ts`). Prod SQL:
+  (`seed/purchasing.ts`), their invoices and payments (`seed/purchase-invoices.ts`) and two quote requests, one
+  with an offer received (`seed/supplier-quotes.ts`; the old internal requests are no longer seeded). Prod SQL:
   `packages/db/sql/2026-10-purchasing.sql`, `packages/db/sql/2026-10-purchase-invoices.sql`,
   `packages/db/sql/2026-10-purchase-documents.sql`, `packages/db/sql/2026-10-purchase-requests.sql`,
   `packages/db/sql/2026-10-purchase-amendments.sql`,
@@ -665,11 +685,12 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   core `listProjectsWithBudget` (`budget-overview.ts`: each project with its `BudgetState`, the newest revision and AI
   run, none of the overview's figures, and with `{ signals: true }` its signals from `project-signals.ts`), also
   `GET /api/v1/projects` (the `budget` field; `schedule`, `progressPct` and `attention` only with `?signals=1`). The
-  signals, for every project in a fixed 15 queries sent at once (`loadObraSummaries`: each chapter's line totals summed
+  signals, for every project in a fixed 14 queries sent at once (`loadObraSummaries`: each chapter's line totals summed
   in SQL, no lines; `countProjectsAttention`; never a query per project, never a list of document ids): with a contract, the
   schedule (`scheduleStatus`, via `projectSchedule`) and the built %; and the reasons: hitos to
-  invoice (reached/requested), hito payments past due, supplier invoices overdue (with what they owe), purchase
-  requests to approve, late material deliveries, CAE document warnings. Rows add the budget pill
+  invoice (reached/requested), hito payments past due, supplier invoices overdue (with what they owe), late material
+  deliveries (opening Compras' list on `?retraso=1`), CAE document warnings (purchase requests to approve were retired
+  with their circuit, CV-07). Rows add the budget pill
   (opens the budget; a failed AI run says so, filed under no budget, not an attention reason), the stage pill
   (`StagePill`, opens Obra), the schedule pill (opens Planificación), the built % and the attention count (a popover
   whose reasons link to where each is handled; `components/ProjectSignals.tsx`); a table from 768 px (the dates from

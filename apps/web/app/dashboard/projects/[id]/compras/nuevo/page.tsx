@@ -1,28 +1,22 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { forbidden } from "@/lib/access";
-import { getRequest } from "../../../../../actions/purchase-requests";
 import { getPurchaseForm } from "../../../../../actions/purchasing";
-import { requestHref } from "../../components/purchasing/links";
 import OrderFormScreen from "../OrderFormScreen";
 
 /**
- * Compras › Nuevo pedido (admins and managers). `?capitulo=` starts on that
- * chapter's lines; `?solicitud=` fills it in from an approved purchase request.
+ * Compras › Nuevo pedido (admins and managers): an order by hand, without a request for an offer. `?capitulo=`
+ * starts on that chapter's lines. (The old `?solicitud=`, an approved internal request, retired with them: CV-07.)
  */
 export default async function NewPurchaseOrderPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ capitulo?: string; solicitud?: string }>;
+  searchParams: Promise<{ capitulo?: string }>;
 }) {
-  const [{ id }, { capitulo, solicitud }] = await Promise.all([params, searchParams]);
-  const [result, fromRequest] = await Promise.all([getPurchaseForm(id), solicitud ? getRequest(solicitud) : null]);
+  const [{ id }, { capitulo }] = await Promise.all([params, searchParams]);
+  const result = await getPurchaseForm(id);
   if (!result) notFound();
   if (!result.canManage) forbidden();
-  if (!solicitud) return <OrderFormScreen projectId={id} form={result.form} chapter={capitulo} />;
-  if (!fromRequest || fromRequest.request.projectId !== id) notFound();
-  // Only an approved request becomes an order; one ordered or withdrawn meanwhile shows why on its page.
-  if (fromRequest.request.status !== "approved") redirect(requestHref(id, fromRequest.request.id));
-  return <OrderFormScreen projectId={id} form={result.form} request={fromRequest.request} />;
+  return <OrderFormScreen projectId={id} form={result.form} chapter={capitulo} />;
 }

@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestUser, resetDatabase, withoutTable } from "@repo/db/testing";
-import type { ObraIssueInput, PurchaseOrderInput, PurchaseRequestInput } from "@repo/core";
+import type { ObraIssueInput, PurchaseOrderInput } from "@repo/core";
 import { files } from "@repo/core/testing";
 import { CREATES, countRecords, createBody, obraToCreateOn, type Create, type Obra } from "../../test/idempotency-fixture";
 import { signInAs } from "../../test/session";
 import { createIssueAction } from "./construction";
 import { createInvoiceAction, createPaymentAction } from "./purchase-invoices";
-import { createRequestAction } from "./purchase-requests";
 import { amendPurchaseAction, createPurchaseAction } from "./purchasing";
 
-// The six creates that take an idempotency key, through their server actions:
+// The creates that take an idempotency key, through their server actions (all
+// six but the old internal purchase request, which has no form any more: CV-07;
+// its /api/v1 route is still covered in api/v1/idempotency.test.ts):
 // the form's key travels in the action's input (`idempotencyKey`), and the
 // same submission sent twice is one record. The semantics are covered in
 // packages/core/test/idempotency.test.ts; the form's side in
@@ -29,13 +30,14 @@ function formOf(data: Record<string, unknown>, file?: File) {
   return form;
 }
 
+/** The creates a portal form makes. */
+const FORM_CREATES = CREATES.filter((create): create is Exclude<Create, "request"> => create !== "request");
+
 /** Runs a create's action as its form does: the key in the input, a PDF where the form has one. */
-function submit(obra: Obra, create: Create, input: Record<string, unknown>) {
+function submit(obra: Obra, create: Exclude<Create, "request">, input: Record<string, unknown>) {
   switch (create) {
     case "order":
       return createPurchaseAction(obra.project.id, input as PurchaseOrderInput);
-    case "request":
-      return createRequestAction(obra.project.id, input as PurchaseRequestInput);
     case "issue":
       return createIssueAction(obra.project.id, input as ObraIssueInput);
     case "invoice":
@@ -62,7 +64,7 @@ beforeEach(async () => {
 
 afterEach(() => vi.useRealTimers());
 
-describe.each(CREATES)("the %s action with the form's key", (create) => {
+describe.each(FORM_CREATES)("the %s action with the form's key", (create) => {
   const hasFile = create === "invoice" || create === "payment" || create === "amendment";
 
   it("makes one record of the same submission sent twice, and answers both the same", async () => {

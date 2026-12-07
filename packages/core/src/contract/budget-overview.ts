@@ -17,7 +17,6 @@ export const PROJECT_ATTENTION_KINDS = [
   "to_invoice",
   "collection_overdue",
   "supplier_overdue",
-  "requests",
   "late_deliveries",
   "documents",
 ] as const;
@@ -27,8 +26,10 @@ export type ProjectAttentionKind = (typeof PROJECT_ATTENTION_KINDS)[number];
  * One reason an obra needs attention, and how many: hitos to invoice (reached
  * or requested on Obra › Hitos), hitos invoiced and past their due day unpaid,
  * supplier invoices overdue (`amountCents`: what they still owe, VAT in),
- * purchase requests waiting for approval, material deliveries late, and its
- * subcontractors' CAE document warnings (`listProjectAttention`).
+ * material deliveries late, and its
+ * subcontractors' CAE document warnings (`listProjectAttention`). The old
+ * internal purchase requests waiting for approval (`requests`) were retired
+ * with their approval circuit (CV-02/CV-07): no reason names them any more.
  */
 export type ProjectAttention = { kind: ProjectAttentionKind; count: number; amountCents?: number };
 

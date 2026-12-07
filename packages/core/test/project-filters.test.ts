@@ -23,7 +23,7 @@ describe("obraFilterOf", () => {
 describe("the Atención filter", () => {
   const obra = (lateDays: number | null, kinds: number, count = kinds): Pick<ProjectSignals, "schedule" | "attention"> => ({
     schedule: lateDays === null ? { status: "on_time", worst: null, days: null } : { status: "late", worst: "start", days: lateDays },
-    attention: Array.from({ length: kinds }, (_, i) => ({ kind: i === 0 ? "requests" : "documents", count: i === 0 ? count - kinds + 1 : 1 })),
+    attention: Array.from({ length: kinds }, (_, i) => ({ kind: i === 0 ? "late_deliveries" : "documents", count: i === 0 ? count - kinds + 1 : 1 })),
   });
 
   it("takes the late obras and those with a reason; late, only the late ones", () => {

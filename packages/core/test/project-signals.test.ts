@@ -10,7 +10,6 @@ import {
   obraService,
   projectsService,
   purchaseInvoicesService,
-  purchaseRequestsService,
   subcontractorsService,
   type Ctx,
 } from "../src";
@@ -47,14 +46,14 @@ async function contracted(admin: Ctx, ref: string) {
   return project;
 }
 
-/** The demo obra (`pnpm db:seed`): the Caviedes budget part built, its plan, subcontractors, orders, invoices, requests. */
+/** The demo obra (`pnpm db:seed`): the Caviedes budget part built, its plan, subcontractors, orders, invoices, quote requests. */
 async function seeded(admin: Ctx, ref: string) {
   const { seedObra, seedControl } = await import("../src/seed/seed-obra");
   const { seedPlanning } = await import("../src/seed/planning");
   const { seedSubcontractors } = await import("../src/seed/subcontractors");
   const { seedPurchasing } = await import("../src/seed/purchasing");
   const { seedPurchaseInvoices } = await import("../src/seed/purchase-invoices");
-  const { seedPurchaseRequests } = await import("../src/seed/purchase-requests");
+  const { seedSupplierQuotes } = await import("../src/seed/supplier-quotes");
   const project = await createTestProject(admin.tenantId, {
     ref,
     startDate: new Date("2026-03-02T00:00:00Z"),
@@ -66,7 +65,7 @@ async function seeded(admin: Ctx, ref: string) {
   await seedSubcontractors(admin, project.id, { files: false });
   await seedPurchasing(admin, project.id);
   await seedPurchaseInvoices(admin, project.id);
-  await seedPurchaseRequests(admin, project.id);
+  await seedSupplierQuotes(admin, project.id);
   return project;
 }
 
@@ -96,11 +95,10 @@ describe("project signals", () => {
     const viewer: Ctx = { ...admin, role: "viewer" };
 
     for (const project of [demo, plain]) {
-      const [row, control, obra, requests, invoices] = await Promise.all([
+      const [row, control, obra, invoices] = await Promise.all([
         listed(viewer, project.id),
         constructionService.getControl(admin, project.id),
         obraService.getObra(admin, project.id),
-        purchaseRequestsService.listRequests(admin, { projectId: project.id }),
         purchaseInvoicesService.listInvoices(admin, { projectId: project.id }),
       ]);
       // The same rule and inputs as Obra › Resumen: they can't disagree.
@@ -109,7 +107,6 @@ describe("project signals", () => {
       expect(countOf(row!, "documents")).toBe(control.documentAlerts.length);
       expect(countOf(row!, "late_deliveries")).toBe(control.lateDeliveries.length);
       expect(countOf(row!, "to_invoice")).toBe(control.milestones.filter((m) => m.state === "reached" || m.state === "requested").length);
-      expect(countOf(row!, "requests")).toBe(requests.requests.filter((r) => r.status === "pending").length);
       expect(countOf(row!, "supplier_overdue")).toBe(invoices.summary.overdueInvoices);
       expect(row!.attention.find((a) => a.kind === "supplier_overdue")?.amountCents ?? 0).toBe(invoices.summary.overdueCents);
     }
@@ -119,7 +116,7 @@ describe("project signals", () => {
     expect(row.schedule!.status).toBe("late");
     expect(row.schedule!.days).toBeGreaterThan(0);
     expect(row.progressPct).toBeGreaterThan(0);
-    expect(row.attention.map((a) => a.kind)).toEqual(["to_invoice", "supplier_overdue", "requests", "late_deliveries", "documents"]);
+    expect(row.attention.map((a) => a.kind)).toEqual(["to_invoice", "supplier_overdue", "late_deliveries", "documents"]);
     expect(await listed(viewer, plain.id)).toMatchObject({ schedule: { status: "simulated", days: null }, progressPct: 0, attention: [] });
   });
 
@@ -231,7 +228,7 @@ describe("project signals", () => {
     const many = await queriesOf(() => listWithSignals(admin));
 
     expect(many).toBe(one);
-    expect(many).toBeLessThanOrEqual(13);
+    expect(many).toBeLessThanOrEqual(12);
     // Without them, the list's own three.
     expect(await queriesOf(() => svc.listProjectsWithBudget(admin))).toBe(3);
   });

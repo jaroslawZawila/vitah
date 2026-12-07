@@ -27,7 +27,7 @@ const rows = toProjectRows([
   project("p-1", "VTH-26-001", 6, rev(2, "accepted"), { name: "Lucía Ferrer", email: "lucia@example.com" }, {
     schedule: onTime,
     progressPct: 40,
-    attention: [{ kind: "requests", count: 1 }],
+    attention: [{ kind: "late_deliveries", count: 1 }],
   }),
   project("p-2", "VTH-26-002", 3, rev(1, "issued")),
   project("p-3", "VTH-26-003", 2, rev(0, "draft"), { name: null, email: "javier@example.com" }),
@@ -105,10 +105,10 @@ describe("the Atención filter", () => {
     attention,
   });
   const urgent = toProjectRows([
-    project("a", "VTH-1", 6, rev(0, "accepted"), null, signals(null, [{ kind: "requests", count: 1 }])),
+    project("a", "VTH-1", 6, rev(0, "accepted"), null, signals(null, [{ kind: "late_deliveries", count: 1 }])),
     project("b", "VTH-2", 6, rev(0, "accepted"), null, signals(3, [])),
     project("c", "VTH-3", 6, rev(0, "accepted"), null, signals(null, [])),
-    project("d", "VTH-4", 6, rev(0, "accepted"), null, signals(null, [{ kind: "requests", count: 1 }, { kind: "documents", count: 4 }])),
+    project("d", "VTH-4", 6, rev(0, "accepted"), null, signals(null, [{ kind: "late_deliveries", count: 1 }, { kind: "documents", count: 4 }])),
     project("e", "VTH-5", 6, rev(0, "accepted"), null, signals(20, [{ kind: "documents", count: 1 }])),
     project("f", "VTH-6", 6, rev(0, "accepted"), null, signals(null, [{ kind: "documents", count: 3 }])),
     project("g", "VTH-7", 2, none),

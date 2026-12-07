@@ -314,10 +314,11 @@ describe("OrderScreen", () => {
   });
 });
 
-describe("OrderScreen from a purchase request", () => {
-  it("links back to the request it was made from", () => {
+describe("OrderScreen from an old purchase request", () => {
+  it("names the request it was made from, which has no page any more", () => {
     renderScreen({ order: { ...orderDetail, request: { id: "req-1", number: 1 } } });
-    expect(screen.getByRole("link", { name: "SOL-001" })).toHaveAttribute("href", "/dashboard/projects/p-1/compras/solicitudes/req-1");
+    expect(screen.getByText("SOL-001")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "SOL-001" })).not.toBeInTheDocument();
   });
 });
 

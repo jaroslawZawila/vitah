@@ -31,7 +31,6 @@ export default function SupplierScreen({ purchasing }: { purchasing: SupplierPur
         </h2>
         <OrderList
           orders={orders}
-          variant="supplier"
           orderHref={(order) => orderHref(order.projectId, order.id)}
           projectHref={(order) => purchasesHref(order.projectId)}
           empty={t("noOrders")}

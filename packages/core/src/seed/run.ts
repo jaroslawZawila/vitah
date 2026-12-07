@@ -10,7 +10,7 @@ import { projectsInTenant } from "../project-client";
 import { seedControl, seedObra } from "./seed-obra";
 import { seedPlanning } from "./planning";
 import { seedPurchaseInvoices } from "./purchase-invoices";
-import { seedPurchaseRequests } from "./purchase-requests";
+import { seedSupplierQuotes } from "./supplier-quotes";
 import { seedPurchasing } from "./purchasing";
 import { seedSubcontractors } from "./subcontractors";
 
@@ -72,8 +72,8 @@ async function run() {
   const invoices = await seedPurchaseInvoices(ctx, project.id);
   console.log(invoices ? `Seeded ${invoices} supplier invoices on ${projectRef}` : `${projectRef} already has invoices, skipping them`);
 
-  const asked = await seedPurchaseRequests(ctx, project.id);
-  console.log(asked ? `Seeded ${asked} purchase requests on ${projectRef}` : `${projectRef} already has purchase requests, skipping them`);
+  const asked = await seedSupplierQuotes(ctx, project.id);
+  console.log(asked ? `Seeded ${asked} quote requests on ${projectRef}` : `${projectRef} already has quote requests, skipping them`);
 }
 
 run()
