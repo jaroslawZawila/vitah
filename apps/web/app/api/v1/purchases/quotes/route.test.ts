@@ -90,7 +90,7 @@ describe("/api/v1 quote requests and offers", () => {
     expect(
       (
         await createQuote(
-          apiRequest(tech, {
+          apiRequest(viewer, {
             method: "POST",
             body: multipart(body, [pdf(), eml()]),
           }),
@@ -98,6 +98,18 @@ describe("/api/v1 quote requests and offers", () => {
         )
       ).status,
     ).toBe(403);
+    // A manager may ask too, as an admin (CV-01).
+    expect(
+      (
+        await createQuote(
+          apiRequest(tech, {
+            method: "POST",
+            body: multipart({ ...body, subject: "Otra" }, [pdf(), eml()]),
+          }),
+          routeParams({ id: project.id }),
+        )
+      ).status,
+    ).toBe(201);
     const created = await createQuote(
       apiRequest(office, {
         method: "POST",
@@ -108,10 +120,20 @@ describe("/api/v1 quote requests and offers", () => {
     expect(created.status).toBe(201);
     const { quoteId } = await created.json();
 
-    expect(
-      (await addFiles(apiRequest(office, { method: "POST", body: multipart({}, [pdf()]) }), routeParams({ quoteId })))
-        .status,
-    ).toBe(201);
+    const plan = () => new File(["%PDF-1.4 plano"], "plano.pdf", { type: "application/pdf" });
+    const added = await addFiles(
+      apiRequest(office, { method: "POST", body: multipart({}, [plan()]) }),
+      routeParams({ quoteId }),
+    );
+    expect(added.status).toBe(201);
+    expect(await added.json()).toEqual({ files: 1 });
+    // Sent again (CV-04): the same answer, the file kept once.
+    const again = await addFiles(
+      apiRequest(office, { method: "POST", body: multipart({}, [plan()]) }),
+      routeParams({ quoteId }),
+    );
+    expect(again.status).toBe(201);
+    expect(await again.json()).toEqual({ files: 1 });
     const offered = await registerOffer(
       apiRequest(office, {
         method: "POST",
@@ -132,7 +154,7 @@ describe("/api/v1 quote requests and offers", () => {
     expect(file.status).toBe(200);
     expect(
       (await (await listQuotes(apiRequest(viewer, { query: `?projectId=${project.id}` }))).json()).quotes,
-    ).toHaveLength(1);
+    ).toHaveLength(2);
 
     expect((await approve(apiRequest(office, { method: "POST" }), routeParams({ offerId }))).status).toBe(403);
     const approved = await approve(apiRequest(tech, { method: "POST" }), routeParams({ offerId }));

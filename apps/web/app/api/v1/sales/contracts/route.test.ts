@@ -28,9 +28,11 @@ describe("/api/v1 sales: contracts", () => {
     const { tenant, project } = await seededObraProject();
     const { token: office } = await staffToken(tenant.id, "administration");
     const { token: tech } = await staffToken(tenant.id, "manager");
+    const { token: viewer } = await staffToken(tenant.id, "viewer");
 
-    expect((await generate(apiRequest(tech, { method: "POST" }), routeParams({ id: project.id }))).status).toBe(403);
-    const created = await generate(apiRequest(office, { method: "POST" }), routeParams({ id: project.id }));
+    expect((await generate(apiRequest(viewer, { method: "POST" }), routeParams({ id: project.id }))).status).toBe(403);
+    // A manager generates it too, as an admin (CV-01).
+    const created = await generate(apiRequest(tech, { method: "POST" }), routeParams({ id: project.id }));
     expect(created.status).toBe(201);
     const { contractId } = await created.json();
     const items = (await (await list(apiRequest(tech))).json()).items;

@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestProject, createTestTenant, createTestUser, resetDatabase } from "@repo/db/testing";
-import { db, eq, purchasePayments } from "@repo/db";
+import { db, eq, purchaseInvoices, purchaseOrderEvents, purchasePayments } from "@repo/db";
 import {
   budgetService,
   invoiceExtractionService,
@@ -103,7 +103,11 @@ const remittance = (s: Setup, overrides: Record<string, unknown> = {}) => ({
 beforeEach(async () => {
   await resetDatabase();
   claude.mockReset();
+  // A fixed today, so the execution days above (2026-12-02) stay ahead of it.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-28T10:00:00Z") });
 });
+
+afterEach(() => vi.useRealTimers());
 
 describe("IBANs", () => {
   it("are checked by their check digits and masked for who doesn't manage payments", () => {
@@ -136,7 +140,7 @@ describe("supplier bank accounts", () => {
     expect((await svc.listBankAccounts(s.viewer, s.supplierId)).accounts[0]!.iban).toBe(maskIban(OTHER_IBAN));
   });
 
-  it("refuse an IBAN with wrong check digits, and are Administración's to change and verify", async () => {
+  it("refuse an IBAN with wrong check digits, and are not a viewer's to change and verify", async () => {
     const s = await setup();
     await expect(
       svc.setBankAccount(s.office, s.supplierId, {
@@ -144,7 +148,7 @@ describe("supplier bank accounts", () => {
         holder: "X",
       }),
     ).rejects.toMatchObject({ code: "invalid_iban", status: 400 });
-    await expect(svc.setBankAccount(s.tech, s.supplierId, { iban: IBAN, holder: "X" })).rejects.toMatchObject({
+    await expect(svc.setBankAccount(s.viewer, s.supplierId, { iban: IBAN, holder: "X" })).rejects.toMatchObject({
       status: 403,
     });
     const { accountId } = await svc.setBankAccount(s.office, s.supplierId, {
@@ -155,6 +159,39 @@ describe("supplier bank accounts", () => {
     await svc.verifyBankAccount(s.office, accountId, { note: "Llamada" });
     await expect(svc.verifyBankAccount(s.office, accountId, { note: "otra vez" })).rejects.toMatchObject({
       code: "invalid_state",
+    });
+  });
+
+  it("keep one account when the same one is saved again, however it is written (CV-04)", async () => {
+    const s = await setup();
+    const holder = "Hormigones Sierra S.A.";
+    const first = await svc.setBankAccount(s.office, s.supplierId, { iban: IBAN, holder });
+    expect(await svc.setBankAccount(s.office, s.supplierId, { iban: "es91 2100 0418 4502 0005 1332", holder })).toEqual(
+      first,
+    );
+    // Sent twice at once (a double click): one account.
+    const both = await Promise.all([
+      svc.setBankAccount(s.office, s.supplierId, { iban: OTHER_IBAN, holder }),
+      svc.setBankAccount(s.office, s.supplierId, { iban: OTHER_IBAN, holder }),
+    ]);
+    expect(both[0]).toEqual(both[1]);
+    // Another holder is another account.
+    await svc.setBankAccount(s.office, s.supplierId, { iban: OTHER_IBAN, holder: "Otra S.L." });
+    const { accounts } = await svc.listBankAccounts(s.office, s.supplierId);
+    expect(accounts.map((a) => [a.iban, a.holder, !!a.supersededAt])).toEqual([
+      [OTHER_IBAN, "Otra S.L.", false],
+      [OTHER_IBAN, holder, true],
+      [IBAN, holder, true],
+    ]);
+  });
+
+  it("are a manager's to change and verify too, as an admin's, and show them the IBAN whole (CV-01)", async () => {
+    const s = await setup();
+    const { accountId } = await svc.setBankAccount(s.tech, s.supplierId, { iban: IBAN, holder: "X" });
+    await svc.verifyBankAccount(s.tech, accountId, { note: "Llamada" });
+    expect((await svc.listBankAccounts(s.tech, s.supplierId)).accounts[0]).toMatchObject({
+      iban: IBAN,
+      verifiedAt: expect.any(String),
     });
   });
 
@@ -196,6 +233,30 @@ describe("an invoice's review", () => {
     await expect(svc.reviewInvoice(other.office, s.invoiceId, { decision: "approve" })).rejects.toMatchObject({
       status: 404,
     });
+  });
+});
+
+describe("an invoice's review, sent again", () => {
+  it("is logged once: the same decision and note change nothing (CV-04)", async () => {
+    const s = await setup();
+    const reviews = async () =>
+      (await db.select().from(purchaseOrderEvents).where(eq(purchaseOrderEvents.orderId, s.orderId))).filter(
+        (e) => e.action === "invoice_reviewed",
+      );
+    const first = await svc.reviewInvoice(s.office, s.invoiceId, { decision: "approve" });
+    expect(await svc.reviewInvoice(s.office, s.invoiceId, { decision: "approve" })).toEqual(first);
+    expect(await reviews()).toHaveLength(1);
+    await svc.reviewInvoice(s.office, s.invoiceId, { decision: "incident", note: "Falta material" });
+    await svc.reviewInvoice(s.office, s.invoiceId, { decision: "incident", note: "Falta material" });
+    // Another note is another review.
+    await svc.reviewInvoice(s.office, s.invoiceId, { decision: "incident", note: "Falta el albarán" });
+    expect(await reviews()).toHaveLength(3);
+    // Approved after an incident (no note: the incident's goes), then sent again: one more review only.
+    await svc.reviewInvoice(s.office, s.invoiceId, { decision: "approve" });
+    await svc.reviewInvoice(s.office, s.invoiceId, { decision: "approve" });
+    expect(await reviews()).toHaveLength(4);
+    const [row] = await db.select().from(purchaseInvoices).where(eq(purchaseInvoices.id, s.invoiceId));
+    expect(row).toMatchObject({ approvalStatus: "approved", approvalNote: null });
   });
 });
 
@@ -246,15 +307,27 @@ describe("remittances", () => {
     expect(text).toContain(`<InstdAmt Ccy="EUR">${(owed / 100).toFixed(2)}</InstdAmt>`);
   });
 
-  it("are Administración's to prepare, and the XML is not for viewers", async () => {
+  it("are not a viewer's to prepare, and the XML is not for viewers", async () => {
     const s = await setup();
     await ready(s);
-    await expect(svc.createRemittance(s.tech, remittance(s))).rejects.toMatchObject({ status: 403 });
+    await expect(svc.createRemittance(s.viewer, remittance(s))).rejects.toMatchObject({ status: 403 });
     const { remittanceId } = await svc.createRemittance(s.office, remittance(s));
     await expect(svc.openRemittanceFile(s.viewer, remittanceId)).rejects.toMatchObject({ status: 403 });
     expect((await svc.getRemittance(s.viewer, remittanceId)).transfers[0]!.iban).toBe(maskIban(IBAN));
     const other = await setup();
     await expect(svc.getRemittance(other.office, remittanceId)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("are a manager's to prepare, download and resolve too, as an admin's (CV-01)", async () => {
+    const s = await setup();
+    await ready(s);
+    const { remittanceId } = await svc.createRemittance(s.tech, remittance(s));
+    const detail = await svc.getRemittance(s.tech, remittanceId);
+    expect(detail.transfers[0]!.iban).toBe(IBAN);
+    const xml = await svc.openRemittanceFile(s.tech, remittanceId);
+    expect(await new Response(xml.body).text()).toContain(`<IBAN>${IBAN}</IBAN>`);
+    await svc.resolveTransfer(s.tech, detail.transfers[0]!.id, { result: "rejected", note: "Cuenta cerrada" });
+    expect((await svc.getRemittance(s.tech, remittanceId)).transfers[0]!.status).toBe("rejected");
   });
 
   it("record the payment once the bank executed a transfer, once only; a rejected one leaves the invoice owing", async () => {

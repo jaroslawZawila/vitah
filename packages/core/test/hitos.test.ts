@@ -222,12 +222,19 @@ describe("acta, invoice and payment", () => {
     expect(await new Response((await svc.openHitoFile(ctx, project.id, h3.id, "acta")).body).text()).toBe("%PDF-2 bis");
     const [first, second] = await stored(h3.id);
     expect(first).toMatchObject({ action: "acta_uploaded", userId: ctx.userId, tenantId: ctx.tenantId, projectId: project.id });
-    expect(first!.detail).toEqual({ date: "2026-09-24", sizeBytes: 6, pathname: expect.any(String), previous: null });
+    expect(first!.detail).toEqual({
+      date: "2026-09-24",
+      sizeBytes: 6,
+      pathname: expect.any(String),
+      sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
+      previous: null,
+    });
     expect(second).toMatchObject({ action: "acta_uploaded", userId: ctx.userId });
     expect(second!.detail).toEqual({
       date: "2026-09-25",
       sizeBytes: 10,
       pathname: expect.any(String),
+      sha256: expect.any(String),
       previous: { date: "2026-09-24", sizeBytes: 6, pathname: first!.detail.pathname },
     });
     // The acta that was replaced is still there.
@@ -247,6 +254,45 @@ describe("acta, invoice and payment", () => {
     // Nothing left to remove: nothing logged.
     await svc.removeHitoFile(ctx, project.id, h3.id, "acta");
     expect(await stored(h3.id)).toHaveLength(3);
+  });
+
+  it("keeps one record when the same acta, invoice or payment is sent again (a double click, a resend)", async () => {
+    const { project, ctx, byCode } = await setup();
+    const h3 = byCode("H3");
+    await svc.uploadHitoFile(ctx, project.id, h3.id, "acta", { file: pdf("%PDF-1"), date: "2026-09-24" });
+    expect(await svc.uploadHitoFile(ctx, project.id, h3.id, "acta", { file: pdf("%PDF-1"), date: "2026-09-24" })).toEqual({
+      hitoId: h3.id,
+    });
+    expect((await stored(h3.id)).map((e) => e.action)).toEqual(["acta_uploaded"]);
+    // The copy sent again leaves nothing behind in storage.
+    expect(files.size).toBe(1);
+    // Another date, or another PDF, is a new record.
+    await svc.uploadHitoFile(ctx, project.id, h3.id, "acta", { file: pdf("%PDF-1"), date: "2026-09-25" });
+    await svc.uploadHitoFile(ctx, project.id, h3.id, "acta", { file: pdf("%PDF-2"), date: "2026-09-25" });
+    expect(await stored(h3.id)).toHaveLength(3);
+
+    await svc.uploadHitoFile(ctx, project.id, h3.id, "invoice", { file: pdf("%PDF-f"), date: "2026-09-26", number: "F-1" });
+    await svc.uploadHitoFile(ctx, project.id, h3.id, "invoice", { file: pdf("%PDF-f"), date: "2026-09-26", number: "F-1" });
+    // The same PDF with the number left empty is the same invoice too; with another number it is a correction.
+    await svc.uploadHitoFile(ctx, project.id, h3.id, "invoice", { file: pdf("%PDF-f"), date: "2026-09-26" });
+    expect((await stored(h3.id)).filter((e) => e.action === "invoice_uploaded")).toHaveLength(1);
+    await svc.uploadHitoFile(ctx, project.id, h3.id, "invoice", { file: pdf("%PDF-f"), date: "2026-09-26", number: "F-2" });
+    expect((await stored(h3.id)).filter((e) => e.action === "invoice_uploaded")).toHaveLength(2);
+
+    await svc.registerPayment(ctx, project.id, h3.id, { paidOn: "2026-09-30", amountCents: 80_000 });
+    expect(await svc.registerPayment(ctx, project.id, h3.id, { paidOn: "2026-09-30", amountCents: 80_000 })).toEqual({
+      hitoId: h3.id,
+    });
+    expect((await stored(h3.id)).filter((e) => e.action === "payment_registered")).toHaveLength(1);
+  });
+
+  it("uploads a file once when the same one is sent twice at the same time", async () => {
+    const { project, ctx, byCode } = await setup();
+    const h3 = byCode("H3");
+    const send = () => svc.uploadHitoFile(ctx, project.id, h3.id, "acta", { file: pdf("%PDF-1"), date: "2026-09-24" });
+    await Promise.all([send(), send()]);
+    expect(await stored(h3.id)).toHaveLength(1);
+    expect(files.size).toBe(1);
   });
 
   it("logs an invoice under its own actions", async () => {
@@ -405,15 +451,96 @@ describe("getHito's history", () => {
       { id: expect.any(String), at: expect.any(String), userName: "Laura Gestora", action: "acta_removed", detail: { date: "2026-09-25", sizeBytes: 10 } },
       { id: expect.any(String), at: expect.any(String), userName: "Ana Admin", action: "payment_cancelled", detail: { paidOn: "2026-09-30", amountCents: 82_500 } },
       { id: expect.any(String), at: expect.any(String), userName: "Laura Gestora", action: "payment_registered", detail: { paidOn: "2026-09-30", amountCents: 82_500, previous: null } },
-      { id: expect.any(String), at: expect.any(String), userName: "Ana Admin", action: "acta_uploaded", detail: { date: "2026-09-25", sizeBytes: 10, previous: { date: "2026-09-24", sizeBytes: 6 } } },
-      { id: expect.any(String), at: expect.any(String), userName: "Laura Gestora", action: "acta_uploaded", detail: { date: "2026-09-24", sizeBytes: 6, previous: null } },
+      { id: expect.any(String), at: expect.any(String), userName: "Ana Admin", action: "acta_uploaded", detail: { date: "2026-09-25", sizeBytes: 10, previous: { date: "2026-09-24", sizeBytes: 6 } }, current: false },
+      { id: expect.any(String), at: expect.any(String), userName: "Laura Gestora", action: "acta_uploaded", detail: { date: "2026-09-24", sizeBytes: 6, previous: null }, current: false },
     ]);
     expect(new Date(events[0]!.at).toISOString()).toBe(events[0]!.at);
-    expect(JSON.stringify(events)).not.toMatch(/pathname|tenants\//);
+    expect(JSON.stringify(events)).not.toMatch(/pathname|sha256|tenants\//);
 
     // The list has no history.
     expect(await find(ctx, project.id, "H3")).not.toHaveProperty("events");
     expect((await svc.getHito(ctx, project.id, byCode("H4").id)).events).toEqual([]);
+  });
+
+  it("serves every PDF it names, current or not, marking the current one (staff only)", async () => {
+    const { project, ctx, byCode } = await setup();
+    const h3 = byCode("H3");
+    await svc.uploadHitoFile(ctx, project.id, h3.id, "acta", { file: pdf("%PDF-1"), date: "2026-09-24" });
+    await svc.uploadHitoFile(ctx, project.id, h3.id, "acta", { file: pdf("%PDF-2 bis"), date: "2026-09-25" });
+    await svc.uploadHitoFile(ctx, project.id, h3.id, "invoice", { file: pdf("%PDF-f"), date: "2026-09-26" });
+    await svc.removeHitoFile(ctx, project.id, h3.id, "invoice");
+    await svc.registerPayment(ctx, project.id, h3.id, { paidOn: "2026-09-30" });
+
+    const { events } = await svc.getHito(ctx, project.id, h3.id);
+    const [payment, invoiceRemoved, invoiceUploaded, second, first] = events;
+    expect(events.map((e) => [e.action, "current" in e ? e.current : undefined])).toEqual([
+      ["payment_registered", undefined],
+      ["invoice_removed", undefined],
+      ["invoice_uploaded", false],
+      ["acta_uploaded", true],
+      ["acta_uploaded", false],
+    ]);
+    const open = async (kind: "acta" | "invoice", eventId: string, previous?: boolean) => {
+      const file = await svc.openHitoEventFile(ctx, project.id, h3.id, kind, eventId, previous);
+      return { filename: file.filename, text: await new Response(file.body).text() };
+    };
+    expect(await open("acta", first!.id)).toEqual({ filename: "Acta de conformidad H3 2026-09-24.pdf", text: "%PDF-1" });
+    expect(await open("acta", second!.id)).toEqual({ filename: "Acta de conformidad H3 2026-09-25.pdf", text: "%PDF-2 bis" });
+    expect((await open("acta", second!.id, true)).text).toBe("%PDF-1");
+    expect((await open("invoice", invoiceRemoved!.id)).text).toBe("%PDF-f");
+    expect((await open("invoice", invoiceUploaded!.id)).text).toBe("%PDF-f");
+
+    // Only a file event of that kind, with a file there.
+    for (const [kind, eventId, previous] of [
+      ["invoice", first!.id, false],
+      ["acta", first!.id, true],
+      ["invoice", invoiceRemoved!.id, true],
+      ["acta", payment!.id, false],
+      ["acta", "missing", false],
+    ] as const) {
+      await expect(svc.openHitoEventFile(ctx, project.id, h3.id, kind, eventId, previous)).rejects.toMatchObject({
+        code: "not_found",
+      });
+    }
+    // Not through another hito of the project.
+    await expect(svc.openHitoEventFile(ctx, project.id, byCode("H4").id, "acta", first!.id)).rejects.toMatchObject({
+      code: "not_found",
+    });
+  });
+
+  it("never serves a pathname outside the hito's own folder", async () => {
+    const { project, ctx, byCode } = await setup();
+    const other = await setup();
+    await svc.uploadHitoFile(other.ctx, other.project.id, other.byCode("H3").id, "acta", { file: pdf("%PDF-ajeno"), date: "2026-09-24" });
+    const [theirs] = await stored(other.byCode("H3").id);
+    // An event that names another tenant's file (it can't happen through the services) is refused.
+    const [forged] = await db
+      .insert(obraHitoEvents)
+      .values({
+        tenantId: ctx.tenantId,
+        projectId: project.id,
+        hitoId: byCode("H3").id,
+        action: "acta_uploaded",
+        detail: { date: "2026-09-24", sizeBytes: 10, pathname: theirs!.detail.pathname, previous: null },
+      })
+      .returning({ id: obraHitoEvents.id });
+    await expect(svc.openHitoEventFile(ctx, project.id, byCode("H3").id, "acta", forged!.id)).rejects.toMatchObject({
+      code: "not_found",
+    });
+  });
+
+  it("serves no file of another tenant's hito", async () => {
+    const { project, ctx, byCode } = await setup();
+    const other = await setup();
+    const h3 = byCode("H3").id;
+    await svc.uploadHitoFile(ctx, project.id, h3, "acta", { file: pdf(), date: "2026-09-24" });
+    const [event] = await stored(h3);
+    await expect(svc.openHitoEventFile(other.ctx, project.id, h3, "acta", event!.id)).rejects.toMatchObject({
+      code: "project_not_found",
+    });
+    await expect(svc.openHitoEventFile(other.ctx, other.project.id, h3, "acta", event!.id)).rejects.toMatchObject({
+      code: "not_found",
+    });
   });
 
   it("keeps an event once its user is deleted", async () => {

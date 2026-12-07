@@ -79,6 +79,8 @@ export default function HitoScreen({
     setDialogState(next);
   };
   const fileUrl = (kind: HitoFileKind) => `/api/v1/projects/${projectId}/hitos/${hito.id}/files/${kind}`;
+  const eventFileUrl = (kind: HitoFileKind, eventId: string, previous = false) =>
+    `${fileUrl(kind)}?eventId=${encodeURIComponent(eventId)}${previous ? "&previous=1" : ""}`;
   const thumbUrl = (photo: ProjectPhoto) => projectPhotoUrl(projectId, photo.id, "thumb");
   const actaPhotos = photos.filter((p) => hito.photoIds.includes(p.id));
   /** Staff-only callbacks: undefined for viewers, so the views stay read-only. */
@@ -174,7 +176,7 @@ export default function HitoScreen({
           >
             {hito.dueOn && <span className={muted}>{t("dueNote", { date: f.date(hito.dueOn) })}</span>}
           </HitoFileCard>
-          <HitoHistory events={events} />
+          <HitoHistory events={events} fileUrl={eventFileUrl} />
         </div>
 
         <aside className="flex min-w-0 flex-col gap-5">

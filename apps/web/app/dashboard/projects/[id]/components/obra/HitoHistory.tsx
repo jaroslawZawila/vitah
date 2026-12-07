@@ -1,17 +1,24 @@
 "use client";
 
-// Presentational: a hito's history (Historial), in words. HitoScreen passes
-// the events.
+// Presentational: a hito's history (Historial), in words, with the PDF each
+// entry names. HitoScreen passes the events and how to link a file.
 
 import { useTranslations } from "next-intl";
 import type {
   HitoEvent,
   HitoFileFacts,
+  HitoFileKind,
   HitoPaymentFacts,
 } from "@repo/core/contract";
+import { Badge } from "@/components/ui/badge";
 import { cardVariants } from "@/components/ui/card";
-import { cardHead, muted } from "./classes";
+import { cn } from "@/lib/utils";
+import { touchLink } from "../../../../components/touch";
+import { cardHead, muted, textLink } from "./classes";
 import { useObraFormat } from "./format";
+
+/** The link to a PDF of the history: the one an event uploaded or removed, or (`previous`) the one it replaced. */
+export type HitoEventFileUrl = (kind: HitoFileKind, eventId: string, previous?: boolean) => string;
 
 /** One entry of the history in words, with its figures. */
 function HitoEventText({ event }: { event: HitoEvent }) {
@@ -50,12 +57,34 @@ function HitoEventText({ event }: { event: HitoEvent }) {
   }
 }
 
+/** The PDFs an entry names, to download: the one it uploaded or removed, and the one an upload replaced. */
+function HitoEventFiles({ event, fileUrl }: { event: HitoEvent; fileUrl: HitoEventFileUrl }) {
+  const t = useTranslations("obra.hito.history");
+  if (event.action === "payment_registered" || event.action === "payment_cancelled") return null;
+  const kind: HitoFileKind = event.action.startsWith("acta") ? "acta" : "invoice";
+  const uploaded = event.action === "acta_uploaded" || event.action === "invoice_uploaded" ? event : null;
+  const link = cn(textLink, touchLink);
+  return (
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <a href={fileUrl(kind, event.id)} download className={link}>
+        {t("download")}
+      </a>
+      {uploaded?.current && <Badge variant="outline">{t("current")}</Badge>}
+      {uploaded?.detail.previous && (
+        <a href={fileUrl(kind, event.id, true)} download className={link}>
+          {t("downloadPrevious")}
+        </a>
+      )}
+    </span>
+  );
+}
+
 /**
  * Every acta, invoice and payment registered, corrected or cancelled on the
- * hito, newest first, with who did it. Staff only: the client's app has no
- * such history.
+ * hito, newest first, with who did it, and every PDF it ever had to download
+ * (the current one marked). Staff only: the client's app has no such history.
  */
-export function HitoHistory({ events }: { events: HitoEvent[] }) {
+export function HitoHistory({ events, fileUrl }: { events: HitoEvent[]; fileUrl: HitoEventFileUrl }) {
   const t = useTranslations("obra.hito.history");
   const f = useObraFormat();
   return (
@@ -76,9 +105,12 @@ export function HitoHistory({ events }: { events: HitoEvent[] }) {
               <time dateTime={event.at} className="num text-meta text-muted-foreground">
                 {f.dateTime(event.at)}
               </time>
-              <div className="min-w-0 [overflow-wrap:anywhere]">
-                <HitoEventText event={event} />
-                {event.userName && <span className="text-muted-foreground"> · {event.userName}</span>}
+              <div className="flex min-w-0 flex-col gap-1 [overflow-wrap:anywhere]">
+                <span>
+                  <HitoEventText event={event} />
+                  {event.userName && <span className="text-muted-foreground"> · {event.userName}</span>}
+                </span>
+                <HitoEventFiles event={event} fileUrl={fileUrl} />
               </div>
             </li>
           ))}

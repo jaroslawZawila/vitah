@@ -2,7 +2,7 @@ import { remittancesService } from "@repo/core";
 import { readJson, withContext } from "../../../../../../../lib/api";
 
 // ─── /api/v1/purchases/suppliers/:subcontractorId/bank-accounts ──────────────
-// GET → SupplierBankAccounts: the current account first (IBAN whole only for Administración and admins)
+// GET → SupplierBankAccounts: the current account first (IBAN whole only for Administración, admins and managers)
 // POST { iban, holder } → { accountId }: a new account, unverified; the current one is superseded
 // ─────────────────────────────────────────────────────────────────────────────
 

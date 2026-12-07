@@ -41,6 +41,8 @@ export type SalesContractFile = {
   id: string;
   kind: SalesContractFileKind;
   version: number;
+  /** In force: the newest Word and the newest signed copy (older ones are history); every annex. */
+  current: boolean;
   filename: string;
   sizeBytes: number;
   note: string | null;
@@ -61,7 +63,7 @@ export type SalesContractDetail = {
   signedCheckedBy: string | null;
   signedCheckedAt: string | null;
   createdAt: string;
-  /** The newest of each kind first. */
+  /** The Word versions, then the signed copies, then the annexes; the newest of each kind first. */
   files: SalesContractFile[];
   /** The accepted revision's payment hitos, as the contract lists them. */
   hitos: { code: string; name: string; pctBp: number; amountCents: number }[];

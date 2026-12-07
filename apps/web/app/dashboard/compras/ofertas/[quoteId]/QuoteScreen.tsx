@@ -1,7 +1,7 @@
 "use client";
 
 // Container for a request for an offer: its folder (add files; none is ever deleted), the offers received
-// (register one, cancel one not approved) and the request's history. Administración and admins write; approving an
+// (register one, cancel one not approved) and the request's history. Administración, admins and managers write; approving an
 // offer is the técnico's, in the project's Compras. The views take props only.
 
 import Link from "next/link";

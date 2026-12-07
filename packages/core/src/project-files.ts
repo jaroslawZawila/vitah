@@ -77,8 +77,20 @@ export const uploadedName = (file: Blob, fallback: string) =>
 
 type NewFile = { pathname: string; body: Blob; contentType: string };
 
-/** Stores a row's files, then records it; the files are removed again if anything fails. */
+/**
+ * What `storeFiles`' `insertRow` answers when it kept none of these pathnames (the same file was there already: a
+ * double click, a resend). They are removed again, so a duplicate leaves nothing behind.
+ */
+export class UnusedFiles {
+  constructor(readonly pathnames: string[]) {}
+}
+
+const removeFiles = (pathnames: string[]) =>
+  Promise.all(pathnames.map((pathname) => deleteFile(pathname).catch(() => {})));
+
+/** Stores a row's files, then records it; the files are removed again if anything fails or goes unused. */
 export async function storeFiles(files: NewFile[], insertRow: () => Promise<unknown>) {
+  let outcome: unknown;
   try {
     // allSettled: clean up only once every upload has stopped, or one still
     // in flight could land after its delete and be orphaned.
@@ -87,11 +99,12 @@ export async function storeFiles(files: NewFile[], insertRow: () => Promise<unkn
     );
     const failed = puts.find((put) => put.status === "rejected");
     if (failed) throw failed.reason;
-    await insertRow();
+    outcome = await insertRow();
   } catch (error) {
-    await Promise.all(files.map((f) => deleteFile(f.pathname).catch(() => {})));
+    await removeFiles(files.map((f) => f.pathname));
     throw error;
   }
+  if (outcome instanceof UnusedFiles) await removeFiles(outcome.pathnames);
 }
 
 /** A stored file, ready to stream to the caller. */

@@ -763,7 +763,7 @@
       "stepsLabel": "Milestone status",
       "history": {
         "title": "History",
-        "hint": "Every record, correction and cancellation is kept: what was there before, who and when.",
+        "hint": "Every record, correction and cancellation is kept: what was there before, who and when. Every PDF can be downloaded.",
         "empty": "Nothing recorded yet.",
         "actaUploaded": "Signed acta uploaded: signed on {date} ({size})",
         "actaReplaced": "Signed acta replaced: signed on {date} ({size}). Before: signed on {previousDate} ({previousSize})",
@@ -773,7 +773,10 @@
         "invoiceRemoved": "Invoice removed: issued {date} ({size})",
         "paymentRegistered": "Payment recorded: {amount}, paid {date}",
         "paymentCorrected": "Payment corrected: {amount}, paid {date}. Before: {previousAmount}, paid {previousDate}",
-        "paymentCancelled": "Payment undone: {amount}, paid {date}"
+        "paymentCancelled": "Payment undone: {amount}, paid {date}",
+        "current": "current",
+        "download": "Download PDF",
+        "downloadPrevious": "Download the previous one"
       },
       "invoiceNumber": "Invoice number",
       "invoiceNumberHint": "The one Administration gave it. If you are correcting the PDF of the same invoice, you can leave it empty.",
@@ -4678,7 +4681,9 @@
         "signed": "Signed v{version}",
         "annex": "Annex {version}"
       },
-      "filesHint": "Every file is a new version: nothing is overwritten or deleted. The newest Word is the current one. The first comes from a provisional template until the corporate one is supplied.",
+      "filesHint": "Every file is a new version: nothing is overwritten or deleted, and all can be downloaded. The newest Word and signed copy are the current ones; each annex is a document of its own. The first Word comes from a provisional template until the corporate one is supplied.",
+      "current": "current",
+      "superseded": "earlier",
       "uploadKind": "What you upload",
       "kinds": {
         "word": "Corrected version (Word)",

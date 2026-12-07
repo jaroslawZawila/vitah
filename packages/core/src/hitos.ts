@@ -15,6 +15,7 @@ import {
   or,
   projectPhotos,
   projects,
+  sql,
   users,
 } from "@repo/db";
 import { markChanged } from "./changes";
@@ -45,7 +46,7 @@ import { MAX_AMOUNT_CENTS } from "./money";
 import { fail, loadObra, nextPosition, requireProject, userName, type HitoRow } from "./obra-data";
 import { todayInSpain } from "./obra-calc";
 import { HITO_TEMPLATE } from "./obra-template";
-import { isPdf, openStoredFile, projectFolder, storeFiles } from "./project-files";
+import { isPdf, openStoredFile, projectFolder, sha256Hex, storeFiles, UnusedFiles } from "./project-files";
 import type { Tx } from "./project-client";
 
 // ─── Payment hitos (H0–H9) ───────────────────────────────────────────────────
@@ -116,36 +117,48 @@ export async function getHito(ctx: Ctx, projectId: string, hitoId: string): Prom
  * A hito's history, newest first. Staff-only, web-only: it is part of the
  * portal's hito page alone, never of the hito list nor of `/api/mobile/*` (the
  * client doesn't see who registered or corrected what). The storage pathnames
- * kept in each `detail` stay on the server.
+ * and hashes kept in each `detail` stay on the server; each PDF an event names
+ * is opened with `openHitoEventFile`. An upload whose PDF is the hito's file
+ * now is marked `current`.
  */
 async function hitoEvents(ctx: Ctx, projectId: string, hitoId: string): Promise<HitoEvent[]> {
-  const rows = await db
-    .select({
-      id: obraHitoEvents.id,
-      action: obraHitoEvents.action,
-      detail: obraHitoEvents.detail,
-      at: obraHitoEvents.createdAt,
-      userName,
-    })
-    .from(obraHitoEvents)
-    .leftJoin(users, eq(users.id, obraHitoEvents.userId))
-    .where(
-      and(
-        eq(obraHitoEvents.hitoId, hitoId),
-        eq(obraHitoEvents.projectId, projectId),
-        eq(obraHitoEvents.tenantId, ctx.tenantId),
-      ),
-    )
-    .orderBy(desc(obraHitoEvents.createdAt));
-  return rows.map(
-    ({ at, detail, ...row }) =>
-      ({ ...row, at: at.toISOString(), detail: withoutPathnames(detail) }) as HitoEvent,
-  );
+  const [rows, [files]] = await Promise.all([
+    db
+      .select({
+        id: obraHitoEvents.id,
+        action: obraHitoEvents.action,
+        detail: obraHitoEvents.detail,
+        at: obraHitoEvents.createdAt,
+        userName,
+      })
+      .from(obraHitoEvents)
+      .leftJoin(users, eq(users.id, obraHitoEvents.userId))
+      .where(
+        and(
+          eq(obraHitoEvents.hitoId, hitoId),
+          eq(obraHitoEvents.projectId, projectId),
+          eq(obraHitoEvents.tenantId, ctx.tenantId),
+        ),
+      )
+      .orderBy(desc(obraHitoEvents.createdAt)),
+    db
+      .select({ acta: obraHitos.actaPathname, invoice: obraHitos.invoicePathname })
+      .from(obraHitos)
+      .where(and(eq(obraHitos.id, hitoId), eq(obraHitos.tenantId, ctx.tenantId))),
+  ]);
+  return rows.map(({ at, detail, ...row }) => {
+    const event = { ...row, at: at.toISOString(), detail: withoutStorage(detail) };
+    if (row.action !== "acta_uploaded" && row.action !== "invoice_uploaded") return event as HitoEvent;
+    const kind = row.action === "acta_uploaded" ? "acta" : "invoice";
+    return { ...event, current: !!files?.[kind] && detail.pathname === files[kind] } as HitoEvent;
+  });
 }
 
-/** A `detail` without any `pathname`, at whatever depth (`previous` has one too). */
-const withoutPathnames = (detail: Record<string, unknown>): Record<string, unknown> =>
-  JSON.parse(JSON.stringify(detail, (key, value: unknown) => (key === "pathname" ? undefined : value)));
+/** A `detail` without any `pathname` or `sha256`, at whatever depth (`previous` has a pathname too). */
+const withoutStorage = (detail: Record<string, unknown>): Record<string, unknown> =>
+  JSON.parse(
+    JSON.stringify(detail, (key, value: unknown) => (key === "pathname" || key === "sha256" ? undefined : value)),
+  );
 
 /** The hito, if it is the project's (checking the project too, in parallel). */
 async function findHito(ctx: Ctx, projectId: string, hitoId: string) {
@@ -181,9 +194,14 @@ type Recorded = {
  * Changes a hito's acta, invoice or payment and logs it, in one transaction:
  * neither happens without the other. `change` gets the row as it is, locked,
  * so what it logs as replaced is what really was there; null from it changes
- * and logs nothing. True if something was recorded.
+ * and logs nothing (also the same thing sent again: a double click, a resend).
+ * True if something was recorded.
  */
-function record(ctx: Ctx, hitoId: string, change: (hito: HitoRow) => Recorded | null) {
+function record(
+  ctx: Ctx,
+  hitoId: string,
+  change: (hito: HitoRow, tx: Tx) => Recorded | null | Promise<Recorded | null>,
+) {
   return db.transaction(async (tx) => {
     const [hito] = await tx
       .select()
@@ -191,7 +209,7 @@ function record(ctx: Ctx, hitoId: string, change: (hito: HitoRow) => Recorded | 
       .where(and(eq(obraHitos.id, hitoId), eq(obraHitos.tenantId, ctx.tenantId)))
       .for("update");
     if (!hito) fail("not_found");
-    const recorded = change(hito);
+    const recorded = await change(hito, tx);
     if (!recorded) return false;
     await tx.update(obraHitos).set(recorded.changes).where(eq(obraHitos.id, hitoId));
     await tx.insert(obraHitoEvents).values({
@@ -434,6 +452,10 @@ const FILE_NAMES: Record<HitoFileKind, string> = {
   invoice: "Factura",
 };
 
+/** Where a hito's acta and invoice PDFs live, every version of them. */
+const hitoFolder = (tenantId: string, projectId: string, hitoId: string) =>
+  `${projectFolder(tenantId, projectId)}hitos/${hitoId}/`;
+
 /** The hito's acta or invoice as the history keeps it; null without one. */
 function currentFile(hito: HitoRow, kind: HitoFileKind) {
   const columns = FILE_COLUMNS[kind];
@@ -445,6 +467,8 @@ function currentFile(hito: HitoRow, kind: HitoFileKind) {
  * Body (multipart form): { file (PDF, ≤ 4 MB), date } — the date the acta was
  * signed (required), or the invoice's date (default: today). Takes the place
  * of any earlier file of that kind, which stays in storage (see the history).
+ * The same PDF with the same date (and number) as the current one, sent again,
+ * changes and logs nothing.
  */
 export async function uploadHitoFile(
   ctx: Ctx,
@@ -466,31 +490,59 @@ export async function uploadHitoFile(
   const number = "number" in parsed ? parsed.number : undefined;
 
   const columns = FILE_COLUMNS[kind];
-  const pathname = `${projectFolder(ctx.tenantId, projectId)}hitos/${hitoId}/${kind}-${crypto.randomUUID()}.pdf`;
-  await storeFiles([{ pathname, body: file, contentType: "application/pdf" }], () =>
-    record(ctx, hitoId, (hito) => ({
-      changes: {
-        [columns.pathname]: pathname,
-        [columns.size]: file.size,
-        [columns.date]: date,
-        ...(kind === "invoice" && number ? { invoiceNumber: number } : {}),
-      },
-      action: `${kind}_uploaded`,
-      detail: {
-        date,
-        sizeBytes: file.size,
-        pathname,
-        ...(kind === "invoice" ? { number: number || hito.invoiceNumber } : {}),
-        previous: currentFile(hito, kind),
-      },
-    })).catch((error: unknown) => {
+  const pathname = `${hitoFolder(ctx.tenantId, projectId, hitoId)}${kind}-${crypto.randomUUID()}.pdf`;
+  const sha256 = await sha256Hex(file);
+  let recorded = false;
+  await storeFiles([{ pathname, body: file, contentType: "application/pdf" }], async () => {
+    recorded = await record(ctx, hitoId, async (hito, tx) => {
+      const current = currentFile(hito, kind);
+      // The same PDF, date and number as the current file: sent again, nothing to record.
+      const sameNumber = kind === "acta" || !number || number === hito.invoiceNumber;
+      if (current?.date === date && sameNumber && (await uploadedWith(tx, hito.id, current.pathname, sha256))) {
+        return null;
+      }
+      return {
+        changes: {
+          [columns.pathname]: pathname,
+          [columns.size]: file.size,
+          [columns.date]: date,
+          ...(kind === "invoice" && number ? { invoiceNumber: number } : {}),
+        },
+        action: `${kind}_uploaded`,
+        detail: {
+          date,
+          sizeBytes: file.size,
+          pathname,
+          sha256,
+          ...(kind === "invoice" ? { number: number || hito.invoiceNumber } : {}),
+          previous: current,
+        },
+      };
+    }).catch((error: unknown) => {
       // Another hito's invoice already has that number.
       if (kind === "invoice" && isUniqueViolation(error, "obra_hitos_tenant_invoice_number_unique")) fail("duplicate_number");
       throw error;
-    }),
-  );
-  await obraChanged(ctx, projectId);
+    });
+    if (!recorded) return new UnusedFiles([pathname]);
+  });
+  if (recorded) await obraChanged(ctx, projectId);
   return { hitoId };
+}
+
+/** In `tx`: whether the hito's file at `pathname` was uploaded with these bytes (its upload event says so). */
+async function uploadedWith(tx: Tx, hitoId: string, pathname: string, sha256: string) {
+  const [event] = await tx
+    .select({ id: obraHitoEvents.id })
+    .from(obraHitoEvents)
+    .where(
+      and(
+        eq(obraHitoEvents.hitoId, hitoId),
+        sql`${obraHitoEvents.detail}->>'pathname' = ${pathname}`,
+        sql`${obraHitoEvents.detail}->>'sha256' = ${sha256}`,
+      ),
+    )
+    .limit(1);
+  return !!event;
 }
 
 /** Takes the acta or invoice off the hito. Its PDF stays in storage (see the history). */
@@ -517,16 +569,25 @@ export async function removeHitoFile(
   return { hitoId };
 }
 
-function openFile(hito: HitoRow | undefined, kind: HitoFileKind) {
-  const columns = FILE_COLUMNS[kind];
-  const pathname = hito?.[columns.pathname];
-  if (!hito || !pathname) fail("not_found");
+/** A hito's PDF to download; `dated` names it with its date (an earlier one, from the history). */
+function openPdf(
+  hito: HitoRow,
+  kind: HitoFileKind,
+  file: { pathname: string; date?: string | null; sizeBytes: number | null },
+  dated = false,
+) {
   return openStoredFile({
-    pathname,
-    filename: `${FILE_NAMES[kind]} ${hito.code}.pdf`,
+    pathname: file.pathname,
+    filename: `${FILE_NAMES[kind]} ${hito.code}${dated && file.date ? ` ${file.date}` : ""}.pdf`,
     contentType: "application/pdf",
-    sizeBytes: hito[columns.size] ?? 0,
+    sizeBytes: file.sizeBytes ?? 0,
   });
+}
+
+function openFile(hito: HitoRow | undefined, kind: HitoFileKind) {
+  const file = hito && currentFile(hito, kind);
+  if (!hito || !file) fail("not_found");
+  return openPdf(hito, kind, file);
 }
 
 /** A hito's acta or invoice, for staff of the project's tenant. */
@@ -537,6 +598,44 @@ export async function openHitoFile(
   kind: HitoFileKind,
 ) {
   return openFile(await findHito(ctx, projectId, hitoId), kind);
+}
+
+/**
+ * An acta or invoice PDF from the hito's history, current or not: the one an
+ * event of `kind` uploaded or removed, or (`previous`) the one an upload
+ * replaced. Staff of the project's tenant only, never the app. Only a pathname
+ * kept in this hito's own events and inside its folder is ever served.
+ */
+export async function openHitoEventFile(
+  ctx: Ctx,
+  projectId: string,
+  hitoId: string,
+  kind: HitoFileKind,
+  eventId: string,
+  previous = false,
+) {
+  const [hito, [event]] = await Promise.all([
+    findHito(ctx, projectId, hitoId),
+    db
+      .select({ detail: obraHitoEvents.detail })
+      .from(obraHitoEvents)
+      .where(
+        and(
+          eq(obraHitoEvents.id, eventId),
+          eq(obraHitoEvents.hitoId, hitoId),
+          eq(obraHitoEvents.projectId, projectId),
+          eq(obraHitoEvents.tenantId, ctx.tenantId),
+          inArray(obraHitoEvents.action, [`${kind}_uploaded`, `${kind}_removed`]),
+        ),
+      ),
+  ]);
+  if (!hito || !event) fail("not_found");
+  // What `currentFile` kept when the event was logged (`record`).
+  const file = (previous ? event.detail.previous : event.detail) as ReturnType<typeof currentFile> | undefined;
+  if (typeof file?.pathname !== "string" || !file.pathname.startsWith(hitoFolder(ctx.tenantId, projectId, hitoId))) {
+    fail("not_found");
+  }
+  return openPdf(hito, kind, file, true);
 }
 
 /** A hito's acta or invoice, for the client of its project (mobile app): any of their projects. */
@@ -567,7 +666,8 @@ const currentPayment = (hito: HitoRow) =>
 /**
  * Body: { paidOn, amountCents? } — the day it was collected (not after today
  * in Spain) and the amount (default: the hito's price with VAT), at least a
- * cent. Registering again corrects the payment: one per hito.
+ * cent. Registering again corrects the payment: one per hito. The same day
+ * and amount again change and log nothing.
  */
 export async function registerPayment(
   ctx: Ctx,
@@ -580,13 +680,18 @@ export async function registerPayment(
   const amountCents = given ?? (await loadObra(ctx.tenantId, projectId)).hitos.find((h) => h.id === hitoId)!.totalCents;
   // Never a payment of nothing: a hito without a price yet needs its amount given.
   if (amountCents < 1 || amountCents > MAX_AMOUNT_CENTS) fail("invalid_input");
-  await record(ctx, hitoId, (hito) => ({
-    changes: { paidOn, paidAmountCents: amountCents },
-    action: "payment_registered",
-    detail: { paidOn, amountCents, previous: currentPayment(hito) },
-  }));
-  await obraChanged(ctx, projectId);
-  // H0 paid opens stage 5, H9 paid stage 8.
+  const recorded = await record(ctx, hitoId, (hito) =>
+    // The same payment sent again (a double click, a resend) is the one registered.
+    hito.paidOn === paidOn && hito.paidAmountCents === amountCents
+      ? null
+      : {
+          changes: { paidOn, paidAmountCents: amountCents },
+          action: "payment_registered",
+          detail: { paidOn, amountCents, previous: currentPayment(hito) },
+        },
+  );
+  if (recorded) await obraChanged(ctx, projectId);
+  // H0 paid opens stage 5, H9 paid stage 8 (also when sent again: it brings a stage lowered by hand back up).
   await raiseStage(ctx.tenantId, projectId);
   return { hitoId };
 }

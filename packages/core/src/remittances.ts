@@ -44,7 +44,7 @@ import { createPayment, settledInvoices } from "./purchase-invoices";
 import { logEvent } from "./purchasing";
 
 // ─── Bank accounts, invoice approval and SEPA remittances ────────────────────
-// Compras › Facturas y pagos, for Administración (and admins):
+// Compras › Facturas y pagos, for Administración (and admins and managers):
 //   - A supplier's bank account is entered, then verified by a person by another channel; only a verified current
 //     account goes into a remittance. A change is a new account: the one before is superseded, never edited.
 //   - An invoice is reviewed apart from its payment (Pendiente de revisión · Aprobada · Con incidencia); only an
@@ -98,18 +98,22 @@ export async function listBankAccounts(ctx: Ctx, subcontractorId: string): Promi
   };
 }
 
-/** Body: { iban, holder }: the supplier's new account, unverified; the current one is superseded. → { accountId } */
+/**
+ * Body: { iban, holder }: the supplier's new account, unverified; the current one is superseded. The same IBAN and
+ * holder as the current one (a double click, a resend) change nothing and answer with it. → { accountId }
+ */
 export async function setBankAccount(ctx: Ctx, subcontractorId: string, input: Record<string, unknown>) {
   requireAdministration(ctx);
   await requireSupplierCompany(ctx, subcontractorId);
   const { iban, holder } = parse(bankAccountSchema, input);
   return db.transaction(async (tx) => {
-    // One change at a time per supplier: the current account, locked.
-    await tx
-      .select({ id: supplierBankAccounts.id })
+    // One change at a time per supplier, even its first account: the one sent second then sees the first's.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`bank_account:${subcontractorId}`}))`);
+    const [current] = await tx
+      .select({ id: supplierBankAccounts.id, iban: supplierBankAccounts.iban, holder: supplierBankAccounts.holder })
       .from(supplierBankAccounts)
-      .where(and(eq(supplierBankAccounts.subcontractorId, subcontractorId), isNull(supplierBankAccounts.supersededAt)))
-      .for("update");
+      .where(and(eq(supplierBankAccounts.subcontractorId, subcontractorId), isNull(supplierBankAccounts.supersededAt)));
+    if (current?.iban === iban && current.holder === holder) return { accountId: current.id };
     await tx
       .update(supplierBankAccounts)
       .set({ supersededAt: new Date() })
@@ -161,7 +165,8 @@ export async function verifyBankAccount(ctx: Ctx, accountId: string, input: Reco
 
 /**
  * Body: { decision: approve | incident | reopen, note? (required for an incident) }: the review of a supplier's
- * invoice (not a credit note), apart from its payment; logged on its order. → { invoiceId, approvalStatus }
+ * invoice (not a credit note), apart from its payment; logged on its order, once: the same review again logs nothing.
+ * → { invoiceId, approvalStatus }
  */
 export async function reviewInvoice(ctx: Ctx, invoiceId: string, input: Record<string, unknown>) {
   requirePurchaseClerk(ctx);
@@ -186,6 +191,10 @@ export async function reviewInvoice(ctx: Ctx, invoiceId: string, input: Record<s
     if (decision === "incident" && !note) fail("missing_fields");
     const approvalStatus =
       decision === "approve" ? "approved" : decision === "incident" ? "incident" : "pending_review";
+    // The same review sent again (a double click, a resend) is the one recorded: nothing changes nor is logged.
+    if (approvalStatus === invoice.invoice.approvalStatus && (note ?? null) === invoice.invoice.approvalNote) {
+      return approvalStatus;
+    }
     // An approval can't be taken back while the invoice waits in a remittance: resolve its transfer first.
     if (approvalStatus !== "approved") {
       const [waiting] = await tx
@@ -199,7 +208,8 @@ export async function reviewInvoice(ctx: Ctx, invoiceId: string, input: Record<s
       .update(purchaseInvoices)
       .set({
         approvalStatus,
-        approvalNote: note,
+        // A review without a note clears the one before (an approval never keeps an incident's note).
+        approvalNote: note ?? null,
         approvedById: approvalStatus === "pending_review" ? null : ctx.userId,
         approvedAt: approvalStatus === "pending_review" ? null : new Date(),
       })
