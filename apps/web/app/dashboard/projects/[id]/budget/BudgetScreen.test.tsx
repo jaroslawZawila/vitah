@@ -256,6 +256,26 @@ describe("BudgetScreen", () => {
     expect(screen.getByRole("heading", { name: "Todo revisado" })).toBeInTheDocument();
   });
 
+  it("words a copied budget's checks: its total against the draft's, lines without a chapter or a price", () => {
+    const about = { ref: null, chapterCode: null, done: false };
+    const checks: BudgetRevision["checks"] = [
+      { ...about, key: "copy:total", kind: "total", title: "", detail: "", documentCents: 1_841_32, copiedCents: 1_841_00, draftCents: 1_841_01 },
+      { ...about, key: "unmapped:a", kind: "unmapped", title: "03.01 Imprevistos de la obra", detail: "Varios", ref: "03.01", chapterCode: "16" },
+      { ...about, key: "incomplete:b", kind: "incomplete", title: "03.02 Remates", detail: "El documento no da el precio.", ref: "03.02", chapterCode: "16" },
+    ];
+    renderScreen({ budget: { ...draft, revision: { ...draft.revision, checks } } });
+
+    const row = (title: string) => within(screen.getByText(title).closest("li")!);
+    const total = row("Total del presupuesto copiado");
+    expect(total.getByText(/El documento da 1\.841,32 €; sus partidas copiadas suman 1\.841,00 € a sus precios; el borrador, 1\.841,01 €/)).toBeInTheDocument();
+    expect(total.queryByRole("link")).not.toBeInTheDocument();
+    expect(row("03.01 Imprevistos de la obra").getByText("No encaja en ningún capítulo FRAMER: está en el 16. En el documento: Varios.")).toBeInTheDocument();
+    expect(row("03.01 Imprevistos de la obra").getByRole("link", { name: "Ver 03.01" })).toBeInTheDocument();
+    expect(row("03.02 Remates").getByText("El documento no da su medición o su precio: está a 0. El documento no da el precio.")).toBeInTheDocument();
+    expect(screen.getByText("1 partida sin capítulo")).toBeInTheDocument();
+    expect(screen.getByText("1 partida sin medición o precio")).toBeInTheDocument();
+  });
+
   it("shows a slim row with nothing to open when the AI flagged nothing", () => {
     renderScreen({ budget: { ...draft, revision: { ...draft.revision, checks: [] } } });
 

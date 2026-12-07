@@ -22,8 +22,12 @@ export type MobileDocument = {
   uploadedAt: string;
 };
 
-/** The documents a budget is generated from (TECH_DESIGN §6.3). */
-export const BUDGET_INPUTS = ["plans", "basic", "execution", "measurements"] as const;
+/**
+ * The documents a budget is generated from (TECH_DESIGN §6.3). `existing` is a
+ * budget the client already has (PDF, Excel or BC3 with prices): the AI copies
+ * it instead of estimating, and the others are context (CV-06).
+ */
+export const BUDGET_INPUTS = ["plans", "basic", "execution", "measurements", "existing"] as const;
 export type BudgetInput = (typeof BUDGET_INPUTS)[number];
 
 /** Largest file uploaded straight to the store from the browser (budget inputs). */

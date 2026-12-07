@@ -36,7 +36,7 @@ import {
 } from "./budget-draft";
 import { approvalAsProof, lapseApprovals, lockProjectRow, revisionApprovals } from "./budget-approvals";
 import { compareIdentity, projectIdentity, withProjectIdentity } from "./budget-identity";
-import { computeChecks, reviewedKeys, tenantRatios } from "./budget-review";
+import { computeChecks, copyReviewOf, reviewedKeys, tenantRatios, type StoredReview } from "./budget-review";
 import { markChanged } from "./changes";
 import { raiseStage } from "./obra-stage";
 import { requireEditor, type Ctx } from "./context";
@@ -332,7 +332,7 @@ export async function revisionView(
     approvals: consent.approvals,
     pdfs,
     checks: framer
-      ? computeChecks({ texts, chapters: budgetChapters, ratios, done: reviewedKeys(row.review) })
+      ? computeChecks({ texts, chapters: budgetChapters, ratios, done: reviewedKeys(row.review), copy: copyReviewOf(row.review) })
       : [],
     ratios,
     lineChanges: before ? lineChanges(loaded, before) : [],
@@ -352,6 +352,7 @@ export async function revisionChecks(row: RevisionRow, ratios: Record<string, nu
     chapters: toBudgetChapters(chapters, null, totalCents, new Map(), { framer: true, builtAreaCm2: row.builtAreaCm2 }),
     ratios,
     done: reviewedKeys(row.review),
+    copy: copyReviewOf(row.review),
   });
 }
 
@@ -392,6 +393,8 @@ type NewRevision = {
   usefulAreaCm2?: number | null;
   texts?: BudgetTexts;
   generationId?: string | null;
+  /** The review checklist's stored part: an AI draft copied from an existing budget starts with its `copy`. */
+  review?: StoredReview;
 };
 
 /** Notes printed under chapters' titles, by code (the AI's "Sustituye a…"). */
@@ -606,7 +609,9 @@ export async function updateRevision(
     else changes.exclusions = exclusions;
   }
   if (conditions) changes.conditions = { ...readConditions(revision.conditions), ...changesOf(conditions) };
-  if (review) changes.review = { done: [...new Set(review.done)] };
+  // Only the ticks change: what else the checklist keeps (`copy`) stays.
+  const ticks = (done: string[]) => sql`coalesce(${budgetRevisions.review}, '{}'::jsonb) || ${JSON.stringify({ done })}::jsonb`;
+  if (review) changes.review = ticks([...new Set(review.done)]);
   // The checklist is a FRAMER budget's: an older one keeps its lines as one text (`exclusions`).
   if (exclusion && !framer) fail("invalid_state");
   if (Object.keys(changes).length > 0 || reviewed || exclusion) {
@@ -628,11 +633,11 @@ export async function updateRevision(
         // Read under inDraft's row lock, so ticks sent together (two people, quick
         // clicks) all stick, and keys whose check is hidden for now are kept.
         const [row] = await tx.select({ review: budgetRevisions.review }).from(budgetRevisions).where(eq(budgetRevisions.id, revisionId));
-        const keys = reviewedKeys(changes.review ?? row?.review);
+        const keys = reviewedKeys(review ?? row?.review);
         if (reviewed.done) keys.add(reviewed.key);
         else keys.delete(reviewed.key);
         if (keys.size > MAX_REVIEWED) fail("invalid_input");
-        changes.review = { done: [...keys] };
+        changes.review = ticks([...keys]);
       }
       await tx.update(budgetRevisions).set(changes).where(eq(budgetRevisions.id, revisionId));
     }, {

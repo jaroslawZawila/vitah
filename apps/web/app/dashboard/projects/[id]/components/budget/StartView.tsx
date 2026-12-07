@@ -29,14 +29,16 @@ const ACCEPT: Record<BudgetInput, string> = {
   basic: ".pdf",
   execution: ".pdf",
   measurements: ".pdf,.xlsx,.bc3",
+  existing: ".pdf,.xlsx,.bc3",
 };
 
 export type GenerateInput = { reference: string; quality: BudgetQuality; vatRateBp: number };
 
 /**
- * Presentational: the Budget tab before there is a budget: up to four project
- * documents (each uploaded, or picked from the project's Documents) and the
- * AI's settings. Enough with one document; `onGenerate` starts the AI.
+ * Presentational: the Budget tab before there is a budget: up to five project
+ * documents (each uploaded, or picked from the project's Documents; the fifth
+ * an existing budget the AI copies) and the AI's settings. Enough with one
+ * document; `onGenerate` starts the AI.
  */
 export default function StartView({
   inputs,
@@ -198,7 +200,7 @@ export default function StartView({
                 {pending ? t("starting") : t("generate")}
               </Button>
             )}
-            <span className={muted}>{filled.length === 0 ? t("needOne") : hasMeasurements ? t("time") : t("noMeasurements")}</span>
+            <span className={muted}>{filled.length === 0 ? t("needOne") : filled.includes("existing") ? t("copy") : hasMeasurements ? t("time") : t("noMeasurements")}</span>
           </div>
         </form>
       </section>

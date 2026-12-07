@@ -54,7 +54,7 @@ export const budgetRevisions = pgTable(
     texts: jsonb("texts"),
     // Validity, term, signing place (BudgetConditions).
     conditions: jsonb("conditions"),
-    // The pre-issue checklist: { done: string[] } (core budget-review.ts).
+    // The pre-issue checklist: { done: string[], copy? } (core budget-review.ts; copy: a draft copied from an existing budget).
     review: jsonb("review"),
     // "Motivo de la revisión": required to issue Rev.1 and later.
     changeReason: text("change_reason"),

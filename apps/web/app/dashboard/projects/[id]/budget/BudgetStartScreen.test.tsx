@@ -52,6 +52,7 @@ const generation = (overrides: Partial<BudgetGeneration> = {}): BudgetGeneration
   ],
   error: null,
   revisionId: null,
+  copy: false,
   facts: {
     promoter: "D. Roberto Guzmán Mesa",
     site: "Zarzalejo (Madrid)",
@@ -203,6 +204,41 @@ describe("BudgetStartScreen", () => {
     await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Detener generación" }));
     expect(actions.cancelGenerationAction).toHaveBeenCalledWith("p-1", "gen-1");
     await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it("takes an existing budget in a slot of its own, which the AI copies", async () => {
+    vi.mocked(documents.budgetInputUploadAction).mockResolvedValue({ pathname: "t/projects/p-1/inputs/abc.bc3" });
+    vi.mocked(blob.upload).mockResolvedValue({} as never);
+    const { unmount } = renderScreen();
+
+    expect(screen.getByRole("heading", { name: "5 · Presupuesto existente" })).toBeInTheDocument();
+    expect(screen.getByText(/la IA lo copia tal cual: partidas, mediciones y precios/)).toBeInTheDocument();
+    const inputs = screen.getAllByLabelText("Subir archivo");
+    expect(inputs).toHaveLength(5);
+    expect(inputs[4]).toHaveAttribute("accept", ".pdf,.xlsx,.bc3");
+    await userEvent.upload(inputs[4]!, new File(["~V|"], "Presupuesto.bc3"));
+
+    await waitFor(() =>
+      expect(documents.registerBudgetInputAction).toHaveBeenCalledWith("p-1", { pathname: "t/projects/p-1/inputs/abc.bc3", budgetInput: "existing", filename: "Presupuesto.bc3" }),
+    );
+    unmount();
+    renderScreen({ inputs: [plans, doc({ id: "doc-2", budgetInput: "existing", filename: "Presupuesto.bc3" })] });
+    expect(screen.getByText(/la IA lo copia en el borrador en vez de estimarlo/)).toBeInTheDocument();
+  });
+
+  it("follows a run that copies an existing budget", () => {
+    const log = [
+      ...generation().log,
+      { at: "2026-10-01T10:02:00.000Z", step: 2, kind: "done" as const, code: "copied", params: { part: 1, parts: 4, lines: 12, amountCents: 1_234_500 } },
+    ];
+    renderScreen({ inputs: [plans], generation: generation({ copy: true, step: 3, log }) });
+
+    expect(screen.getByRole("heading", { name: "Copiando el presupuesto existente" })).toBeInTheDocument();
+    expect(screen.getByText("Paso 4 de 6")).toBeInTheDocument();
+    expect(screen.getByText("Partidas copiadas · parte 1 de 4")).toBeInTheDocument();
+    expect(screen.getByText("12 partidas")).toBeInTheDocument();
+    expect(screen.getByText("Partidas copiadas · parte 4 de 4")).toBeInTheDocument();
+    expect(screen.queryByText("Capítulos 01–05")).not.toBeInTheDocument();
   });
 
   it("is read-only for viewers", () => {

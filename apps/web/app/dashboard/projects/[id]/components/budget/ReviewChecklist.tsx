@@ -14,12 +14,22 @@ import { useObraFormat } from "../obra/format";
 import ProgressBar from "../obra/ProgressBar";
 import { touchLink } from "../../../../components/touch";
 
-const KIND_VARIANT = { inconsistency: "warn", assumption: "info", estimated: "yel", ratio: "outline" } as const;
-const KINDS = ["inconsistency", "assumption", "estimated", "ratio"] as const;
+const KIND_VARIANT = {
+  total: "info",
+  inconsistency: "warn",
+  assumption: "info",
+  estimated: "yel",
+  unmapped: "warn",
+  incomplete: "yel",
+  ratio: "outline",
+} as const satisfies Record<BudgetCheck["kind"], string>;
+const KINDS = Object.keys(KIND_VARIANT) as (keyof typeof KIND_VARIANT)[];
 
 /**
  * Presentational: the "Antes de emitir" checklist: what the AI flagged, the
- * lines it priced outside the price base and chapters off the usual €/m².
+ * lines it priced outside the price base and chapters off the usual €/m²; for a
+ * copied budget, its total against the draft's and the lines it couldn't place
+ * or that have no quantity or price.
  * `onToggle` (drafts) ticks an item; `hrefOf` links an item to its line or chapter.
  * Once every item is reviewed (or there are none) it folds into one row; the
  * list can be opened again, and ticking the last open item folds it back.
@@ -86,6 +96,22 @@ export default function ReviewChecklist({
   // Open ones first, so the short list shows what is left.
   const ordered = [...checks.filter((c) => !c.done), ...checks.filter((c) => c.done)];
   const shown = limit ? ordered.slice(0, limit) : ordered;
+  const detailOf = (check: BudgetCheck) => {
+    switch (check.kind) {
+      case "ratio":
+        return t("ratioDetail", { perM2: f.money(check.perM2Cents ?? 0), average: f.money(check.averageCents ?? 0) });
+      case "total": {
+        const figures = { copied: f.money(check.copiedCents ?? 0), draft: f.money(check.draftCents ?? 0) };
+        return check.documentCents == null ? t("totalNoDocument", figures) : t("totalDetail", { ...figures, document: f.money(check.documentCents) });
+      }
+      case "unmapped":
+        return t("unmappedDetail", { chapter: check.chapterCode ?? "", source: check.detail || "—" });
+      case "incomplete":
+        return [t("incompleteDetail"), check.detail].filter(Boolean).join(" ");
+      default:
+        return check.detail;
+    }
+  };
   const toggle = (check: BudgetCheck) => {
     // Ticking the last open item folds the card: its toggle takes the focus.
     if (!check.done && open === 1) refocus.current = true;
@@ -126,12 +152,8 @@ export default function ReviewChecklist({
                 {t(`kinds.${check.kind}`)}
               </Badge>
               <div className={cn("min-w-0 flex-1", check.done && "text-muted-foreground")}>
-                <p className="font-semibold">{check.title}</p>
-                <p className="text-muted-foreground">
-                  {check.kind === "ratio"
-                    ? t("ratioDetail", { perM2: f.money(check.perM2Cents ?? 0), average: f.money(check.averageCents ?? 0) })
-                    : check.detail}
-                </p>
+                <p className="font-semibold">{check.kind === "total" ? t("totalTitle") : check.title}</p>
+                <p className="text-muted-foreground">{detailOf(check)}</p>
               </div>
               <span className="flex flex-none gap-1.5">
                 {href && (

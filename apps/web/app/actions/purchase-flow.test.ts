@@ -53,10 +53,10 @@ describe("purchase flow actions", () => {
     expect(await getPurchaseSummary()).toMatchObject({ openOrders: 0, pendingOrders: 0 });
   });
 
-  it("let the técnico order by hand and approve, not ask for offers", async () => {
+  it("let the técnico order by hand, approve and also ask for offers (managers have Administración's permissions)", async () => {
     await setup("manager");
-    expect(await getPurchaseFlow()).toMatchObject({ canQuote: false, canOrder: true, canApprove: true });
-    expect(await getNewQuoteForm()).toMatchObject({ canQuote: false });
+    expect(await getPurchaseFlow()).toMatchObject({ canQuote: true, canOrder: true, canApprove: true });
+    expect(await getNewQuoteForm()).toMatchObject({ canQuote: true });
   });
 
   it("answer null to a filter the service refuses, and nothing of another tenant", async () => {

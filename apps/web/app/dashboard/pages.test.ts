@@ -183,7 +183,7 @@ describe("a page that can show what was asked for", () => {
     expect(propsOf(await CompanyPurchasesPage(search({ etapa: "pedido", obra: project.id, tipo: "material", retraso: "1", q: "piedra" })))).toMatchObject({
       query: { stage: "ordered", projectId: project.id, kind: "material", lateOnly: true, query: "piedra", page: 1 },
       flow: { rows: [], paging: { page: 1, total: 0 } },
-      canQuote: false,
+      canQuote: true,
       canOrder: true,
       canApprove: true,
     });
