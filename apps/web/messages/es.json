@@ -3470,6 +3470,7 @@
       "below_invoiced": "Una partida no puede quedar por debajo de lo que ya se ha facturado en ella.",
       "line_taken": "Una de sus partidas ya tiene otra oferta aprobada.",
       "offer_not_received": "Esta oferta ya no se puede aprobar: está aprobada o anulada.",
+      "offer_unavailable": "Este pedido no puede reactivarse: su oferta se ha aprobado en otro pedido, se ha anulado, o una de sus partidas tiene ya otra oferta aprobada.",
       "missing_documents": "Falta un PDF o un correo. Confirma «Guardar igualmente» para guardarla así.",
       "invalid_iban": "El IBAN no es válido: revisa los dígitos.",
       "not_approved": "Una de las facturas no está aprobada.",
@@ -4143,6 +4144,7 @@
         "offer_approved": "Oferta {code} aprobada por el técnico",
         "offer_cancelled": "Oferta {code} anulada",
         "approval_reopened": "Pedido cancelado: la oferta vuelve a estar pendiente de selección",
+        "approval_restored": "Pedido reactivado: la oferta vuelve a estar aprobada en él",
         "cancelled": "Solicitud cancelada"
       },
       "detail": {

@@ -71,7 +71,7 @@ import { loadDocuments, ordersWithDocuments } from "./purchase-document-data";
 import { loadAmendments } from "./purchase-amendment-data";
 import { loadChecks } from "./purchase-check-data";
 import { orderRequest, reopenRequestOf } from "./purchase-request-data";
-import { reopenOfferOf } from "./supplier-offer-data";
+import { relinkOfferOf, reopenOfferOf } from "./supplier-offer-data";
 import { addInvoicing, isDueSoon, purchaseProgress, termsOf } from "./purchase-calc";
 import {
   buildInvoices,
@@ -1224,6 +1224,9 @@ export async function setPurchaseStatus(ctx: Ctx, orderId: string, input: Record
     if (status === "cancelled") {
       await reopenRequestOf(tx, ctx, order);
       await reopenOfferOf(tx, ctx, order);
+    } else if (order.status === "cancelled") {
+      // Reactivated: it takes back the offer it was made from, or stays cancelled if that offer moved on.
+      await relinkOfferOf(tx, ctx, order);
     }
   });
   return { orderId, status };
