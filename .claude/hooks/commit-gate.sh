@@ -4,11 +4,16 @@
 # Exit 2 blocks the tool call and feeds stderr back to Claude.
 set -uo pipefail
 
-command=$(node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).tool_input?.command??""))')
+input=$(cat)
+field() { node -e 'const j=JSON.parse(process.argv[1]);const v=process.argv[2]==="cwd"?j.cwd:j.tool_input?.command;process.stdout.write(v??"")' "$input" "$1"; }
+command=$(field command)
 
 [[ "$command" =~ (^|[^[:alnum:]_-])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+commit([[:space:]]|$) ]] || exit 0
 
-cd "${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}" || exit 2
+# Gate the checkout the commit runs in: a git worktree (.claude/worktrees/…) is checked on its own code and its own
+# test databases, never the main checkout's (which another commit may be gating at the same time).
+cwd=$(field cwd)
+cd "${cwd:-${CLAUDE_PROJECT_DIR:-.}}" && cd "$(git rev-parse --show-toplevel)" || exit 2
 
 if command -v pnpm >/dev/null; then pnpm=(pnpm); else pnpm=(npx --yes pnpm@9.0.0); fi
 
