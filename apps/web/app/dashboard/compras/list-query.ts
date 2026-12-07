@@ -1,71 +1,104 @@
 import {
   DEFAULT_PAGE_SIZE,
   PURCHASE_INVOICE_GROUPS,
+  PURCHASE_FLOW_STAGES,
   PURCHASE_KINDS,
-  PURCHASE_ORDER_GROUPS,
   type InvoiceListQuery,
-  type PurchaseListQuery,
+  type PurchaseFlowQuery,
+  type PurchaseFlowStage,
 } from "@repo/core/contract";
-import { choiceParam, dayParam, pageParam, param, type SearchParams } from "../../../lib/list-query";
+import { choiceParam, pageParam, param, type SearchParams } from "../../../lib/list-query";
+import { COMPANY_PURCHASES_HREF, SUPPLIERS_HREF } from "../projects/[id]/components/purchasing/links";
 
 // Compras' lists keep their filters in the URL: the server filters, counts and
 // cuts the page (packages/core), so a list of any length costs one page. Pure:
 // what the pages read from the URL, and what they ask core for.
 
-const ORDER_GROUPS = ["all", ...PURCHASE_ORDER_GROUPS] as const;
-const ORDER_KINDS = ["all", ...PURCHASE_KINDS] as const;
+/** Each stage of the flow as the URL spells it (`?etapa=`). */
+export const STAGE_PARAMS: Record<PurchaseFlowStage, string> = {
+  requested: "solicitada",
+  offer_received: "oferta",
+  order_pending: "tramitacion",
+  ordered: "pedido",
+  cancelled: "cancelada",
+};
+const FLOW_KINDS = ["all", ...PURCHASE_KINDS] as const;
 
-/** Compras › Pedidos: `?vista=proveedores&estado=&obra=&proveedor=&tipo=&desde=&hasta=&retraso=1&q=&page=`. */
-export type OrdersQuery = {
-  view: "orders" | "suppliers";
-  group: (typeof ORDER_GROUPS)[number];
+/**
+ * Compras' one list (the rail's, and a project's `?vista=compras`):
+ * `?etapa=&obra=&proveedor=&tipo=&retraso=1&q=&page=`. On a project, `obra` is the project's own.
+ */
+export type FlowQuery = {
+  stage: "all" | PurchaseFlowStage;
   projectId: string;
   supplierId: string;
-  kind: (typeof ORDER_KINDS)[number];
-  from: string;
-  to: string;
+  kind: (typeof FLOW_KINDS)[number];
   lateOnly: boolean;
   query: string;
   page: number;
 };
 
-export function parseOrdersQuery(params: SearchParams): OrdersQuery {
+export function parseFlowQuery(params: SearchParams): FlowQuery {
+  const stage = param(params, "etapa");
   return {
-    view: param(params, "vista") === "proveedores" ? "suppliers" : "orders",
-    group: choiceParam(params, "estado", ORDER_GROUPS),
+    stage: PURCHASE_FLOW_STAGES.find((key) => STAGE_PARAMS[key] === stage) ?? "all",
     projectId: param(params, "obra"),
     supplierId: param(params, "proveedor"),
-    kind: choiceParam(params, "tipo", ORDER_KINDS),
-    from: dayParam(params, "desde"),
-    to: dayParam(params, "hasta"),
+    kind: choiceParam(params, "tipo", FLOW_KINDS),
     lateOnly: param(params, "retraso") === "1",
     query: param(params, "q"),
     page: pageParam(params),
   };
 }
 
-/** What narrows the orders: the same for the page shown and for the CSV of all of them. */
-export const ordersFilters = (query: OrdersQuery): PurchaseListQuery => ({
-  group: query.group,
+/** What narrows the list: the same for the page shown and for the CSV of all of it. */
+export const flowFilters = (query: FlowQuery): PurchaseFlowQuery => ({
+  stage: query.stage,
   projectId: query.projectId,
   supplierId: query.supplierId,
   kind: query.kind,
-  from: query.from,
-  to: query.to,
   late: query.lateOnly ? "1" : "",
   q: query.query,
 });
 
-/** The page of orders to ask for; by supplier, the breakdown instead (its rows aren't paged). */
-export const ordersPage = (query: OrdersQuery): PurchaseListQuery => ({
-  ...ordersFilters(query),
+export const flowPage = (query: FlowQuery): PurchaseFlowQuery => ({
+  ...flowFilters(query),
   page: query.page,
   limit: DEFAULT_PAGE_SIZE,
-  ...(query.view === "suppliers" && { by: "supplier" }),
 });
 
-export const hasOrdersFilter = (query: OrdersQuery) =>
-  query.group !== "all" || query.kind !== "all" || query.lateOnly || [query.projectId, query.supplierId, query.from, query.to, query.query].some(Boolean);
+/** Whether anything narrows the list but the obra a project's list is fixed on (`fixedProject`). */
+export const hasFlowFilter = (query: FlowQuery, fixedProject = false) =>
+  query.stage !== "all" || query.kind !== "all" || query.lateOnly || [fixedProject ? "" : query.projectId, query.supplierId, query.query].some(Boolean);
+
+/** The old Pedidos list's `?estado=` (order groups) as the stage that holds them. */
+const OLD_GROUPS: Record<string, PurchaseFlowStage> = {
+  pending: "order_pending",
+  open: "ordered",
+  done: "ordered",
+  cancelled: "cancelled",
+};
+/** What only the old Pedidos list understood. */
+const OLD_PARAMS = ["estado", "desde", "hasta", "vista"];
+
+/**
+ * An address of the old company-wide Pedidos list (`/dashboard/compras?estado=&desde=&hasta=`) as the one list's
+ * (`?etapa=`), keeping the filters both understand; `?vista=proveedores` (orders by supplier) is Compras ›
+ * Proveedores now. Null when the address is already the list's.
+ */
+export function oldOrdersRedirect(params: SearchParams): string | null {
+  if (!OLD_PARAMS.some((name) => param(params, name))) return null;
+  if (param(params, "vista") === "proveedores") return SUPPLIERS_HREF;
+  const next = new URLSearchParams();
+  for (const name of ["obra", "proveedor", "tipo", "retraso", "q"]) {
+    const value = param(params, name);
+    if (value) next.set(name, value);
+  }
+  const stage = OLD_GROUPS[param(params, "estado")];
+  if (stage) next.set("etapa", STAGE_PARAMS[stage]);
+  const text = next.toString();
+  return text ? `${COMPANY_PURCHASES_HREF}?${text}` : COMPANY_PURCHASES_HREF;
+}
 
 const INVOICE_GROUPS = ["all", ...PURCHASE_INVOICE_GROUPS] as const;
 

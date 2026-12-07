@@ -28,8 +28,6 @@ export function attentionHref(projectId: string, kind: ProjectAttentionKind) {
       return `${project}/payments`;
     case "supplier_overdue":
       return `/dashboard/compras/facturas?estado=overdue&obra=${projectId}`;
-    case "requests":
-      return `${project}/compras?vista=solicitudes`;
     case "late_deliveries":
       return `/dashboard/compras?obra=${projectId}&retraso=1`;
     case "documents":

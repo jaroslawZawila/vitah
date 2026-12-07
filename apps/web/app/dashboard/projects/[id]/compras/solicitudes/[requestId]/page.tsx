@@ -1,11 +1,11 @@
-import { notFound } from "next/navigation";
-import { getRequest } from "../../../../../../actions/purchase-requests";
-import RequestScreen from "./RequestScreen";
+import { redirect } from "next/navigation";
+import { flowViewHref } from "../../../components/purchasing/links";
 
-/** Compras › a purchase request (SOL-003): its decision, lines, data and history. */
-export default async function PurchaseRequestPage({ params }: { params: Promise<{ id: string; requestId: string }> }) {
-  const { id, requestId } = await params;
-  const result = await getRequest(requestId);
-  if (!result || result.request.projectId !== id) notFound();
-  return <RequestScreen projectId={id} request={result.request} canManage={result.canManage} canDecide={result.canDecide} />;
+/**
+ * An old internal purchase request's page (SOL-003), retired with its approval circuit (CV-02/CV-07): the obra's
+ * Compras list now holds its purchases. The request itself is kept (`/api/v1/purchases/requests/:id`).
+ */
+export default async function OldPurchaseRequestPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  redirect(flowViewHref(id));
 }

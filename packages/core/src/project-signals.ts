@@ -1,4 +1,4 @@
-import { and, db, eq, inArray, lt, purchaseOrders, purchaseRequests, sql } from "@repo/db";
+import { and, db, eq, inArray, lt, purchaseOrders, sql } from "@repo/db";
 import { toCalendarDate } from "./calendar";
 import type { Ctx } from "./context";
 import {
@@ -24,7 +24,7 @@ import { countProjectsAttention } from "./subcontractors";
 // Each is read from where the platform already works it out (the Obra tab's
 // schedule and hitos, Compras, Subcontratas), for every project at once: a
 // fixed number of queries, however many obras (`loadObraSummaries`,
-// `countProjectsAttention` and three grouped counts), all sent at once.
+// `countProjectsAttention` and two grouped counts), all sent at once.
 // Read-only, all staff.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -60,16 +60,6 @@ async function lateDeliveries(tenantId: string, projectIds: string[], today: str
   return new Map(rows.map((r) => [r.projectId, r.count]));
 }
 
-/** Per project: purchase requests waiting for an admin's decision. */
-async function pendingRequests(tenantId: string, projectIds: string[]) {
-  const rows = await db
-    .select({ projectId: purchaseRequests.projectId, count: sql<number>`count(*)::int` })
-    .from(purchaseRequests)
-    .where(and(eq(purchaseRequests.tenantId, tenantId), inArray(purchaseRequests.projectId, projectIds), eq(purchaseRequests.status, "pending")))
-    .groupBy(purchaseRequests.projectId);
-  return new Map(rows.map((r) => [r.projectId, r.count]));
-}
-
 /**
  * The hitos as Obra › Hitos states them (`milestoneState`): reached or requested
  * means to invoice; invoiced and past its due day (Pagos' "vence el") unpaid.
@@ -95,19 +85,17 @@ export async function projectSignals(ctx: Ctx, projects: Project[]): Promise<Map
   const ids = projects.map((p) => p.id);
   if (ids.length === 0) return new Map();
   const today = todayInSpain();
-  const [obras, documents, invoices, deliveries, requests] = await Promise.all([
+  const [obras, documents, invoices, deliveries] = await Promise.all([
     loadObraSummaries(ctx.tenantId, ids),
     countProjectsAttention(ctx, ids),
     overdueInvoices(ctx.tenantId, today),
     lateDeliveries(ctx.tenantId, ids, today),
-    pendingRequests(ctx.tenantId, ids),
   ]);
 
   return new Map(
     projects.map((p) => {
       const obra = obras.get(p.id)!;
       const counts: Partial<Record<ProjectAttentionKind, number>> = {
-        requests: requests.get(p.id),
         supplier_overdue: invoices.get(p.id)?.count,
         late_deliveries: deliveries.get(p.id),
         documents: documents.get(p.id),

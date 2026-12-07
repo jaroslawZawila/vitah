@@ -1,14 +1,13 @@
 "use server";
 
 // Thin portal adapters over @repo/core's purchasing (packages/core/src/purchasing.ts):
-// the project's Compras tab, the company-wide Compras list and an order's page.
+// the project's Compras by line, the order form and an order's page (Compras' one list is ./purchase-flow).
 
 import {
   canKeepPurchases,
   purchaseAmendmentsService as amendments,
   purchaseDocumentsService as documents,
   purchasingService as svc,
-  type PurchaseListQuery,
   type PurchaseOrderChangesInput,
   type PurchaseOrderInput,
   type PurchaseStatusInput,
@@ -18,25 +17,9 @@ import { mutateDashboard, read, type ObraState } from "./run";
 
 // ─── Reads ───────────────────────────────────────────────────────────────────
 
-/** The tenant's orders, for Administration: the page and filters of `query` (all of them without one). */
-export async function getPurchases(query: PurchaseListQuery = {}) {
-  const result = await read((ctx) => svc.listPurchases(ctx, query));
-  return result && { purchases: result.data, canManage: result.canManage };
-}
-
-/** Every order `filters` keep, however many (never a page of them), for the CSV export; [] when they can't be read. */
-export async function exportPurchases(filters: Omit<PurchaseListQuery, "page" | "limit" | "by"> = {}) {
-  return (await read((ctx) => svc.listAllPurchases(ctx, filters)))?.data ?? [];
-}
-
 /** One supplier's orders, for its Subcontratas ficha; [] when it can't be read. */
 export async function getSupplierOrders(subcontractorId: string) {
   return (await read((ctx) => svc.listSupplierOrders(ctx, subcontractorId)))?.data ?? [];
-}
-
-export async function getProjectPurchases(projectId: string) {
-  const result = await read((ctx) => svc.getProjectPurchases(ctx, projectId));
-  return result && { purchases: result.data, canManage: result.canManage };
 }
 
 /** The project's Compras by budget line: each line's state, its orders, milestones and invoices. */

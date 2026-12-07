@@ -8,7 +8,9 @@ import type { PurchaseKind, PurchaseOrderEvent } from "./purchasing";
 // subcontract for some budget lines, with an estimate and the day it is
 // needed by. Admins and managers request; an admin approves or rejects it
 // (with a reason); an approved request becomes an order (the order form
-// opens on it). Orders may still be made without one. Staff only, portal only.
+// opens on it). Orders may still be made without one. Staff only.
+// @deprecated Retired from the portal (CV-02/CV-07): kept for the
+// /api/v1/purchases/requests* routes only; see ./purchase-flow.
 
 export const PURCHASE_REQUEST_STATUSES = ["pending", "approved", "rejected", "ordered", "cancelled"] as const;
 export type PurchaseRequestStatus = (typeof PURCHASE_REQUEST_STATUSES)[number];

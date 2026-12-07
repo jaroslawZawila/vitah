@@ -11,33 +11,17 @@ import { useVatLabel } from "../../../../components/vat-basis";
 import Kpi from "../obra/Kpi";
 import { usePurchaseFormat } from "./format";
 import { DeviationKpi } from "./ProjectKpis";
-import {
-  INVOICES_HREF,
-  invoiceHref,
-  ordersViewHref,
-  requestsViewHref,
-  offersViewHref,
-  purchasesHref,
-} from "./links";
+import { INVOICES_HREF, flowViewHref, invoiceHref, purchasesHref } from "./links";
 import { cn } from "@/lib/utils";
 import { touchLink } from "../../../../components/touch";
 
 // Presentational: the project's Compras by budget line (the four states), its
 // figures and its invoices due. The container (PurchaseLinesScreen) filters.
 
-/** Partidas | Ofertas | Solicitudes | Pedidos: the tab's views, as links. */
-export function ViewSwitch({
-  projectId,
-  view,
-}: {
-  projectId: string;
-  view: "lines" | "offers" | "requests" | "orders";
-}) {
+/** Partidas | Ofertas y pedidos (the one list, CV-02): the tab's views, as links. */
+export function ViewSwitch({ projectId, view }: { projectId: string; view: "lines" | "flow" }) {
   const t = useTranslations("purchasing.views");
-  const tab = (
-    key: "lines" | "offers" | "requests" | "orders",
-    href: string,
-  ) => (
+  const tab = (key: "lines" | "flow", href: string) => (
     <Link
       href={href}
       aria-current={view === key ? "page" : undefined}
@@ -52,9 +36,7 @@ export function ViewSwitch({
       className="relative inline-flex max-w-full gap-0.5 overflow-x-auto rounded-[10px] border bg-raise p-[3px]"
     >
       {tab("lines", purchasesHref(projectId))}
-      {tab("offers", offersViewHref(projectId))}
-      {tab("requests", requestsViewHref(projectId))}
-      {tab("orders", ordersViewHref(projectId))}
+      {tab("flow", flowViewHref(projectId))}
     </nav>
   );
 }
