@@ -111,10 +111,10 @@ describe("usersService and clients", () => {
 });
 
 describe("what each role may do", () => {
-  it("keeps technical decisions for admins and managers, and formalising for admins and Administración", () => {
+  it("keeps technical decisions for admins and managers, and formalising for admins, managers and Administración", () => {
     const roles = ["admin", "manager", "administration", "viewer"] as const;
     expect(roles.filter(canDecideTechnically)).toEqual(["admin", "manager"]);
-    expect(roles.filter(canAdminister)).toEqual(["admin", "administration"]);
+    expect(roles.filter(canAdminister)).toEqual(["admin", "manager", "administration"]);
     expect(roles.filter(canKeepPurchases)).toEqual([
       "admin",
       "manager",

@@ -129,6 +129,14 @@ describe("quote and offer actions", () => {
       orderId: expect.any(String),
       number: expect.any(Number),
     });
+    // Managers may do all Administración does too (CV-01); viewers only read.
+    expect((await getQuotes(s.project.id))!.canRegister).toBe(true);
+    expect(await createQuoteAction(s.project.id, formData({ ...quote, saveIncomplete: true }))).toEqual({
+      success: true,
+      quoteId: expect.any(String),
+    });
+    signInAs(s.viewer);
+    expect((await getQuotes(s.project.id))!.canRegister).toBe(false);
     expect(await createQuoteAction(s.project.id, formData({ ...quote, saveIncomplete: true }))).toEqual({
       error: "forbidden",
     });
@@ -196,16 +204,33 @@ describe("bank account, review and remittance actions", () => {
     });
     expect((await getRemittances())!.remittances).toHaveLength(1);
   });
+
+  it("let a manager keep accounts and prepare remittances too, as an admin (CV-01)", async () => {
+    const s = await setup();
+    signInAs(s.tech);
+    expect(
+      await setBankAccountAction(s.supplierId, {
+        iban: "ES9121000418450200051332",
+        holder: "Perfiles Norte S.L.",
+      }),
+    ).toEqual({ success: true });
+    const accounts = (await getBankAccounts(s.supplierId))!;
+    expect(accounts.canWrite).toBe(true);
+    expect(await verifyBankAccountAction(accounts.accounts[0]!.id, { note: "Llamada" })).toEqual({ success: true });
+    expect((await getRemittances())!.canWrite).toBe(true);
+  });
 });
 
 describe("contract and sales actions", () => {
   it("generate a contract for Administración, keep its signed copy and confirm it; list the hitos to invoice", async () => {
     const s = await setup();
-    signInAs(s.tech);
+    signInAs(s.viewer);
     expect(await generateContractAction(s.project.id)).toEqual({
       error: "forbidden",
     });
     expect((await getContracts())!.canWrite).toBe(false);
+    signInAs(s.tech);
+    expect((await getContracts())!.canWrite).toBe(true);
 
     signInAs(s.office);
     const made = await generateContractAction(s.project.id);

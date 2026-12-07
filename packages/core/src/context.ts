@@ -45,11 +45,13 @@ export function requireTechnician(ctx: Ctx) {
 
 /**
  * Administración formalises and records what was decided: quote requests and received offers, orders, invoices,
- * payments, remittances, contracts and collections. Admins can too. Today's screens keep their own rule
- * (`canEdit`): this one guards only the features built for the role.
+ * payments, remittances and bank accounts, contracts and collections. Admins and managers can too (the client's
+ * call: for now they have everything enabled); viewers only read, and Administración still takes no technical
+ * decision (`requireTechnician`). Today's screens keep their own rule (`canEdit`): this one guards only the features
+ * built for the role.
  */
 export function canAdminister(role: UserRole) {
-  return role === "admin" || role === "administration";
+  return role === "admin" || role === "manager" || role === "administration";
 }
 
 export function requireAdministration(ctx: Ctx) {
@@ -58,7 +60,8 @@ export function requireAdministration(ctx: Ctx) {
 
 /**
  * What Administración records in Compras once the técnico decided (an order's documents and status, a modificado,
- * supplier invoices and payments): the técnico's roles keep doing it as before, and Administración can too.
+ * supplier invoices and payments): the técnico's roles keep doing it as before, and Administración can too. The same
+ * roles as `canAdminister` today; kept apart because the two may part again.
  */
 export function canKeepPurchases(role: UserRole) {
   return canEdit(role) || canAdminister(role);

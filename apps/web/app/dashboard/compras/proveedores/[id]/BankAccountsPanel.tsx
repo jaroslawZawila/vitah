@@ -2,7 +2,7 @@
 
 // Container for a supplier's bank accounts (Compras › Proveedores): the current one, its independent verification
 // and the ones it replaced. A change is a new account, unverified until a person checks it by another channel; only
-// then it goes into a remittance. Administración and admins write.
+// then it goes into a remittance. Administración, admins and managers write.
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";

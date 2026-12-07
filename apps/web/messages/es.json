@@ -763,7 +763,7 @@
       "stepsLabel": "Estado del hito",
       "history": {
         "title": "Historial",
-        "hint": "Cada registro, corrección y anulación queda guardado: qué había antes, quién y cuándo.",
+        "hint": "Cada registro, corrección y anulación queda guardado: qué había antes, quién y cuándo. Todos los PDF se pueden descargar.",
         "empty": "Todavía no hay nada registrado.",
         "actaUploaded": "Acta firmada subida: firmada el {date} ({size})",
         "actaReplaced": "Acta firmada sustituida: firmada el {date} ({size}). Antes: firmada el {previousDate} ({previousSize})",
@@ -773,7 +773,10 @@
         "invoiceRemoved": "Factura quitada: emitida el {date} ({size})",
         "paymentRegistered": "Pago registrado: {amount}, cobrado el {date}",
         "paymentCorrected": "Pago corregido: {amount}, cobrado el {date}. Antes: {previousAmount}, cobrado el {previousDate}",
-        "paymentCancelled": "Pago anulado: {amount}, cobrado el {date}"
+        "paymentCancelled": "Pago anulado: {amount}, cobrado el {date}",
+        "current": "vigente",
+        "download": "Descargar PDF",
+        "downloadPrevious": "Descargar el anterior"
       },
       "invoiceNumber": "Número de factura",
       "invoiceNumberHint": "El que le dio Administración. Si corriges el PDF de la misma factura, puedes dejarlo vacío.",
@@ -4678,7 +4681,9 @@
         "signed": "Firmado v{version}",
         "annex": "Anexo {version}"
       },
-      "filesHint": "Cada archivo es una versión nueva: nada se sobrescribe ni se borra. El Word más reciente es el vigente. El primero sale de una plantilla provisional hasta tener la corporativa.",
+      "filesHint": "Cada archivo es una versión nueva: nada se sobrescribe ni se borra, y todas se pueden descargar. El Word y la copia firmada más recientes son los vigentes; cada anexo es un documento propio. El primer Word sale de una plantilla provisional hasta tener la corporativa.",
+      "current": "vigente",
+      "superseded": "anterior",
       "uploadKind": "Qué subes",
       "kinds": {
         "word": "Versión corregida (Word)",

@@ -100,10 +100,45 @@ describe("/api/v1/projects/:id/hitos", () => {
       { id: expect.any(String), at: expect.any(String), userName: expect.any(String), action: "payment_cancelled", detail: { paidOn: "2026-10-28", amountCents: 120_000 } },
       { id: expect.any(String), at: expect.any(String), userName: expect.any(String), action: "payment_registered", detail: { paidOn: "2026-10-28", amountCents: 120_000, previous: { paidOn: "2026-10-27", amountCents: 100_000 } } },
       { id: expect.any(String), at: expect.any(String), userName: expect.any(String), action: "payment_registered", detail: { paidOn: "2026-10-27", amountCents: 100_000, previous: null } },
-      { id: expect.any(String), at: expect.any(String), userName: expect.any(String), action: "acta_uploaded", detail: { date: "2026-10-20", sizeBytes: 9, previous: null } },
+      { id: expect.any(String), at: expect.any(String), userName: expect.any(String), action: "acta_uploaded", detail: { date: "2026-10-20", sizeBytes: 9, previous: null }, current: true },
     ]);
     // The list stays as installed clients know it.
     expect((await hitos()).find((h) => h.id === hitoId)).not.toHaveProperty("events");
+  });
+
+  it("serves each PDF of the history by its event, keeping the plain route as it was (CV-03)", async () => {
+    const { tenant, id, token, hitoId } = await setup();
+    const upload = async (text: string, date: string) => {
+      const body = new FormData();
+      body.set("file", new File([text], "acta.pdf"));
+      body.set("date", date);
+      return putFile(apiRequest(token, { method: "PUT", body }), routeParams({ id, hitoId, kind: "acta" }));
+    };
+    await upload("%PDF-1", "2026-10-20");
+    // The same PDF sent again (CV-04): one record.
+    expect((await upload("%PDF-1", "2026-10-20")).status).toBe(200);
+    await upload("%PDF-2 bis", "2026-10-21");
+    const { events } = await (await getOne(apiRequest(token), routeParams({ id, hitoId }))).json();
+    expect(events.map((e: { current: boolean }) => e.current)).toEqual([true, false]);
+    const [second, first] = events as { id: string }[];
+
+    const open = (query: string, kind = "acta") => getFile(apiRequest(token, { query }), routeParams({ id, hitoId, kind }));
+    expect(await (await open("")).text()).toBe("%PDF-2 bis");
+    expect(await (await open(`?eventId=${first!.id}`)).text()).toBe("%PDF-1");
+    expect(await (await open(`?eventId=${second!.id}&previous=1`)).text()).toBe("%PDF-1");
+    const earlier = await open(`?eventId=${first!.id}`);
+    expect(earlier.headers.get("Content-Type")).toBe("application/pdf");
+    expect(earlier.headers.get("Content-Disposition")).toContain("2026-10-20");
+    expect((await open(`?eventId=${first!.id}&previous=1`)).status).toBe(404);
+    expect((await open(`?eventId=${first!.id}`, "invoice")).status).toBe(404);
+
+    const other = await createTestTenant();
+    const { token: stranger } = await staffToken(other.id);
+    const theirs = await getFile(apiRequest(stranger, { query: `?eventId=${first!.id}` }), routeParams({ id, hitoId, kind: "acta" }));
+    expect(theirs.status).toBe(404);
+    // Viewers read it too: it is staff's history.
+    const { token: viewer } = await staffToken(tenant.id, "viewer");
+    expect((await getFile(apiRequest(viewer, { query: `?eventId=${first!.id}` }), routeParams({ id, hitoId, kind: "acta" }))).status).toBe(200);
   });
 
   it("refuses a payment dated after today or of nothing", async () => {

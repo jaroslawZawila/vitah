@@ -188,10 +188,20 @@ describe("contracts (Ventas › Contratos)", () => {
     expect([...head]).toEqual([0x50, 0x4b, 0x03, 0x04]);
   });
 
-  it("are not the técnico's nor a viewer's to generate", async () => {
+  it("are not a viewer's to generate", async () => {
     const s = await setup();
-    await expect(contractsService.generateContract(s.tech, s.project.id)).rejects.toMatchObject({ status: 403 });
     await expect(contractsService.generateContract(s.viewer, s.project.id)).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("are a manager's to generate, keep and confirm too, as an admin's (CV-01)", async () => {
+    const s = await setup();
+    const { contractId } = await contractsService.generateContract(s.tech, s.project.id);
+    await contractsService.addContractFile(s.tech, contractId, {
+      kind: "signed",
+      file: pdf(),
+    });
+    await contractsService.confirmSigned(s.tech, contractId, { companySigned: true, clientSigned: true });
+    expect((await contractsService.getContract(s.tech, contractId)).status).toBe("signed");
   });
 
   it("keep every version and become «Firmado» only once both signatures are confirmed on the signed copy", async () => {
@@ -242,6 +252,76 @@ describe("contracts (Ventas › Contratos)", () => {
     expect(after.status).toBe("pending_signature");
     expect(after.files.filter((f) => f.kind === "signed").map((f) => f.version)).toEqual([2, 1]);
     expect(after.files.filter((f) => f.kind === "word")).toHaveLength(2);
+  });
+
+  it("mark the newest Word and signed copy as current; every annex is its own document (CV-03)", async () => {
+    const s = await setup();
+    const { contractId } = await contractsService.generateContract(s.office, s.project.id);
+    await contractsService.addContractFile(s.office, contractId, { kind: "annex", file: pdf("%PDF-anexo 1") });
+    await contractsService.addContractFile(s.office, contractId, { kind: "signed", file: pdf("%PDF-1") });
+    await contractsService.addContractFile(s.office, contractId, { kind: "word", file: docx(), note: "Plazos" });
+    await contractsService.addContractFile(s.office, contractId, { kind: "signed", file: pdf("%PDF-2") });
+    await contractsService.addContractFile(s.office, contractId, { kind: "annex", file: pdf("%PDF-anexo 2") });
+    const { files } = await contractsService.getContract(s.viewer, contractId);
+    expect(files.map((f) => [f.kind, f.version, f.current])).toEqual([
+      ["word", 2, true],
+      ["word", 1, false],
+      ["signed", 2, true],
+      ["signed", 1, false],
+      ["annex", 2, true],
+      ["annex", 1, true],
+    ]);
+    // An earlier version is still there to download.
+    const earlier = await contractsService.openContractFile(s.viewer, contractId, files[3]!.id);
+    expect(await new Response(earlier.body).text()).toBe("%PDF-1");
+  });
+
+  it("keep one version when the same file is sent again (CV-04)", async () => {
+    const s = await setup();
+    const { contractId } = await contractsService.generateContract(s.office, s.project.id);
+    const kinds = async () => (await contractsService.getContract(s.office, contractId)).files.map((f) => [f.kind, f.version]);
+    expect(await contractsService.addContractFile(s.office, contractId, { kind: "signed", file: pdf("%PDF-1") })).toEqual({
+      version: 1,
+    });
+    await contractsService.confirmSigned(s.office, contractId, { companySigned: true, clientSigned: true });
+    // The same signed copy again: the same answer, nothing new, and it stays «Firmado».
+    expect(await contractsService.addContractFile(s.office, contractId, { kind: "signed", file: pdf("%PDF-1") })).toEqual({
+      version: 1,
+    });
+    expect((await contractsService.getContract(s.office, contractId)).status).toBe("signed");
+    // Twice at once (a double click): one version.
+    const both = await Promise.all([
+      contractsService.addContractFile(s.office, contractId, { kind: "annex", file: pdf("%PDF-anexo") }),
+      contractsService.addContractFile(s.office, contractId, { kind: "annex", file: pdf("%PDF-anexo") }),
+    ]);
+    expect(both).toEqual([{ version: 1 }, { version: 1 }]);
+    // An older annex sent again is the same annex; a signed copy like an older one (not the newest) is a new version.
+    await contractsService.addContractFile(s.office, contractId, { kind: "annex", file: pdf("%PDF-anexo 2") });
+    expect(await contractsService.addContractFile(s.office, contractId, { kind: "annex", file: pdf("%PDF-anexo") })).toEqual({
+      version: 1,
+    });
+    await contractsService.addContractFile(s.office, contractId, { kind: "signed", file: pdf("%PDF-2") });
+    expect(await contractsService.addContractFile(s.office, contractId, { kind: "signed", file: pdf("%PDF-1") })).toEqual({
+      version: 3,
+    });
+    // The same file again with a note of its own is a deliberate new version: the note is never lost.
+    expect(
+      await contractsService.addContractFile(s.office, contractId, { kind: "signed", file: pdf("%PDF-1"), note: "Con firma del cónyuge" }),
+    ).toEqual({ version: 4 });
+    expect(
+      await contractsService.addContractFile(s.office, contractId, { kind: "signed", file: pdf("%PDF-1"), note: "Con firma del cónyuge" }),
+    ).toEqual({ version: 4 });
+    expect(await kinds()).toEqual([
+      ["word", 1],
+      ["signed", 4],
+      ["signed", 3],
+      ["signed", 2],
+      ["signed", 1],
+      ["annex", 2],
+      ["annex", 1],
+    ]);
+    // What was sent again left nothing behind in storage: one blob per version kept (and the generated Word).
+    expect(files.size).toBe(7);
   });
 
   it("are the tenant's own", async () => {

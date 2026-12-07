@@ -93,7 +93,12 @@ export type HitoEvent = {
   /** Who did it; null once that user is deleted. */
   userName: string | null;
 } & (
-  | { action: "acta_uploaded" | "invoice_uploaded"; detail: HitoFileFacts & { previous: HitoFileFacts | null } }
+  | {
+      action: "acta_uploaded" | "invoice_uploaded";
+      detail: HitoFileFacts & { previous: HitoFileFacts | null };
+      /** Its PDF is the hito's file now (the others are history, all still downloadable). */
+      current: boolean;
+    }
   | { action: "acta_removed" | "invoice_removed"; detail: HitoFileFacts }
   | { action: "payment_registered"; detail: HitoPaymentFacts & { previous: HitoPaymentFacts | null } }
   | { action: "payment_cancelled"; detail: HitoPaymentFacts }

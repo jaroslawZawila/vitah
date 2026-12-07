@@ -8,6 +8,7 @@ import {
   supplierQuotesService as svc,
   type Ctx,
 } from "../src";
+import { files } from "../src/testing";
 import { framerDraft } from "./budget-fixture";
 
 vi.mock("../src/storage", () => import("../src/testing"));
@@ -76,6 +77,7 @@ const quote = (s: Setup, overrides: Record<string, unknown> = {}) => ({
 
 beforeEach(async () => {
   await resetDatabase();
+  files.clear();
 });
 
 describe("quote requests", () => {
@@ -118,14 +120,24 @@ describe("quote requests", () => {
     ).rejects.toMatchObject({ code: "invalid_file_type" });
   });
 
-  it("are Administración's: the técnico and viewers can't make them", async () => {
+  it("are not a viewer's to make", async () => {
     const s = await setup();
-    await expect(svc.createQuote(s.tech, s.project.id, quote(s), [pdf(), eml()])).rejects.toMatchObject({
-      status: 403,
-    });
     await expect(svc.createQuote(s.viewer, s.project.id, quote(s), [pdf(), eml()])).rejects.toMatchObject({
       status: 403,
     });
+  });
+
+  it("are a manager's to make, add files to, register offers on and cancel too, as an admin's (CV-01)", async () => {
+    const s = await setup();
+    const { quoteId } = await svc.createQuote(s.tech, s.project.id, quote(s), [pdf(), eml()]);
+    await svc.addQuoteFiles(s.tech, quoteId, [pdf("anexo.pdf")]);
+    const { offerId } = await svc.registerOffer(s.tech, quoteId, {
+      receivedOn: "2026-11-10",
+      lines: [{ lineageId: s.lineage("01"), amountCents: 1_000 }],
+    });
+    await svc.cancelOffer(s.tech, offerId, { note: "Sin stock" });
+    await svc.cancelQuote(s.tech, quoteId, { note: "Ya no se necesita" });
+    expect((await svc.getQuote(s.tech, quoteId)).status).toBe("cancelled");
   });
 
   it("take only a supplier of the tenant", async () => {
@@ -154,6 +166,32 @@ describe("quote requests", () => {
     const again = await svc.createQuote(s.office, s.project.id, input, [pdf(), eml()]);
     expect(again).toEqual(first);
     expect((await svc.listQuotes(s.office)).quotes).toHaveLength(1);
+  });
+
+  it("keep a file once in a folder, however often it is added (CV-04)", async () => {
+    const s = await setup();
+    const { quoteId } = await svc.createQuote(s.office, s.project.id, quote(s, { saveIncomplete: true }), [eml()]);
+    const plan = new File(["%PDF-1.4 plano"], "plano.pdf", { type: "application/pdf" });
+    expect(await svc.addQuoteFiles(s.office, quoteId, [pdf(), plan])).toEqual({ files: 2 });
+    // Sent again (a resend), and twice at once (a double click): the same answer, nothing new.
+    expect(await svc.addQuoteFiles(s.office, quoteId, [pdf(), plan])).toEqual({ files: 2 });
+    await Promise.all([svc.addQuoteFiles(s.office, quoteId, [plan]), svc.addQuoteFiles(s.office, quoteId, [plan])]);
+    // The e-mail already there is skipped, the new PDF kept; the same file twice in one upload counts once.
+    const other = new File(["%PDF-1.4 otro"], "otro.pdf", { type: "application/pdf" });
+    expect(await svc.addQuoteFiles(s.office, quoteId, [eml(), other, other])).toEqual({ files: 2 });
+    const detail = await svc.getQuote(s.office, quoteId);
+    expect(detail.files.map((f) => f.filename).sort()).toEqual(["correo.eml", "oferta.pdf", "otro.pdf", "plano.pdf"]);
+    expect(detail.events.filter((e) => e.action === "files_added")).toHaveLength(2);
+    // An offer's folder is its own: the same PDF goes in it too.
+    const { offerId } = await svc.registerOffer(s.office, quoteId, {
+      receivedOn: "2026-11-10",
+      lines: [{ lineageId: s.lineage("01"), amountCents: 1_000 }],
+    });
+    expect(await svc.addQuoteFiles(s.office, quoteId, [pdf()], offerId)).toEqual({ files: 1 });
+    expect(await svc.addQuoteFiles(s.office, quoteId, [pdf()], offerId)).toEqual({ files: 1 });
+    expect((await svc.getQuote(s.office, quoteId)).files).toHaveLength(5);
+    // Every copy not kept left storage again.
+    expect(files.size).toBe(5);
   });
 });
 

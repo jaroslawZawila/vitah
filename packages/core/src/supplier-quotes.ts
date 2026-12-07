@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   inArray,
+  isNull,
   ne,
   projects,
   purchaseOrders,
@@ -47,6 +48,7 @@ import {
   projectFolder,
   sha256Hex,
   storeFiles,
+  UnusedFiles,
   uploadedName,
   type StoredFile,
 } from "./project-files";
@@ -61,8 +63,8 @@ import {
 import { logQuoteEvent } from "./supplier-offer-data";
 
 // ─── Quote requests and received offers (Compras › Solicitudes de oferta) ───
-// Administración (and admins) ask ONE registered supplier for an offer on a
-// subject of an obra, keep the PDFs and e-mails in the request's folder, and
+// Administración (and admins and managers) ask ONE registered supplier for an
+// offer on a subject of an obra, keep the PDFs and e-mails in the request's folder, and
 // register the offers received: each coded SUBJECT-PRVnnn-NNN, NNN numbered per
 // obra whatever the subject or supplier and never reused (rows are never
 // deleted), and split across the obra's budget lines. Saving a request without
@@ -561,7 +563,11 @@ async function makeQuote(
   return result!;
 }
 
-/** Adds files to the request's folder (or to one of its offers'). Nothing is ever replaced. → { files } */
+/**
+ * Adds files to the request's folder (or to one of its offers'). Nothing is ever replaced. A file already there
+ * (by SHA-256, in the same folder) is not added twice: sent again, the same files add nothing. → { files: how many of
+ * those sent are now there }
+ */
 export async function addQuoteFiles(ctx: Ctx, quoteId: string, files: unknown[], offerId?: string) {
   requireAdministration(ctx);
   if (files.length === 0) fail("missing_file");
@@ -578,16 +584,34 @@ export async function addQuoteFiles(ctx: Ctx, quoteId: string, files: unknown[],
   }
   const checked = await checkFiles(files);
   const { stores, rows } = await prepareFiles(ctx, quote.projectId, quoteId, offerId ?? null, checked);
-  await storeFiles(stores, async () => {
-    await db.transaction(async (tx) => {
+  // The same file twice in one upload counts once, and is stored once.
+  const distinct = rows.filter((row, i) => rows.findIndex((r) => r.sha256 === row.sha256) === i);
+  const storing = stores.filter((f) => distinct.some((r) => r.pathname === f.pathname));
+  await storeFiles(storing, async () => {
+    const added = await db.transaction(async (tx) => {
       await lockQuote(tx, ctx, quoteId);
-      await tx.insert(supplierQuoteFiles).values(rows);
+      const kept = await tx
+        .select({ sha256: supplierQuoteFiles.sha256 })
+        .from(supplierQuoteFiles)
+        .where(
+          and(
+            eq(supplierQuoteFiles.quoteId, quoteId),
+            offerId ? eq(supplierQuoteFiles.offerId, offerId) : isNull(supplierQuoteFiles.offerId),
+            inArray(supplierQuoteFiles.sha256, distinct.map((r) => r.sha256)),
+          ),
+        );
+      const there = new Set(kept.map((k) => k.sha256));
+      const fresh = distinct.filter((r) => !there.has(r.sha256));
+      if (fresh.length === 0) return fresh;
+      await tx.insert(supplierQuoteFiles).values(fresh);
       await logQuoteEvent(tx, ctx, quoteId, offerId ?? null, "files_added", {
-        names: rows.map((r) => r.filename),
+        names: fresh.map((r) => r.filename),
       });
+      return fresh;
     });
+    return new UnusedFiles(distinct.filter((r) => !added.includes(r)).map((r) => r.pathname));
   });
-  return { files: rows.length };
+  return { files: distinct.length };
 }
 
 /** In `tx`: the supplier's code number, given now (one past the tenant's last) if it has none yet. */

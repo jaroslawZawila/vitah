@@ -1,8 +1,8 @@
 "use client";
 
 // Container for a contract: its file (each Word version, the signed copy, the annexes: none ever replaced), the
-// check of both signatures that makes it «Firmado», and the accepted revision's hitos it lists. Administración and
-// admins write. The views take props only.
+// check of both signatures that makes it «Firmado», and the accepted revision's hitos it lists. Administración,
+// admins and managers write. The views take props only.
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -107,14 +107,23 @@ export default function ContractScreen({ contract, canWrite }: { contract: Sales
               {contract.files.map((x) => (
                 <li
                   key={x.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border bg-raise px-3 py-2 text-sm"
+                  className={cn(
+                    "flex flex-wrap items-center justify-between gap-2 rounded-[10px] border bg-raise px-3 py-2 text-sm",
+                    !x.current && "text-muted-foreground",
+                  )}
                 >
-                  <a
-                    href={fileUrl(contract.id, x.id)}
-                    className={cn("min-w-0 font-semibold hover:underline", touchLink)}
-                  >
-                    {t(`kind.${x.kind}`, { version: x.version })} · {x.filename}
-                  </a>
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <a
+                      href={fileUrl(contract.id, x.id)}
+                      className={cn("min-w-0 font-semibold hover:underline", touchLink)}
+                    >
+                      {t(`kind.${x.kind}`, { version: x.version })} · {x.filename}
+                    </a>
+                    {/* Each annex is a document of its own: only the Word and the signed copy have versions. */}
+                    {x.kind !== "annex" && (
+                      <Badge variant="outline">{x.current ? t("current") : t("superseded")}</Badge>
+                    )}
+                  </span>
                   <span className="text-meta text-muted-foreground">
                     {f.fileSize(x.sizeBytes)} · {f.dateTime(x.uploadedAt)}
                     {x.uploadedBy ? ` · ${x.uploadedBy}` : ""}

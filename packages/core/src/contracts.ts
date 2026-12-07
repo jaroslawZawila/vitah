@@ -1,7 +1,6 @@
 import { strToU8, zipSync } from "fflate";
 import {
   and,
-  asc,
   budgetRevisions,
   db,
   desc,
@@ -33,6 +32,7 @@ import {
   projectFolder,
   sha256Hex,
   storeFiles,
+  UnusedFiles,
   uploadedName,
   type StoredFile,
 } from "./project-files";
@@ -43,8 +43,8 @@ import {
 // company's own is supplied), filled with the client, the obra, the accepted revision, its price and its payment
 // hitos, and room for both signatures. The Word is edited outside and uploaded again as a new version; the copy
 // signed by both parties is uploaded too, and Administración confirms both signatures before it is «Firmado».
-// Nothing is ever replaced or deleted; a later revision never changes a contract (annexes do). Administración and
-// admins write; every staff member reads.
+// Nothing is ever replaced or deleted; a later revision never changes a contract (annexes do). Administración,
+// admins and managers write; every staff member reads.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -232,7 +232,7 @@ async function requireContract(ctx: Ctx, contractId: string, run: Tx | typeof db
 /** One contract: its files (newest first), the accepted revision's hitos, who confirmed the signatures. */
 export async function getContract(ctx: Ctx, contractId: string): Promise<SalesContractDetail> {
   const { contract, revisionNumber } = await requireContract(ctx, contractId);
-  const [project, identity, obra, files, names] = await Promise.all([
+  const [project, identity, obra, rows, names] = await Promise.all([
     requireProject(ctx.tenantId, contract.projectId),
     projectIdentity(ctx.tenantId, contract.projectId),
     loadObra(ctx.tenantId, contract.projectId),
@@ -241,9 +241,14 @@ export async function getContract(ctx: Ctx, contractId: string): Promise<SalesCo
       .from(salesContractFiles)
       .leftJoin(users, eq(users.id, salesContractFiles.uploadedById))
       .where(and(eq(salesContractFiles.contractId, contractId), eq(salesContractFiles.tenantId, ctx.tenantId)))
-      .orderBy(asc(salesContractFiles.kind), desc(salesContractFiles.version)),
+      .orderBy(
+        sql`case ${salesContractFiles.kind} when 'word' then 0 when 'signed' then 1 else 2 end`,
+        desc(salesContractFiles.version),
+      ),
     userNamesById(ctx.tenantId, [contract.signedCheckedById]),
   ]);
+  const newest = new Map<SalesContractFileKind, number>();
+  for (const { file } of rows) newest.set(file.kind, Math.max(newest.get(file.kind) ?? 0, file.version));
   return {
     id: contract.id,
     projectId: contract.projectId,
@@ -256,10 +261,12 @@ export async function getContract(ctx: Ctx, contractId: string): Promise<SalesCo
     signedCheckedBy: contract.signedCheckedById ? (names.get(contract.signedCheckedById) ?? null) : null,
     signedCheckedAt: contract.signedCheckedAt?.toISOString() ?? null,
     createdAt: contract.createdAt.toISOString(),
-    files: files.map(({ file, by }) => ({
+    files: rows.map(({ file, by }) => ({
       id: file.id,
       kind: file.kind,
       version: file.version,
+      // The newest Word and signed copy are in force, the older ones are history; each annex is a document of its own.
+      current: file.kind === "annex" || file.version === newest.get(file.kind),
       filename: file.filename,
       sizeBytes: file.sizeBytes,
       note: file.note,
@@ -413,7 +420,8 @@ export async function generateContract(ctx: Ctx, projectId: string) {
 /**
  * Body (multipart): { kind: word (.docx) | signed (PDF) | annex (PDF), file, note? } → { version }: a new file of the
  * contract; nothing is ever replaced. A new signed copy of a contract already «Firmado» waits for its signatures to
- * be confirmed again.
+ * be confirmed again. The same file sent again (the newest of its kind, or any annex, by SHA-256) with no other note
+ * adds nothing and answers with the version kept.
  */
 export async function addContractFile(ctx: Ctx, contractId: string, input: Record<string, unknown>) {
   requireAdministration(ctx);
@@ -431,9 +439,28 @@ export async function addContractFile(ctx: Ctx, contractId: string, input: Recor
   const hash = await sha256Hex(file);
   let version = 0;
   await storeFiles([{ pathname, body: file, contentType }], async () => {
-    version = await db.transaction(async (tx) => {
+    const duplicate = await db.transaction(async (tx) => {
       await requireContract(ctx, contractId, tx, true);
-      const added = await insertFile(tx, ctx, contractId, {
+      // The same file sent again (a double click, a resend) is the one already kept: the newest Word or signed copy,
+      // or any annex (each annex is a document of its own).
+      const [same] = await tx
+        .select({ version: salesContractFiles.version, sha256: salesContractFiles.sha256, note: salesContractFiles.note })
+        .from(salesContractFiles)
+        .where(
+          and(
+            eq(salesContractFiles.contractId, contractId),
+            eq(salesContractFiles.kind, kind),
+            kind === "annex" ? eq(salesContractFiles.sha256, hash) : undefined,
+          ),
+        )
+        .orderBy(desc(salesContractFiles.version))
+        .limit(1);
+      // With another note it is a deliberate new version, kept.
+      if (same?.sha256 === hash && (!note || note === same.note)) {
+        version = same.version;
+        return true;
+      }
+      version = await insertFile(tx, ctx, contractId, {
         kind,
         filename,
         pathname,
@@ -452,8 +479,9 @@ export async function addContractFile(ctx: Ctx, contractId: string, input: Recor
           })
           .where(eq(salesContracts.id, contractId));
       }
-      return added;
+      return false;
     });
+    if (duplicate) return new UnusedFiles([pathname]);
   });
   return { version };
 }
