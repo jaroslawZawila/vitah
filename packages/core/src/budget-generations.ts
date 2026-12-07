@@ -34,7 +34,8 @@ import type { ProjectExtraction } from "./budget-ai/schemas";
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type GenerationRow = typeof budgetGenerations.$inferSelect;
-export type GenerationOptions = { reference: string | null; quality: BudgetQuality; vatRateBp: number };
+/** A run's settings; `copy` when an existing budget is among its documents (CV-06): Rev.0 copies it. */
+export type GenerationOptions = { reference: string | null; quality: BudgetQuality; vatRateBp: number; copy?: true };
 
 /**
  * What the portal shows of a run: its progress, and the few facts it read
@@ -49,6 +50,7 @@ const viewColumns = {
   error: budgetGenerations.error,
   revisionId: budgetGenerations.revisionId,
   createdAt: budgetGenerations.createdAt,
+  copy: sql<boolean>`coalesce((${budgetGenerations.options}->>'copy')::boolean, false)`,
   datos: sql<ProjectExtraction["datos"] | null>`${budgetGenerations.extracted}->'datos'`,
   recuento: sql<ProjectExtraction["recuento"] | null>`${budgetGenerations.extracted}->'recuento'`,
   inconsistencies: sql<string[] | null>`jsonb_path_query_array(${budgetGenerations.extracted}, '$.incoherencias[*].titulo')`,
@@ -80,6 +82,7 @@ function toGeneration(row: ViewRow): BudgetGeneration {
     log: row.log as BudgetGenerationLogEntry[],
     error: row.error,
     revisionId: row.revisionId,
+    copy: row.copy,
     facts: toFacts(row),
     createdAt: row.createdAt.toISOString(),
   };
@@ -123,11 +126,14 @@ export async function startGeneration(ctx: Ctx, projectId: string, input: Record
   requireEditor(ctx);
   await requireProject(ctx.tenantId, projectId);
   const { documentIds: ids, ...fields } = parse(generationSchema, input);
-  const options: GenerationOptions = fields;
   const documentIds = [...new Set(ids)];
 
   const docs = await budgetInputs(ctx.tenantId, projectId, documentIds);
   if (docs.length !== documentIds.length) fail("not_found");
+  // One budget to copy: two would be two drafts in one.
+  const existing = docs.filter((d) => d.budgetInput === "existing").length;
+  if (existing > 1) fail("several_budgets");
+  const options: GenerationOptions = existing ? { ...fields, copy: true } : fields;
 
   if (await aiLimitReached(ctx.tenantId)) fail("ai_limit_reached");
 

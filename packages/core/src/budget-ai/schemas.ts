@@ -82,3 +82,35 @@ export const ChapterLines = z.object({
   ),
 });
 export type ChapterLines = z.infer<typeof ChapterLines>;
+
+/**
+ * Copying an existing budget (CV-06) read without the AI: the FRAMER chapter
+ * (01–19) of each of its lines, by the line's number `n`; "" when none fits.
+ */
+export const CopyPlacement = z.object({
+  partidas: z.array(z.object({ n: z.number().int(), cap: z.string() })),
+});
+export type CopyPlacement = z.infer<typeof CopyPlacement>;
+
+/**
+ * Copying an existing budget the AI reads (a PDF): one group of chapters'
+ * lines as the document gives them (`pu` its unit price, margins in), each
+ * with its FRAMER chapter (`cap`, "" when none fits), and the total the
+ * document states without VAT (0 if none).
+ */
+export const CopiedLines = z.object({
+  partidas: z.array(
+    z.object({
+      cap: z.string(),
+      cod: z.string(),
+      desc: z.string(),
+      ud: z.string(),
+      med: num,
+      pu: num,
+      capDocumento: z.string(),
+      nota: z.string(),
+    }),
+  ),
+  total: num,
+});
+export type CopiedLines = z.infer<typeof CopiedLines>;

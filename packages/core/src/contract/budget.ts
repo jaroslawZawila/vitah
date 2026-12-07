@@ -114,12 +114,19 @@ export const checkKey = {
   annex: (id: string) => `annex:${id}`,
   line: (lineageId: string) => `line:${lineageId}`,
   ratio: (code: string) => `ratio:${code}`,
+  /** A copied line that fits no FRAMER chapter (CV-06). */
+  unmapped: (lineageId: string) => `unmapped:${lineageId}`,
+  /** A copied line the document gives no quantity or price. */
+  incomplete: (lineageId: string) => `incomplete:${lineageId}`,
+  /** The copied document's total against the draft's. */
+  total: "copy:total",
 };
 
 export type BudgetCheck = {
   key: string;
-  kind: "inconsistency" | "assumption" | "estimated" | "ratio";
+  kind: "inconsistency" | "assumption" | "estimated" | "ratio" | "unmapped" | "incomplete" | "total";
   title: string;
+  /** The AI's text; a copied line's note (`incomplete`) or its chapter in the document (`unmapped`). */
   detail: string;
   /** The chapter or line code it points at. */
   ref: string | null;
@@ -129,6 +136,13 @@ export type BudgetCheck = {
   /** `ratio` checks: the chapter's €/m² built against the tenant's average (cents). */
   perM2Cents?: number;
   averageCents?: number;
+  /**
+   * `total` checks (a draft copied from an existing budget): the total the document states (null when it states
+   * none), its lines' sum at its prices as copied, and the draft's chapters 01–19 now, at price (chapter 20 apart).
+   */
+  documentCents?: number | null;
+  copiedCents?: number;
+  draftCents?: number;
 };
 
 /** How a chapter changed against the previous revision (★ up, ✦ new). */
@@ -291,6 +305,8 @@ export type BudgetGeneration = {
   log: BudgetGenerationLogEntry[];
   error: string | null;
   revisionId: string | null;
+  /** It copies an existing budget (CV-06) rather than estimating one. */
+  copy: boolean;
   facts: BudgetFacts | null;
   createdAt: string;
 };

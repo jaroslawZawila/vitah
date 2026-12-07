@@ -5,13 +5,32 @@ import { BUDGET_MODEL, checkKey, CONTINGENCY_CHAPTER, type BudgetChapter, type B
 // ─── Budget review ────────────────────────────────────────────────────────────
 // The "Antes de emitir" checklist: what the AI flagged (inconsistencies and
 // assumptions), the lines it priced outside the price base, and chapters whose
-// €/m² (at their price, margins in) is far from the tenant's other budgets.
+// €/m² (at their price, margins in) is far from the tenant's other budgets. A
+// draft copied from an existing budget (CV-06) adds the document's total
+// against the draft's, and its lines that fit no FRAMER chapter or that have
+// no quantity or price.
 // Computed on every read; only which items staff ticked is stored
-// (`budget_revisions.review`).
+// (`budget_revisions.review.done`), and for a copied draft what the copy
+// can't show later (`review.copy`).
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** A chapter this far from the average (35 %) is worth a second look. */
 const RATIO_TOLERANCE = 0.35;
+
+/**
+ * What a draft copied from an existing budget keeps for its review, written
+ * with it (`saveDraft`): the total the document states and its lines' sum at
+ * its prices (cents), and the copied lines (by lineage) that fit no chapter,
+ * with their chapter in the document.
+ */
+export type CopyReview = {
+  documentCents: number | null;
+  copiedCents: number;
+  unmapped: Record<string, string>;
+};
+
+/** `budget_revisions.review`: the ticked keys, and a copied draft's `copy`. */
+export type StoredReview = { done: string[]; copy?: CopyReview };
 
 /** The ticked keys of a stored `review`. */
 export function reviewedKeys(stored: unknown): Set<string> {
@@ -19,32 +38,39 @@ export function reviewedKeys(stored: unknown): Set<string> {
   return new Set(Array.isArray(done) ? done.filter((key): key is string => typeof key === "string") : []);
 }
 
+/** A stored `review`'s copy part, if the draft was copied from an existing budget. */
+export const copyReviewOf = (stored: unknown): CopyReview | null => (stored as Partial<StoredReview> | null)?.copy ?? null;
+
 export function computeChecks(input: {
   texts: BudgetTexts;
   chapters: BudgetChapter[];
   ratios: Record<string, number>;
   done: Set<string>;
+  copy?: CopyReview | null;
 }): BudgetCheck[] {
-  const { texts, chapters, ratios, done } = input;
+  const { texts, chapters, ratios, done, copy } = input;
   const checks: BudgetCheck[] = [];
+  const check = (item: Omit<BudgetCheck, "done">) => checks.push({ ...item, done: done.has(item.key) });
+  if (copy) {
+    const draftCents = chapters.filter((c) => c.code !== CONTINGENCY_CHAPTER).reduce((sum, c) => sum + c.priceCents, 0);
+    const { documentCents, copiedCents } = copy;
+    check({ key: checkKey.total, kind: "total", title: "", detail: "", ref: null, chapterCode: null, documentCents, copiedCents, draftCents });
+  }
   for (const item of texts.annex) {
     if (item.kind === "note") continue;
-    const key = checkKey.annex(item.id);
-    checks.push({ key, kind: item.kind, title: item.title, detail: item.text, ref: null, chapterCode: null, done: done.has(key) });
+    check({ key: checkKey.annex(item.id), kind: item.kind, title: item.title, detail: item.text, ref: null, chapterCode: null });
   }
   for (const chapter of chapters) {
     for (const line of chapter.lines) {
-      if (line.source !== "estimated") continue;
-      const key = checkKey.line(line.lineageId);
-      checks.push({
-        key,
-        kind: "estimated",
-        title: `${line.code} ${line.description}`,
-        detail: line.note ?? "",
-        ref: line.code,
-        chapterCode: chapter.code,
-        done: done.has(key),
-      });
+      const about = { title: `${line.code} ${line.description}`, ref: line.code, chapterCode: chapter.code };
+      if (line.source === "estimated") check({ key: checkKey.line(line.lineageId), kind: "estimated", detail: line.note ?? "", ...about });
+      if (!copy || chapter.code === CONTINGENCY_CHAPTER) continue;
+      const source = copy.unmapped[line.lineageId];
+      if (source !== undefined) check({ key: checkKey.unmapped(line.lineageId), kind: "unmapped", detail: source, ...about });
+      // As the line is now: once staff give it both, it is off the list.
+      if (line.quantity === 0 || line.unitPriceCents === 0) {
+        check({ key: checkKey.incomplete(line.lineageId), kind: "incomplete", detail: line.note ?? "", ...about });
+      }
     }
   }
   // €/m² at price (null without a built area).
@@ -52,18 +78,7 @@ export function computeChecks(input: {
     const averageCents = ratios[code];
     if (code === CONTINGENCY_CHAPTER || !averageCents || priceCents === 0 || perM2Cents === null) continue;
     if (Math.abs(perM2Cents / averageCents - 1) <= RATIO_TOLERANCE) continue;
-    const key = checkKey.ratio(code);
-    checks.push({
-      key,
-      kind: "ratio",
-      title: `${code} ${name}`,
-      detail: "",
-      ref: code,
-      chapterCode: code,
-      done: done.has(key),
-      perM2Cents,
-      averageCents,
-    });
+    check({ key: checkKey.ratio(code), kind: "ratio", title: `${code} ${name}`, detail: "", ref: code, chapterCode: code, perM2Cents, averageCents });
   }
   return checks;
 }

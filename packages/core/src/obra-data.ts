@@ -60,6 +60,7 @@ const STATUS: Record<ObraError, number> = {
   ai_limit_reached: 429,
   too_many_pages: 400,
   no_documents: 400,
+  several_budgets: 400,
   missing_fields: 400,
   invalid_input: 400,
   invalid_stage: 400,

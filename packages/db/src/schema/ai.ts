@@ -29,7 +29,7 @@ export const budgetGenerations = pgTable(
     step: integer("step").default(0).notNull(),
     // [{ at, step, kind: info | done | error, text }]
     log: jsonb("log").default([]).notNull(),
-    // { reference, quality, vatRateBp }
+    // { reference, quality, vatRateBp, copy? } (copy: an existing budget is copied, CV-06)
     options: jsonb("options").notNull(),
     documentIds: text("document_ids").array().notNull(),
     // Step 1's result: the project as the AI read it.

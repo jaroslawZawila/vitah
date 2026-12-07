@@ -440,6 +440,12 @@ describe("budget inputs", () => {
       contentType: "application/pdf",
     });
     expect(docs.find((d) => d.id === bc3.documentId)).toMatchObject({ budgetInput: "measurements", filename: "mediciones.BC3" });
+    // An existing budget to copy (CV-06), in any of its three formats.
+    for (const [filename, content] of [["presupuesto.bc3", "~V|ANSI|"], ["presupuesto.xlsx", "PK"], ["presupuesto.pdf", "%PDF-1.7"]] as const) {
+      const existing = await uploadInput(ctx, project.id, filename, content, "existing");
+      const [row] = (await svc.listDocuments(ctx, project.id)).filter((d) => d.id === existing.documentId);
+      expect(row).toMatchObject({ budgetInput: "existing", category: "budget", visibleToClient: false, filename });
+    }
     expect(await svc.listClientDocuments(tenant.id, client.id)).toEqual([]);
     expect(plans.pathname).toMatch(new RegExp(`^tenants/${tenant.id}/projects/${project.id}/inputs/.+\\.pdf$`));
   });
