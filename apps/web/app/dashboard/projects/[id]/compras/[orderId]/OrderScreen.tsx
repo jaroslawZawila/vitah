@@ -31,10 +31,8 @@ import { useObraAction } from "../../components/obra/useObraAction";
 import {
   amendOrderHref,
   editOrderHref,
-  invoiceHref,
   newInvoiceHref,
   orderDocumentUrl,
-  orderHref,
   purchasesHref,
 } from "../../components/purchasing/links";
 import { OrderAmendments } from "../../components/purchasing/OrderAmendmentViews";
@@ -209,9 +207,6 @@ export default function OrderScreen({
               canManage={canManage}
               pending={review.pending}
               error={review.state?.error}
-              duplicateHref={({ duplicate }) =>
-                duplicate!.invoiceId ? invoiceHref(duplicate!.invoiceId) : orderHref(duplicate!.projectId, duplicate!.orderId)
-              }
               onRecheck={(check) => review.run(() => recheckDocumentAction(check.id))}
               onDismiss={(check) => review.run(() => dismissCheckAction(check.id))}
             />

@@ -474,7 +474,21 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   queue for a few minutes and takes again checks cut off. Within `tenants.ai_monthly_limit_cents` (`ai-limit.ts`, checked
   before each call; past it only duplicates, `skipped`, retried once there is room), each call in `ai_usage` (`purchase.check`). Order and
   invoice pages show `checks` (re-read while one runs); staff mark one as seen or ask again
-  (`POST /api/v1/purchases/checks/:checkId/{dismiss,recheck}`). Tests mock `budget-ai/claude`
+  (`POST /api/v1/purchases/checks/:checkId/{dismiss,recheck}`). Tests mock `budget-ai/claude`.
+  **Quote files too** (CV-05, «la IA solo avisa»): each PDF and e-mail of a quote request's folder (`supplier_quote_files`,
+  the request's own or an offer's) gets a check with `quote_file_id` and no `order_id` (CHECK: exactly one subject; an
+  order exactly for the order's files), queued by `createQuote`, `addQuoteFiles` and `registerOffer` (actions with
+  `{ review: true }`, routes with `reviewed`). Claude (`QUOTE_SYSTEM`, purpose `purchase.quote_check`) reads it against the
+  obra, the supplier, the request's subject, kind and date and, for an offer's file, the offer's code, received day, lines
+  and amount; an `.eml` is sent as its text (`email-text.ts`: headers, text parts, attachment names), an Outlook `.msg`
+  is not read (`skipped`, reason `unsupported`: the duplicate check only, never re-queued on its own). A duplicate is the
+  same file (`supplier_quote_files.sha256`) in another request when either is an offer's (the same request PDF sent to
+  several suppliers is no warning); order and quote files are never compared.
+  The quote page (`compras/ofertas/[quoteId]`, `QuoteChecks`) lists them with «Visto» (go on) and «Revisar de nuevo»
+  (after correcting); an offer carries `warnings` (open ones on its files), a pill on its card where the técnico approves
+  — approving is never blocked. `GET /api/v1/purchases/quotes/:quoteId` adds `checks`. Dismiss/recheck: whoever uploads that kind
+  of file (an order's, invoice's or payment's `requirePurchaseClerk`; a quote's `requireAdministration`). Prod SQL (before the code):
+  `packages/db/sql/2026-12-07-1000-quote-file-checks.sql`
 - Suppliers (Compras › Proveedores, `packages/core/src/purchase-suppliers.ts`, `purchaseSuppliersService`): every
   Subcontratas company as a supplier, read-only: its orders across the obras, contracted, invoiced and paid (without VAT,
   as compared with the cost), owed and past due (with VAT: what Administration pays), retention held, those owed first. Data and CAE stay on its Subcontratas ficha.

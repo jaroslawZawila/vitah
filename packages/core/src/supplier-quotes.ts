@@ -41,6 +41,7 @@ import { parse } from "./inputs/fields";
 import { cancelQuoteSchema, newOfferSchema, newQuoteSchema } from "./inputs/supplier-quotes";
 import { fail, groupBy, requireProject, userName, userNamesById } from "./obra-data";
 import { inLiveProject, projectInTenant, projectNotDeleted, type Tx } from "./project-client";
+import { loadQuoteChecks, offerWarnings } from "./purchase-check-data";
 import {
   isPdf,
   openStoredFile,
@@ -246,7 +247,7 @@ function toQuoteItem(loaded: LoadedQuote): SupplierQuoteListItem {
 type BudgetLines = Awaited<ReturnType<typeof contractLines>>;
 
 /** Offers with their request, supplier, lines and order; `budget` labels the lines of one obra. */
-async function loadOffers(
+export async function loadOffers(
   tenantId: string,
   where: SQL,
   budget?: BudgetLines,
@@ -268,7 +269,7 @@ async function loadOffers(
     .where(and(eq(supplierOffers.tenantId, tenantId), projectNotDeleted(), where))
     .orderBy(asc(projects.ref), asc(supplierOffers.sequence));
   const ids = rows.map((r) => r.offer.id);
-  const [lineRows, names] = await Promise.all([
+  const [lineRows, names, warnings] = await Promise.all([
     ids.length === 0
       ? []
       : db
@@ -280,6 +281,7 @@ async function loadOffers(
       tenantId,
       rows.map((r) => r.offer.approvedById),
     ),
+    offerWarnings(tenantId, ids),
   ]);
   const lines = groupBy(lineRows, (l) => l.offerId);
   return rows.map(({ offer, quote, projectRef, supplierName, orderNumber, orderStatus }) => {
@@ -316,6 +318,7 @@ async function loadOffers(
           amountCents: line.amountCents,
         };
       }),
+      warnings: warnings.get(offer.id) ?? 0,
     };
   });
 }
@@ -353,7 +356,7 @@ export async function listQuotes(ctx: Ctx, filters: { projectId?: string } = {})
 
 /** One request: its folder, its offers with their lines, and its history. */
 export async function getQuote(ctx: Ctx, quoteId: string): Promise<SupplierQuoteDetail> {
-  const [[loaded], fileRows, events] = await Promise.all([
+  const [[loaded], fileRows, events, checks] = await Promise.all([
     loadQuotes(ctx.tenantId, eq(supplierQuotes.id, quoteId)),
     db
       .select({ file: supplierQuoteFiles, by: userName })
@@ -368,6 +371,7 @@ export async function getQuote(ctx: Ctx, quoteId: string): Promise<SupplierQuote
       .where(and(eq(supplierQuoteEvents.quoteId, quoteId), eq(supplierQuoteEvents.tenantId, ctx.tenantId)))
       .orderBy(desc(supplierQuoteEvents.createdAt))
       .limit(MAX_EVENTS),
+    loadQuoteChecks(ctx.tenantId, quoteId),
   ]);
   if (!loaded) fail("not_found");
   const [budget, names] = await Promise.all([
@@ -397,6 +401,7 @@ export async function getQuote(ctx: Ctx, quoteId: string): Promise<SupplierQuote
       by,
       at: event.createdAt.toISOString(),
     })),
+    checks,
   };
 }
 

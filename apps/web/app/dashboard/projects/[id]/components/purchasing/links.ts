@@ -1,5 +1,7 @@
 // Where the Compras pages live (project tab, an order, its form, its PDF, a purchase request).
 
+import type { DocumentFinding } from "@repo/core/contract";
+
 export const purchasesHref = (projectId: string) => `/dashboard/projects/${projectId}/compras`;
 
 /** The project's Compras as a list of orders (the tab opens on its budget lines). */
@@ -76,6 +78,14 @@ export const QUOTES_HREF = `${COMPANY_PURCHASES_HREF}/ofertas`;
 export const quotesHref = (projectId?: string) => (projectId ? `${QUOTES_HREF}?obra=${encodeURIComponent(projectId)}` : QUOTES_HREF);
 
 export const quoteHref = (quoteId: string) => `${QUOTES_HREF}/${quoteId}`;
+
+/** Where the other copy of a file the AI's review found twice is: its invoice, its order or its quote request. */
+export const duplicateHref = (duplicate: NonNullable<DocumentFinding["duplicate"]>) =>
+  "quoteId" in duplicate
+    ? quoteHref(duplicate.quoteId)
+    : duplicate.invoiceId
+      ? invoiceHref(duplicate.invoiceId)
+      : orderHref(duplicate.projectId, duplicate.orderId);
 
 /** A file of a request's folder (a PDF or an e-mail), served by /api/v1 with the session. */
 export const quoteFileUrl = (quoteId: string, fileId: string) => `/api/v1/purchases/quotes/${quoteId}/files/${fileId}`;
