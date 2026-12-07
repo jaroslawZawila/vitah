@@ -122,6 +122,12 @@ export function tenantTree(t: string, { fixtureOnly = false } = {}): string {
       values (${id("claim_event")}, ${T}, ${id("claim")}, ${id("client")}, 'created');
     insert into budget_exclusion_presets (id, tenant_id, label, position, created_by_id)
       values (${id("exclusion")}, ${T}, 'Licencia de obras', 0, ${id("admin")});
+    insert into supplier_quotes (id, tenant_id, project_id, subject_code, subject, kind, subcontractor_id, requested_on)
+      values (${id("quote")}, ${T}, ${id("project")}, 'EST', 'Estructura LSF', 'subcontract', ${id("company")}, '2026-02-01');
+    insert into supplier_quote_files (id, tenant_id, quote_id, kind, filename, pathname, content_type, size_bytes, sha256)
+      values (${id("quote_file")}, ${T}, ${id("quote")}, 'pdf', 'oferta.pdf', 'quotes/${t}/1.pdf', 'application/pdf', 100, 'sha');
+    insert into purchase_document_checks (id, tenant_id, quote_file_id, pathname, label)
+      values (${id("quote_check")}, ${T}, ${id("quote_file")}, 'quotes/${t}/1.pdf', 'oferta.pdf');
 
     insert into budget_revisions (id, tenant_id, project_id, number, status, model, change_reason)
       values (${id("revision1")}, ${T}, ${id("project")}, 1, 'issued', 'framer20', 'Cambio');
@@ -187,4 +193,6 @@ export const TENANT_TABLES = [
   "warranty_claim_photos",
   "warranty_claim_events",
   "budget_exclusion_presets",
+  "supplier_quotes",
+  "supplier_quote_files",
 ];

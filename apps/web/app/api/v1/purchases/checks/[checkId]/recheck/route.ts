@@ -3,8 +3,10 @@ import { withContext } from "../../../../../../../lib/api";
 import { reviewed } from "../../../../../../../lib/review-documents";
 
 // POST /api/v1/purchases/checks/:checkId/recheck → { checkId }: the AI reviews
-// that purchase PDF again, after the response. A document's reviews are in its
-// order's (GET /api/v1/purchases/:orderId) or invoice's (…/invoices/:invoiceId) `checks`.
+// that purchase file again, after the response. A document's reviews are in its
+// order's (GET /api/v1/purchases/:orderId), invoice's (…/invoices/:invoiceId) or
+// quote request's (…/quotes/:quoteId) `checks`. An order's files: admins and
+// managers; a quote request's: Administración and admins.
 
 type Params = { params: Promise<{ checkId: string }> };
 

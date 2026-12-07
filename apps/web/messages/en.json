@@ -4144,7 +4144,7 @@
     },
     "checks": {
       "title": "AI document review",
-      "intro": "The AI reads each PDF and compares it with what its record says. It only warns: it never blocks, moves, deletes or changes anything.",
+      "intro": "The AI reads each PDF (and each e-mail of a quote request) and compares it with what its record says. It only warns: it never blocks, moves, deletes or changes anything. You can go ahead (Seen) or correct the document and review it again.",
       "status": {
         "reviewing": "Reviewing…",
         "skipped": "Not reviewed",
@@ -4167,14 +4167,17 @@
       "subject": {
         "order_document": "Order document",
         "invoice_file": "Invoice PDF",
-        "payment_proof": "Proof of payment"
+        "payment_proof": "Proof of payment",
+        "quote_file": "Request folder"
       },
       "dismiss": "Seen",
       "recheck": "Review again",
       "recheckOf": "Review {label} again",
       "seen": "Seen by {by} on {date}",
       "checked": "Reviewed on {date}",
-      "skippedHint": "The company has reached its monthly AI limit. Ask again once there is room."
+      "skippedHint": "The company has reached its monthly AI limit. Ask again once there is room.",
+      "unsupportedHint": "The AI couldn’t read this e-mail (it doesn’t read Outlook .msg files): only whether it was uploaded before was checked. If it is a .msg, save it as .eml.",
+      "offerWarningsHint": "The AI saw possible errors in this offer’s files. Look at them before approving it: they never stop the approval."
     },
     "quotes": {
       "docCount": "{pdfs} PDF · {emails, plural, one {# e-mail} other {# e-mails}}",

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { Sparkles } from "lucide-react";
-import type { DocumentFinding, PurchaseDocumentCheck } from "@repo/core/contract";
+import type { DocumentFinding, PurchaseDocumentCheck, SupplierOffer } from "@repo/core/contract";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
@@ -11,11 +11,34 @@ import { cn } from "@/lib/utils";
 import FormError from "../../../../components/FormError";
 import { Dot } from "../construction/pills";
 import { day, usePurchaseFormat } from "./format";
+import { duplicateHref, quoteHref } from "./links";
 import { touchLink } from "../../../../components/touch";
 
-// Presentational: the AI's review of an order's or an invoice's PDFs. It
-// only warns; staff mark warnings as seen or ask again. The containers
-// (OrderScreen, InvoiceScreen) run the actions and refresh while it runs.
+// Presentational: the AI's review of an order's or an invoice's PDFs, or of a
+// quote request's PDFs and e-mails. It only warns; staff mark warnings as seen
+// ("continue") or ask again (after correcting the file). The containers
+// (OrderScreen, InvoiceScreen, the quote page's QuoteChecks) run the actions
+// and refresh while it runs.
+
+/** Where a page's reviews are, for a link to them (an offer's warning pill). */
+export const CHECKS_ANCHOR = "revision-ia";
+
+/**
+ * An offer's warnings from the AI on its files, not yet marked as seen: a pill linking to them on its request's page,
+ * so the técnico sees them before approving. It never stops the approval.
+ */
+export function OfferWarningsPill({ offer }: { offer: Pick<SupplierOffer, "quoteId" | "warnings"> }) {
+  const t = useTranslations("purchasing.checks");
+  if (!offer.warnings) return null;
+  return (
+    <Link href={`${quoteHref(offer.quoteId)}#${CHECKS_ANCHOR}`} className={cn("rounded-full", touchLink)} title={t("offerWarningsHint")}>
+      <Badge variant="warn">
+        <Sparkles aria-hidden className="size-3" />
+        {t("status.warnings", { count: offer.warnings })}
+      </Badge>
+    </Link>
+  );
+}
 
 /** Whether a review is still under way (the page re-reads until it ends). */
 export const reviewing = (checks: PurchaseDocumentCheck[]) => checks.some((c) => c.status === "pending" || c.status === "running");
@@ -35,7 +58,7 @@ function CheckState({ check }: { check: PurchaseDocumentCheck }) {
   );
 }
 
-function Finding({ finding, duplicateHref }: { finding: DocumentFinding; duplicateHref: (finding: DocumentFinding) => string }) {
+function Finding({ finding }: { finding: DocumentFinding }) {
   const t = useTranslations("purchasing.checks.kinds");
   const locale = useLocale();
   return (
@@ -44,7 +67,7 @@ function Finding({ finding, duplicateHref }: { finding: DocumentFinding; duplica
       {finding.duplicate ? (
         <span className="text-meta text-muted-foreground">
           {t("duplicateOf")}{" "}
-          <Link href={duplicateHref(finding)} className={cn("font-medium text-brand-ink hover:text-primary", touchLink)}>
+          <Link href={duplicateHref(finding.duplicate)} className={cn("font-medium text-brand-ink hover:text-primary", touchLink)}>
             {finding.duplicate.label}
           </Link>
         </span>
@@ -61,7 +84,6 @@ export function DocumentChecks({
   canManage,
   pending,
   error,
-  duplicateHref,
   onRecheck,
   onDismiss,
 }: {
@@ -69,15 +91,13 @@ export function DocumentChecks({
   canManage: boolean;
   pending: boolean;
   error?: string;
-  /** Where the other copy of a duplicate is. */
-  duplicateHref: (finding: DocumentFinding) => string;
   onRecheck: (check: PurchaseDocumentCheck) => void;
   onDismiss: (check: PurchaseDocumentCheck) => void;
 }) {
   const t = useTranslations("purchasing.checks");
   const f = usePurchaseFormat();
   return (
-    <section className={cardVariants()} aria-labelledby="checks-title">
+    <section id={CHECKS_ANCHOR} className={cn(cardVariants(), "scroll-mt-4")} aria-labelledby="checks-title">
       <div>
         <h2 id="checks-title" className="flex items-center gap-2 text-[22px]">
           <Sparkles aria-hidden className="size-5 text-primary" />
@@ -111,7 +131,7 @@ export function DocumentChecks({
               {check.findings.length > 0 && (
                 <ul className={cn("m-0 flex list-none flex-col gap-1.5 border-l-2 p-0 pl-3", seen ? "border-border opacity-70" : "border-warn")}>
                   {check.findings.map((finding, index) => (
-                    <Finding key={index} finding={finding} duplicateHref={duplicateHref} />
+                    <Finding key={index} finding={finding} />
                   ))}
                 </ul>
               )}
@@ -120,7 +140,7 @@ export function DocumentChecks({
                   {seen
                     ? t("seen", { by: check.dismissedBy ?? "—", date: f.date(day(check.dismissedAt!)) })
                     : check.status === "skipped"
-                      ? t("skippedHint")
+                      ? t(check.reason === "unsupported" ? "unsupportedHint" : "skippedHint")
                       : t("checked", { date: f.date(day(check.checkedAt!)) })}
                 </p>
               )}

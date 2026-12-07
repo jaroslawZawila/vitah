@@ -1,5 +1,6 @@
 import { supplierQuotesService } from "@repo/core";
 import { readWithFiles, withContext } from "../../../../../../../lib/api";
+import { reviewed } from "../../../../../../../lib/review-documents";
 
 // POST /api/v1/purchases/quotes/:quoteId/offers { receivedOn, lines: [{ lineageId, amountCents }], notes? } as JSON,
 // or multipart with those as JSON in `data` and the offer's files in `files` → { offerId, code }: an offer received,
@@ -13,7 +14,7 @@ export async function POST(request: Request, { params }: Params) {
     request,
     async (ctx) => {
       const { fields, files } = await readWithFiles(request);
-      return supplierQuotesService.registerOffer(ctx, quoteId, fields, files);
+      return reviewed(ctx, await supplierQuotesService.registerOffer(ctx, quoteId, fields, files));
     },
     201,
   );

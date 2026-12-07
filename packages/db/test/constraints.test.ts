@@ -232,6 +232,16 @@ describe("amounts, shares and counts in range", () => {
   it("reviews exactly one file per document check", async () => {
     expect(await attempt(TREE, "update purchase_document_checks set payment_id = null where id = 'payment_check_a'")).toBe(CHECK);
     expect(await attempt(TREE, "update purchase_document_checks set invoice_file_id = 'invoice_file_a' where id = 'payment_check_a'")).toBe(CHECK);
+    expect(await attempt(TREE, "update purchase_document_checks set payment_id = 'payment_a' where id = 'quote_check_a'")).toBe(CHECK);
+  });
+
+  it("names an order exactly for an order's files: a quote request's file has none", async () => {
+    expect(await attempt(TREE, "update purchase_document_checks set order_id = null where id = 'payment_check_a'")).toBe(CHECK);
+    expect(await attempt(TREE, "update purchase_document_checks set order_id = 'order_a' where id = 'quote_check_a'")).toBe(CHECK);
+    // A check moved from an order's file to a quote's drops its order; still one check per file.
+    const move = "update purchase_document_checks set payment_id = null, order_id = null, quote_file_id = 'quote_file_a' where id = 'payment_check_a'";
+    expect(await attempt(TREE, move)).toBe("23505");
+    expect(await attempt(TREE + "delete from purchase_document_checks where id = 'quote_check_a';", move)).toBeNull();
   });
 });
 
@@ -332,6 +342,7 @@ describe("a row and its parent belong to the same tenant", () => {
         FOREIGN_KEY,
       );
     }
+    expect(await attempt(setup, "update purchase_document_checks set quote_file_id = 'quote_file_b' where id = 'quote_check_a'")).toBe(FOREIGN_KEY);
   });
 
   it("refuses another tenant's photo on a hito, and another tenant's user's two-step secret", async () => {

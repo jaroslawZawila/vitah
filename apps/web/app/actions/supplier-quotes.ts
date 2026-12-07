@@ -66,13 +66,16 @@ export async function getApprovedOffers() {
 
 const write = (fn: Parameters<typeof mutateDashboard>[1]) => mutateDashboard(null, fn);
 
+/** A write that adds files to a request's folder: the AI reviews them after the response. */
+const upload = (fn: Parameters<typeof mutateDashboard>[1]) => mutateDashboard(null, fn, { review: true });
+
 /** FormData: `data` (JSON: SupplierQuoteInput, with `idempotencyKey`) and `files`. → the new request's id too. */
 export async function createQuoteAction(
   projectId: string,
   formData: FormData,
 ): Promise<(NonNullable<ObraState> & { quoteId?: string }) | null> {
   let made: { quoteId: string } | undefined;
-  const state = await write(async (ctx) => {
+  const state = await upload(async (ctx) => {
     const { fields, files } = fieldsWithFiles(formData);
     made = await svc.createQuote(ctx, projectId, fields, files);
   });
@@ -85,7 +88,7 @@ export async function registerOfferAction(
   formData: FormData,
 ): Promise<(NonNullable<ObraState> & { code?: string }) | null> {
   let made: { offerId: string; code: string } | undefined;
-  const state = await write(async (ctx) => {
+  const state = await upload(async (ctx) => {
     const { fields, files } = fieldsWithFiles(formData);
     made = await svc.registerOffer(ctx, quoteId, fields, files);
   });
@@ -94,7 +97,7 @@ export async function registerOfferAction(
 
 /** FormData: `files` (and `data` with `offerId`, for an offer's). */
 export async function addQuoteFilesAction(quoteId: string, formData: FormData): Promise<ObraState> {
-  return write(async (ctx) => {
+  return upload(async (ctx) => {
     const { fields, files } = fieldsWithFiles(formData);
     await svc.addQuoteFiles(ctx, quoteId, files, typeof fields.offerId === "string" ? fields.offerId : undefined);
   });
