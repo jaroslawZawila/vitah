@@ -3331,7 +3331,8 @@
         "rejected": "Rejected",
         "cancelled": "Cancelled",
         "ordered": "Order {number} created",
-        "reopened": "{number} cancelled: approved again, it can be ordered again"
+        "reopened": "{number} cancelled: approved again, it can be ordered again",
+        "restored": "{number} reactivated: the request is ordered in it again"
       },
       "amended": "Change order {number}: {amount} €",
       "other": "Change recorded"
@@ -3471,6 +3472,7 @@
       "line_taken": "One of its budget lines already has another approved offer.",
       "offer_not_received": "This offer can no longer be approved: it is approved or cancelled.",
       "offer_unavailable": "This order cannot be reactivated: its offer was approved in another order, cancelled, or one of its lines already has another approved offer.",
+      "request_unavailable": "This order cannot be reactivated: the request it was made from was ordered again or cancelled.",
       "missing_documents": "A PDF or an e-mail is missing. Confirm “Save anyway” to save it like this.",
       "invalid_iban": "The IBAN is not valid: check its digits.",
       "not_approved": "One of the invoices is not approved.",

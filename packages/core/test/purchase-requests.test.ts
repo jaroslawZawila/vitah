@@ -184,6 +184,55 @@ describe("purchase requests", () => {
     expect((await svc.getRequest(s.ctx, requestId)).status).toBe("ordered");
   });
 
+  it("is ordered into its order again when that order is reactivated", async () => {
+    const s = await setup();
+    const { requestId } = await svc.createRequest(s.ctx, s.project.id, request(s));
+    await svc.decideRequest(s.admin, requestId, { decision: "approve" });
+    const order = await purchasingService.createPurchase(s.ctx, s.project.id, orderOf(s, requestId));
+    await purchasingService.setPurchaseStatus(s.ctx, order.orderId, { status: "cancelled" });
+
+    await purchasingService.setPurchaseStatus(s.ctx, order.orderId, { status: "pending" });
+    const restored = await svc.getRequest(s.ctx, requestId);
+    expect(restored).toMatchObject({ status: "ordered", order: { id: order.orderId, number: order.number } });
+    expect(restored.events[0]).toMatchObject({ action: "restored", detail: { orderId: order.orderId, number: order.number } });
+    // Now ordered, it can't make a second order.
+    await expect(purchasingService.createPurchase(s.ctx, s.project.id, orderOf(s, requestId))).rejects.toMatchObject({ code: "request_not_approved" });
+  });
+
+  it("keeps a reactivated order cancelled when its request was ordered again or withdrawn meanwhile", async () => {
+    const s = await setup();
+    const { requestId } = await svc.createRequest(s.ctx, s.project.id, request(s));
+    await svc.decideRequest(s.admin, requestId, { decision: "approve" });
+    const first = await purchasingService.createPurchase(s.ctx, s.project.id, orderOf(s, requestId));
+    await purchasingService.setPurchaseStatus(s.ctx, first.orderId, { status: "cancelled" });
+    const second = await purchasingService.createPurchase(s.ctx, s.project.id, orderOf(s, requestId));
+
+    // Ordered again: the first order can't take it back.
+    await expect(purchasingService.setPurchaseStatus(s.ctx, first.orderId, { status: "pending" })).rejects.toMatchObject({
+      code: "request_unavailable",
+      status: 409,
+    });
+    expect((await purchasingService.getPurchase(s.ctx, first.orderId)).status).toBe("cancelled");
+    expect((await svc.getRequest(s.ctx, requestId)).order).toEqual({ id: second.orderId, number: second.number });
+
+    // Withdrawn: the same.
+    await purchasingService.setPurchaseStatus(s.ctx, second.orderId, { status: "cancelled" });
+    await svc.cancelRequest(s.ctx, requestId);
+    await expect(purchasingService.setPurchaseStatus(s.ctx, second.orderId, { status: "pending" })).rejects.toMatchObject({
+      code: "request_unavailable",
+    });
+    expect((await purchasingService.getPurchase(s.ctx, second.orderId)).status).toBe("cancelled");
+    expect((await svc.getRequest(s.ctx, requestId)).status).toBe("cancelled");
+  });
+
+  it("reactivates an order made without a request as before", async () => {
+    const s = await setup();
+    const own = await purchasingService.createPurchase(s.ctx, s.project.id, orderOf(s, "", { requestId: undefined }));
+    await purchasingService.setPurchaseStatus(s.ctx, own.orderId, { status: "cancelled" });
+    await purchasingService.setPurchaseStatus(s.ctx, own.orderId, { status: "pending" });
+    expect((await purchasingService.getPurchase(s.ctx, own.orderId)).status).toBe("pending");
+  });
+
   it("keeps another editor's change: an edit writes only what it changes", async () => {
     const s = await setup();
     const { requestId } = await svc.createRequest(s.ctx, s.project.id, request(s));
