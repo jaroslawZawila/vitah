@@ -1,4 +1,4 @@
-import { and, eq, purchaseRequestEvents, purchaseRequests, sql, type SQL } from "@repo/db";
+import { and, eq, purchaseOrderEvents, purchaseRequestEvents, purchaseRequests, sql, type SQL } from "@repo/db";
 import type { Ctx } from "./context";
 import type { PurchaseRequestStatus } from "./contract";
 import { fail } from "./obra-data";
@@ -68,4 +68,36 @@ export async function reopenRequestOf(tx: Tx, ctx: Ctx, order: { id: string; num
     .where(and(eq(purchaseRequests.orderId, order.id), eq(purchaseRequests.tenantId, ctx.tenantId), eq(purchaseRequests.status, "ordered")))
     .returning({ id: purchaseRequests.id });
   if (request) await logRequestEvent(tx, ctx, request.id, "reopened", { orderId: order.id, number: order.number });
+}
+
+/**
+ * In `tx`, when a cancelled order is set back to an active status: the request it was made from (its "created" event
+ * names it) is ordered into it again, so one request never ends up in two orders nor approved beside its own order.
+ * Refused (`request_unavailable`) when that request was ordered again elsewhere or withdrawn meanwhile: the order then
+ * stays cancelled. An order made without a request has none.
+ */
+export async function relinkRequestOf(tx: Tx, ctx: Ctx, order: { id: string; number: number }) {
+  const [made] = await tx
+    .select({ requestId: sql<string | null>`${purchaseOrderEvents.detail} ->> 'requestId'` })
+    .from(purchaseOrderEvents)
+    .where(
+      and(
+        eq(purchaseOrderEvents.orderId, order.id),
+        eq(purchaseOrderEvents.tenantId, ctx.tenantId),
+        eq(purchaseOrderEvents.action, "created"),
+      ),
+    )
+    .limit(1);
+  const requestId = made?.requestId;
+  if (!requestId) return;
+  const [request] = await tx
+    .select({ status: purchaseRequests.status, orderId: purchaseRequests.orderId })
+    .from(purchaseRequests)
+    .where(and(eq(purchaseRequests.id, requestId), eq(purchaseRequests.tenantId, ctx.tenantId)))
+    .for("update");
+  if (!request) return;
+  if (request.status === "ordered" && request.orderId === order.id) return;
+  if (request.status !== "approved") fail("request_unavailable");
+  await tx.update(purchaseRequests).set({ status: "ordered", orderId: order.id }).where(eq(purchaseRequests.id, requestId));
+  await logRequestEvent(tx, ctx, requestId, "restored", { orderId: order.id, number: order.number });
 }

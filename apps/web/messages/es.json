@@ -3331,7 +3331,8 @@
         "rejected": "Rechazada",
         "cancelled": "Cancelada",
         "ordered": "Pedido {number} creado",
-        "reopened": "{number} cancelado: aprobada de nuevo, se puede volver a pedir"
+        "reopened": "{number} cancelado: aprobada de nuevo, se puede volver a pedir",
+        "restored": "{number} reactivado: la solicitud vuelve a estar pedida en él"
       },
       "amended": "Modificado nº {number}: {amount} €",
       "other": "Cambio registrado"
@@ -3471,6 +3472,7 @@
       "line_taken": "Una de sus partidas ya tiene otra oferta aprobada.",
       "offer_not_received": "Esta oferta ya no se puede aprobar: está aprobada o anulada.",
       "offer_unavailable": "Este pedido no puede reactivarse: su oferta se ha aprobado en otro pedido, se ha anulado, o una de sus partidas tiene ya otra oferta aprobada.",
+      "request_unavailable": "Este pedido no puede reactivarse: la solicitud de la que salió se ha vuelto a pedir o se ha cancelado.",
       "missing_documents": "Falta un PDF o un correo. Confirma «Guardar igualmente» para guardarla así.",
       "invalid_iban": "El IBAN no es válido: revisa los dígitos.",
       "not_approved": "Una de las facturas no está aprobada.",

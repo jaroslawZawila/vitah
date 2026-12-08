@@ -70,7 +70,7 @@ import { orderLabelSql } from "./sql-labels";
 import { loadDocuments, ordersWithDocuments } from "./purchase-document-data";
 import { loadAmendments } from "./purchase-amendment-data";
 import { loadChecks } from "./purchase-check-data";
-import { orderRequest, reopenRequestOf } from "./purchase-request-data";
+import { orderRequest, relinkRequestOf, reopenRequestOf } from "./purchase-request-data";
 import { relinkOfferOf, reopenOfferOf } from "./supplier-offer-data";
 import { addInvoicing, isDueSoon, purchaseProgress, termsOf } from "./purchase-calc";
 import {
@@ -1225,7 +1225,8 @@ export async function setPurchaseStatus(ctx: Ctx, orderId: string, input: Record
       await reopenRequestOf(tx, ctx, order);
       await reopenOfferOf(tx, ctx, order);
     } else if (order.status === "cancelled") {
-      // Reactivated: it takes back the offer it was made from, or stays cancelled if that offer moved on.
+      // Reactivated: it takes back the request or offer it was made from, or stays cancelled if that one moved on.
+      await relinkRequestOf(tx, ctx, order);
       await relinkOfferOf(tx, ctx, order);
     }
   });

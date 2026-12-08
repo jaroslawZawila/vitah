@@ -450,7 +450,8 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   Administración (and admins) ask one supplier for an offer on a subject of an obra (`supplier_quotes`, with its PDFs and
   e-mails), register the offers received (`supplier_offers`, coded SUBJECT-PRVnnn-NNN, split across budget lines); the
   técnico's «Aprobar oferta» (admins/managers, on the obra's `compras?vista=ofertas`, offers compared by chapter) makes
-  the pending order («Pedido en tramitación») in the same transaction; cancelling that order gives the offer back
+  the pending order («Pedido en tramitación») in the same transaction; cancelling that order gives the offer back and
+  reactivating it takes it back (`relinkOfferOf`; 409 `offer_unavailable`, the order stays cancelled, if it moved on)
 - **One flow, one list** (CV-02; `packages/core/src/purchase-flow.ts`, `purchaseFlowService.listPurchaseFlow`, types
   `PurchaseFlow*` in `@repo/core/contract`): every purchase is one row at its stage, `PURCHASE_FLOW_STAGES`: requested
   (a quote request with no offer waiting) → offer_received (offers waiting: their count, the latest one's amount) →
@@ -465,7 +466,9 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   `PurchasingCounts.requests`; their rows are history (never deleted). An order made from one still names its SOL-
   number, without a link. What they were: the obra asked for material or a subcontract on some contract lines with an
   estimate (`purchase_requests` SOL-001, `purchase_request_lines`), an admin approved or rejected it, and an approved one
-  became an order linked to it (`purchase_requests.order_id`); every change in `purchase_request_events`
+  became an order linked to it (`purchase_requests.order_id`); cancelling the order approves it again, reactivating the
+  order takes it back (`relinkRequestOf`; 409 `request_unavailable` if it was ordered again or withdrawn); every change
+  in `purchase_request_events`
 - Modificados (`packages/core/src/purchase-amendments.ts`, `purchaseAmendmentsService`; loader in
   `purchase-amendment-data.ts`): a placed order changes formally by a numbered modificado (`purchase_order_amendments`:
   reason, signed day ≤ today, amounts before and after, the line changes, optionally its signed PDF as one of the
