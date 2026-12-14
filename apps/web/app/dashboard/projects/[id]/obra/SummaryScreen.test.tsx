@@ -43,17 +43,17 @@ describe("SummaryScreen", () => {
     // The first figures, all without VAT: the total budgeted (margins in), the current cost, the global value.
     const figures = within(screen.getByRole("region", { name: "Cifras de la obra" }));
     const card = (label: string) => figures.getByText(label).parentElement!;
-    expect(card("Total presupuestado · sin IVA")).toHaveTextContent("621.480,00 €");
-    expect(card("Total presupuestado · sin IVA")).toHaveTextContent("Precio del contrato, con gastos asociados y beneficio industrial · Rev.1");
-    expect(card("Coste actual · sin IVA")).toHaveTextContent("150.000,00 €");
-    expect(card("Coste actual · sin IVA")).toHaveTextContent("Facturado por proveedores en Compras");
+    expect(card("Total presupuestado")).toHaveTextContent("621.480,00 €");
+    expect(card("Total presupuestado")).toHaveTextContent("Precio del contrato, con gastos asociados y beneficio industrial · Rev.1");
+    expect(card("Coste actual")).toHaveTextContent("150.000,00 €");
+    expect(card("Coste actual")).toHaveTextContent("Facturado por proveedores en Compras");
     // Not the total less the current cost (that would just repeat the total before any invoice): the expected margin.
-    expect(card("Valor global · sin IVA")).toHaveTextContent("341.312,00 € · 54,92 %");
-    expect(card("Valor global · sin IVA")).toHaveTextContent("Margen previsto: total presupuestado menos coste previsto (280.168,00 €)");
+    expect(card("Valor global")).toHaveTextContent("341.312,00 € · 54,92 %");
+    expect(card("Valor global")).toHaveTextContent("Margen previsto: total presupuestado menos coste previsto (280.168,00 €)");
     // The old four cards are gone: the chapters, cost, sales and schedule have their own tabs.
     expect(screen.queryByRole("region", { name: "Indicadores" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Coste · sin IVA")).not.toBeInTheDocument();
-    expect(screen.queryByText("Venta · sin IVA")).not.toBeInTheDocument();
+    expect(screen.queryByText("Coste")).not.toBeInTheDocument();
+    expect(screen.queryByText("Venta")).not.toBeInTheDocument();
     expect(screen.queryByText("Finalizados con retraso")).not.toBeInTheDocument();
     expect(screen.queryByText("de 6 finalizados")).not.toBeInTheDocument();
   });
@@ -63,12 +63,12 @@ describe("SummaryScreen", () => {
       control: { ...control, cost: { ...control.cost, forecastCents: 70_000_000 }, globalValue: { cents: -7_852_000, bp: -1_263 } },
     });
     const figures = within(screen.getByRole("region", { name: "Cifras de la obra" }));
-    expect(figures.getByText("Valor global · sin IVA").parentElement).toHaveTextContent("−78.520,00 € · −12,63 %");
+    expect(figures.getByText("Valor global").parentElement).toHaveTextContent("−78.520,00 € · −12,63 %");
   });
 
   it("keeps the table's footnote on cost and chapter 20", () => {
     renderScreen();
-    expect(screen.getByText(/^Importes en euros, a coste y sin IVA\. Imprevistos \(cap\. 20, .+ €\) quedan como reserva, fuera del total\./)).toBeInTheDocument();
+    expect(screen.getByText(/^Importes en euros, a coste\. Imprevistos \(cap\. 20, .+ €\) quedan como reserva, fuera del total\./)).toBeInTheDocument();
   });
 
   it("warns about late deliveries without changing anything", () => {
@@ -155,7 +155,7 @@ describe("SummaryScreen", () => {
     expect(hito.getByText("H3")).toBeInTheDocument();
     expect(hito.getByText("Estructura Steel Frame")).toBeInTheDocument();
     expect(hito.getByText("Facturado")).toBeInTheDocument();
-    expect(hito.getByText("Importe · sin IVA").nextElementSibling).toHaveTextContent("93.222,00 €");
+    expect(hito.getByText("Importe").nextElementSibling).toHaveTextContent("93.222,00 €");
     expect(hito.getByText("Capítulos finalizados").nextElementSibling).toHaveTextContent("1 de 1");
     expect(hito.queryByText("H4")).not.toBeInTheDocument();
     expect(hito.queryByText("H6")).not.toBeInTheDocument();

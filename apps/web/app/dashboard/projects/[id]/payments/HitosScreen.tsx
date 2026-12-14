@@ -17,7 +17,6 @@ import HitoTable, { HitoCards } from "../components/obra/HitoTable";
 import Kpi from "../components/obra/Kpi";
 import PlanForm from "../components/obra/PlanForm";
 import { useObraAction } from "../components/obra/useObraAction";
-import { useVatLabel } from "../../../components/vat-basis";
 import TabHeader from "../components/TabHeader";
 
 /** The payment plan H0–H9: what is collected, due and still to invoice. */
@@ -34,7 +33,6 @@ export default function HitosScreen({
 }) {
   const t = useTranslations("obra.payments");
   const f = useObraFormat();
-  const vat = useVatLabel();
   const [planOpen, setPlanOpen] = useState(false);
   const { state, pending, run, reset } = useObraAction();
   const total = obra.budget?.totalCents ?? 0;
@@ -67,12 +65,12 @@ export default function HitosScreen({
       <section className="grid gap-3.5 md:grid-cols-3">
         <Kpi
           highlight
-          label={vat(t("collected"), "excl")}
+          label={t("collected")}
           value={f.money(obra.paidCents)}
           hints={[t("collectedHint", { count: count("paid"), pct: f.ratio(obra.paidCents, total) })]}
         />
         <Kpi
-          label={vat(t("invoiced"), "excl")}
+          label={t("invoiced")}
           value={f.money(obra.invoicedUnpaidCents)}
           hints={[
             invoiced?.dueOn
@@ -81,7 +79,7 @@ export default function HitosScreen({
           ]}
         />
         <Kpi
-          label={vat(t("toInvoice"), "excl")}
+          label={t("toInvoice")}
           value={f.money(obra.toInvoiceCents)}
           hints={[
             t("toInvoiceHint", {

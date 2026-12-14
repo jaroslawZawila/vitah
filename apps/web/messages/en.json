@@ -651,7 +651,7 @@
     },
     "payments": {
       "title": "Payments",
-      "summary": "Payment plan H0–H9 · {total} ex VAT · fixed price · due 5 business days after the acta",
+      "summary": "Payment plan H0–H9 · {total} · fixed price · due 5 business days after the acta",
       "noBudget": "No accepted budget: amounts show once a revision is accepted.",
       "editPlan": "Edit % and chapters",
       "collected": "Collected",
@@ -983,7 +983,7 @@
         "deviation": "Deviation",
         "contractedLines": "{contracted} of {total} lines closed",
         "total": "Total · {count, plural, one {# chapter} other {# chapters}} at cost",
-        "footnote": "Amounts in euros, at cost, excl. VAT. Contingencies (ch. 20, {contingency} €) are kept as a reserve, outside the total. Deviation = contracted − budgeted cost, only on closed lines: positive is an overrun, negative a saving."
+        "footnote": "Amounts in euros, at cost. Contingencies (ch. 20, {contingency} €) are kept as a reserve, outside the total. Deviation = contracted − budgeted cost, only on closed lines: positive is an overrun, negative a saving."
       },
       "milestones": {
         "title": "Next payment milestone",
@@ -1178,7 +1178,7 @@
       "description": "What we expected to pay for each budget line against what has been contracted. Read-only.",
       "costFrom": "Budgeted cost:",
       "budgetRevision": "Budget Rev.{number}",
-      "atCost": "(at cost, excl. VAT, never the sale price; without chapter 20, the contingency reserve)",
+      "atCost": "(at cost, never the sale price; without chapter 20, the contingency reserve)",
       "contractedFrom": "Contracted:",
       "contracting": "Contracting",
       "filter": {
@@ -1236,7 +1236,7 @@
       "missing": "waiting for {chapters}",
       "seeInvoice": "See invoice",
       "total": "Total",
-      "legendNote": "Amounts in euros, before VAT. There is no partial invoicing: each milestone is invoiced for its agreed amount.",
+      "legendNote": "Amounts in euros. There is no partial invoicing: each milestone is invoiced for its agreed amount.",
       "requestsTitle": "Invoice requests",
       "requestsHint": "Finishing a milestone's last chapter creates them. Never two for the same milestone.",
       "noRequests": "No requests yet.",
@@ -3218,7 +3218,7 @@
         "no": "No",
         "open": "open",
         "gone": "No longer in the accepted budget",
-        "total": "Order total (excl. VAT)",
+        "total": "Order total",
         "closedNote": "A closed line (by this order or another) counts its deviation: everything contracted for it − its cost. Open lines don't count until they are closed.",
         "openNote": "None of this order's lines is closed: what is contracted adds up, but their deviation doesn't count until they are closed."
       },
@@ -4004,16 +4004,13 @@
       },
       "form": {
         "title": "New request",
-        "subjectCode": "Subject code",
-        "subjectCodeHint": "2 to 8 letters or digits, e.g. EST.",
+        "chapter": "Budget chapter",
+        "pickChapter": "Pick a chapter",
+        "chapterOption": "{code} · {name} ({subjectCode})",
+        "chapterHint": "It gives the subject’s code, which starts the codes of its offers (e.g. EST-PRV025-003).",
         "subject": "Subject or supply",
         "supplier": "Supplier",
         "supplierHint": "Registered suppliers only.",
-        "kind": "Type",
-        "kinds": {
-          "material": "Material",
-          "subcontract": "Subcontract"
-        },
         "requestedOn": "Request date",
         "noAnswerDate": "There is no answer date.",
         "files": "Documents (PDF and .eml or .msg e-mails)",
@@ -4046,7 +4043,6 @@
         "contracted": "already contracted {amount}",
         "amountFor": "Amount for {line}",
         "total": "Offer amount:",
-        "withoutVat": "without VAT",
         "files": "The offer's documents",
         "notes": "Notes",
         "cancel": "Cancel",
@@ -4055,7 +4051,6 @@
       },
       "offer": {
         "received": "Received on {date}",
-        "withoutVat": "without VAT",
         "lineGone": "Line no longer in the budget",
         "cost": "Planned cost {amount}",
         "approvedBy": "Approved by {name} on {date}",
@@ -4123,7 +4118,6 @@
     }
   },
   "vatBasis": {
-    "excl": "{label} · excl. VAT",
     "incl": "{label} · incl. VAT"
   },
   "obraPicker": {
@@ -4486,7 +4480,7 @@
       "pendingSignatures": "Waiting for Administration to check the signatures.",
       "signedBy": "Signatures checked by {name} on {date}.",
       "hitos": "The revision's payment milestones",
-      "hitosHint": "As they are in the accepted revision, without VAT."
+      "hitosHint": "As they are in the accepted revision."
     }
   },
   "remittances": {

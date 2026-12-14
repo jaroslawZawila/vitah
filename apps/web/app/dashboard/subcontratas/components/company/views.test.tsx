@@ -148,7 +148,7 @@ describe("a material supplier", () => {
     expect(table.getByRole("link", { name: "PED-049" })).toHaveAttribute("href", "/dashboard/projects/p-1/compras/order-49");
     expect(table.getByRole("link", { name: "VTH-26-003" })).toHaveAttribute("href", "/dashboard/projects/p-3/compras");
     expect(table.getByText("3 d tarde")).toBeInTheDocument();
-    expect(table.getByText("Contratado con este proveedor · sin IVA").closest("tr")).toHaveTextContent("4.380,00");
+    expect(table.getByText("Contratado con este proveedor").closest("tr")).toHaveTextContent("4.380,00");
     expect(screen.getByRole("heading", { name: "Sin documentación CAE" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Contacto" })).toBeInTheDocument();
   });

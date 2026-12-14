@@ -24,8 +24,8 @@ import {
   CONTINGENCY_CHAPTER,
   MAX_DOCUMENT_BYTES,
   QUOTE_FILE_EXTENSIONS,
-  canTakeOrder,
   offerCode,
+  subjectCodeOfChapter,
   supplierCodeOf,
   type ApprovedOffers,
   type ProjectOffers,
@@ -37,10 +37,11 @@ import {
   type SupplierQuoteListItem,
   type TenantQuotes,
 } from "./contract";
+import { TEMPLATE_CHAPTERS } from "./budget-template";
 import { idempotent, type Once } from "./idempotency";
 import { parse } from "./inputs/fields";
 import { cancelQuoteSchema, newOfferSchema, newQuoteSchema } from "./inputs/supplier-quotes";
-import { fail, groupBy, requireProject, userName, userNamesById } from "./obra-data";
+import { fail, groupBy, loadBudget, requireProject, userName, userNamesById } from "./obra-data";
 import { inLiveProject, projectInTenant, projectNotDeleted, type Tx } from "./project-client";
 import { loadQuoteChecks, offerWarnings } from "./purchase-check-data";
 import {
@@ -57,9 +58,11 @@ import {
   MAX_EVENTS,
   contractLines,
   contractedLines,
+  linesOfContract,
   loadProjectOrders,
   placeLinkedOrder,
-  requireSupplier,
+  requireSupplierKind,
+  type ContractChapters,
 } from "./purchasing";
 import { logQuoteEvent } from "./supplier-offer-data";
 import { ensureSupplierNumber } from "./supplier-number";
@@ -422,13 +425,13 @@ async function nextSequence(run: Tx | typeof db, projectId: string) {
 /** What the new-request and new-offer forms offer for an obra. */
 export async function getQuoteForm(ctx: Ctx, projectId: string): Promise<SupplierQuoteForm> {
   // The project's row once (it is the tenant's and not deleted, or nothing).
-  const [[project], suppliers, budget, { contracts }, next] = await Promise.all([
+  const [[project], suppliers, { costChapters }, { contracts }, next] = await Promise.all([
     db
       .select({ id: projects.id, ref: projects.ref, address: projects.address })
       .from(projects)
       .where(projectInTenant(ctx.tenantId, projectId)),
     listQuoteSuppliers(ctx),
-    contractLines(ctx.tenantId, projectId),
+    loadBudget(ctx.tenantId, projectId),
     loadProjectOrders(ctx.tenantId, projectId),
     nextSequence(db, projectId),
   ]);
@@ -436,7 +439,8 @@ export async function getQuoteForm(ctx: Ctx, projectId: string): Promise<Supplie
   return {
     project,
     suppliers,
-    lines: [...budget.values()]
+    chapters: quoteChapters(costChapters),
+    lines: [...linesOfContract(costChapters).values()]
       .filter((line) => line.chapterCode !== CONTINGENCY_CHAPTER)
       .map((line) => ({
         lineageId: line.lineageId,
@@ -476,7 +480,34 @@ export async function listApprovedOffers(ctx: Ctx): Promise<ApprovedOffers> {
   return { offers: offers.sort((a, b) => (b.approvedAt ?? "").localeCompare(a.approvedAt ?? "")) };
 }
 
-/** The tenant's suppliers, for a new request's form: those that can take a subcontract say so. */
+/**
+ * The budget chapters a new request can be for, each with the subject code it gives: the fixed ones (the contingency
+ * reserve aside: "03" → "EST") under the name the obra's contract gives them, then the options that contract
+ * includes, whose code is their own ("OP1"). Without an obra, or before its contract, the fixed ones as the template
+ * names them.
+ */
+export async function listQuoteChapters(ctx: Ctx, projectId?: string) {
+  return quoteChapters(projectId ? (await loadBudget(ctx.tenantId, projectId)).costChapters : []);
+}
+
+function quoteChapters(contract: ContractChapters): SupplierQuoteForm["chapters"] {
+  const names = new Map(contract.map((c) => [c.code, c.name]));
+  return [
+    ...TEMPLATE_CHAPTERS.flatMap(({ code, name }) => {
+      const subjectCode = subjectCodeOfChapter(code);
+      return subjectCode ? [{ code, name: names.get(code) ?? name, subjectCode }] : [];
+    }),
+    ...contract.filter((c) => c.kind === "option").map(({ code, name }) => ({ code, name, subjectCode: code })),
+  ];
+}
+
+/** What a new request picks from, whether or not its obra is chosen yet: the suppliers and the chapters. */
+export async function getNewQuoteChoices(ctx: Ctx, projectId?: string) {
+  const [suppliers, chapters] = await Promise.all([listQuoteSuppliers(ctx), listQuoteChapters(ctx, projectId)]);
+  return { suppliers, chapters };
+}
+
+/** The tenant's suppliers, for a new request's form, each with whether it only supplies material. */
 export async function listQuoteSuppliers(ctx: Ctx): Promise<SupplierQuoteForm["suppliers"]> {
   const rows = await db
     .select({
@@ -518,14 +549,25 @@ export async function openQuoteFile(ctx: Ctx, quoteId: string, fileId: string): 
 // ─── Writes ──────────────────────────────────────────────────────────────────
 
 /**
- * Body: { subcontractorId, kind, subjectCode, subject, requestedOn, notes?, saveIncomplete?, idempotencyKey? },
- * and its files (PDFs, .eml, .msg). Without a PDF or without an e-mail it is refused (`missing_documents`)
- * unless `saveIncomplete`, and then it is flagged. → { quoteId }
+ * Body: { subcontractorId, chapterCode, subject, requestedOn, notes?, saveIncomplete?, idempotencyKey? }, and its
+ * files (PDFs, .eml, .msg). The subject's code is the chapter's (`subjectCodeOfChapter`) and the kind what the
+ * supplier is (`kindOfSupplier`); an older client's `subjectCode` (when it names no chapter) and `kind` are still
+ * taken. Without a PDF or without an e-mail it is refused (`missing_documents`) unless `saveIncomplete`, and then
+ * it is flagged. → { quoteId }
  */
 export async function createQuote(ctx: Ctx, projectId: string, input: Record<string, unknown>, files: unknown[] = []) {
   requireAdministration(ctx);
   return idempotent<{ quoteId: string }>(ctx, "purchase.quote.create", { projectId }, { ...input, files }, (once) =>
     makeQuote(ctx, projectId, input, files, once),
+  );
+}
+
+/** The subject code of a chapter of this obra a request can be for (`listQuoteChapters`), or `invalid_input`. */
+async function chapterSubjectCode(ctx: Ctx, projectId: string, chapterCode: string) {
+  return (
+    subjectCodeOfChapter(chapterCode) ??
+    (await listQuoteChapters(ctx, projectId)).find((c) => c.code === chapterCode)?.subjectCode ??
+    fail("invalid_input")
   );
 }
 
@@ -537,8 +579,13 @@ async function makeQuote(
   once: Once<{ quoteId: string }>,
 ) {
   await requireProject(ctx.tenantId, projectId);
-  const { subcontractorId: supplierId, kind, saveIncomplete, ...fields } = parse(newQuoteSchema, input);
-  const [subcontractorId, checked] = await Promise.all([requireSupplier(ctx, supplierId, kind), checkFiles(files)]);
+  const { subcontractorId, kind: givenKind, chapterCode, subjectCode: typedCode, saveIncomplete, ...fields } = parse(
+    newQuoteSchema,
+    input,
+  );
+  const subjectCode =
+    (chapterCode ? await chapterSubjectCode(ctx, projectId, chapterCode) : typedCode) ?? fail("missing_fields");
+  const [kind, checked] = await Promise.all([requireSupplierKind(ctx, subcontractorId, givenKind), checkFiles(files)]);
   const complete = checked.some((f) => f.kind === "pdf") && checked.some((f) => f.kind === "email");
   if (!complete && !saveIncomplete) fail("missing_documents");
   const quoteId = crypto.randomUUID();
@@ -553,6 +600,7 @@ async function makeQuote(
           projectId,
           subcontractorId,
           kind,
+          subjectCode,
           ...fields,
           incompleteDocs: !complete,
           createdById: ctx.userId,

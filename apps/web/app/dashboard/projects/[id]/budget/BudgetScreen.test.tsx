@@ -140,13 +140,13 @@ describe("BudgetScreen", () => {
   it("leads with the works' price and its margins, then the chapters, the AI's checks last", async () => {
     renderScreen();
 
-    const work = screen.getByText("Importe de la obra · sin IVA").parentElement!;
+    const work = screen.getByText("Importe de la obra").parentElement!;
     expect(work).toHaveTextContent(/38\.554,78/);
     expect(work).toHaveTextContent(/Coste 28\.916,08/);
     expect(work).toHaveTextContent(/Margen bruto 25\s%\ssobre la venta/);
     expect(screen.getByText("Beneficio industrial").parentElement).toHaveTextContent(/3\.469,93/);
     expect(screen.getByText("Gastos asociados").parentElement).toHaveTextContent(/6\.168,76/);
-    expect(screen.getByText("€/m² construido · sin IVA").parentElement).toHaveTextContent("184,91 m² construidos");
+    expect(screen.getByText("€/m² construido").parentElement).toHaveTextContent("184,91 m² construidos");
     // Under the chapters: the cost, then each margin in % and €.
     expect(screen.getByText(/Coste de ejecución/)).toBeInTheDocument();
     // It counts chapter 20; the Obra tab's cost doesn't, so the reserve reconciles the two.

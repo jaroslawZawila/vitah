@@ -19,12 +19,15 @@ export default function NewQuoteScreen({
   projectId,
   options,
   suppliers,
+  chapters,
   today,
 }: {
   projectId: string | null;
   options: ObraOption[];
   /** The suppliers to ask, once an obra is picked. */
   suppliers: SupplierQuoteForm["suppliers"] | null;
+  /** The budget chapters a request can be for. */
+  chapters: SupplierQuoteForm["chapters"];
   today: string;
 }) {
   const t = useTranslations("purchasing.flow.newQuotePage");
@@ -60,7 +63,15 @@ export default function NewQuoteScreen({
       </header>
       <ObraPicker options={options} currentId={projectId ?? ""} onSelect={(id) => router.replace(newQuoteHref(id))} />
       {projectId && suppliers ? (
-        <NewQuoteForm suppliers={suppliers} today={today} pending={pending} error={error} onSubmit={create} onCancel={() => router.push(back)} />
+        <NewQuoteForm
+          suppliers={suppliers}
+          chapters={chapters}
+          today={today}
+          pending={pending}
+          error={error}
+          onSubmit={create}
+          onCancel={() => router.push(back)}
+        />
       ) : (
         <p className="text-meta text-muted-foreground">{t("pickObra")}</p>
       )}

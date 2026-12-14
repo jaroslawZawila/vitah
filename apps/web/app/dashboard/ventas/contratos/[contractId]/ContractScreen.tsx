@@ -21,14 +21,12 @@ import { addContractFileAction, confirmSignedAction } from "../../../../actions/
 import BackLink from "../../../components/BackLink";
 import FormError from "../../../components/FormError";
 import { touchLink } from "../../../components/touch";
-import { useVatLabel } from "../../../components/vat-basis";
 
 const fileUrl = (contractId: string, fileId: string) => `/api/v1/sales/contracts/${contractId}/files/${fileId}`;
 
 export default function ContractScreen({ contract, canWrite }: { contract: SalesContractDetail; canWrite: boolean }) {
   const t = useTranslations("sales.contract");
   const f = useFormat();
-  const vat = useVatLabel();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -84,7 +82,7 @@ export default function ContractScreen({ contract, canWrite }: { contract: Sales
             address: contract.address,
             number: String(contract.revisionNumber).padStart(2, "0"),
           })}{" "}
-          · {vat(f.money(contract.amountCents), "excl")}
+          · {f.money(contract.amountCents)}
         </p>
       </header>
       <FormError namespace="sales.errors" error={error} />

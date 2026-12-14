@@ -10,7 +10,6 @@ import { cn } from "@/lib/utils";
 import { DOC_STATE_VARIANT, useDates, useRequirementName } from "../../../../subcontratas/components/display";
 import { cardTop, footnote, kv, moreLink } from "./classes";
 import { touchLink } from "../../../../components/touch";
-import { useVatLabel } from "../../../../components/vat-basis";
 import { useControlFormat } from "./format";
 import { IssueKindPill, MilestoneStatePill, Source, SourceLabel } from "./pills";
 
@@ -42,7 +41,6 @@ export function NextMilestoneCard({ milestones, href }: { milestones: ControlMil
   const t = useTranslations("construction.summary.milestones");
   const ts = useTranslations("construction.sources");
   const f = useControlFormat();
-  const vat = useVatLabel();
   const next = nextMilestone(milestones);
   const alsoDue = milestones.filter((m) => m !== next && (m.state === "reached" || m.state === "requested" || m.state === "invoiced")).length;
   return (
@@ -66,7 +64,7 @@ export function NextMilestoneCard({ milestones, href }: { milestones: ControlMil
             <MilestoneStatePill state={next.state} />
           </div>
           <div className={kv}>
-            <span className="text-muted-foreground">{vat(t("amount"), "excl")}</span>
+            <span className="text-muted-foreground">{t("amount")}</span>
             <span className="num">{f.money(next.amountCents)}</span>
           </div>
           {/* H0 and H1 close no chapters: no "0 de 0". */}

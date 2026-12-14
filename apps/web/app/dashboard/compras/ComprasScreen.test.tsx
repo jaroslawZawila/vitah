@@ -118,7 +118,9 @@ describe("ComprasScreen", () => {
   it("shows each purchase at its stage, linking to its request or its order", () => {
     renderScreen();
     expect(screen.getByRole("heading", { level: 1, name: "Compras" })).toBeInTheDocument();
-    expect(table().getByRole("columnheader", { name: "Importe · sin IVA" })).toBeInTheDocument();
+    // Without VAT, as every amount that doesn't say otherwise: no mark.
+    expect(table().getByRole("columnheader", { name: "Importe" })).toBeInTheDocument();
+    expect(screen.queryByText(/sin IVA/)).not.toBeInTheDocument();
 
     const line = (name: string) => table().getByRole("link", { name }).closest("tr")!;
     const asked = line("EST · Estructura LSF");

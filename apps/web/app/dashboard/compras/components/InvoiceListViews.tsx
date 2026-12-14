@@ -28,24 +28,24 @@ export function InvoiceKpis({ summary }: { summary: TenantInvoices["summary"] })
   return (
     <section aria-label={t("label")} className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
       <Kpi
-        label={vat(t("outstanding"), "incl")}
+        label={vat(t("outstanding"))}
         value={f.money(summary.outstandingCents)}
         hints={[t("outstandingHint", { count: summary.outstandingInvoices, suppliers: summary.outstandingSuppliers })]}
       />
       <Kpi
-        label={vat(t("overdue"), "incl")}
+        label={vat(t("overdue"))}
         value={<span className={summary.overdueCents > 0 ? "text-bad" : undefined}>{f.money(summary.overdueCents)}</span>}
         hints={[t("countHint", { count: summary.overdueInvoices })]}
         className={summary.overdueCents > 0 ? "border-bad/40" : undefined}
       />
       <Kpi
-        label={vat(t("dueSoon"), "incl")}
+        label={vat(t("dueSoon"))}
         value={<span className={summary.dueSoonCents > 0 ? "text-warn" : undefined}>{f.money(summary.dueSoonCents)}</span>}
         hints={[t("countHint", { count: summary.dueSoonInvoices })]}
         className={summary.dueSoonCents > 0 ? "border-warn/40" : undefined}
       />
       <Kpi
-        label={vat(t("paidMonth"), "incl")}
+        label={vat(t("paidMonth"))}
         value={<span className="text-good">{f.money(summary.paidThisMonthCents)}</span>}
         hints={[t("paidMonthHint", { count: summary.paymentsThisMonth })]}
       />
@@ -109,7 +109,7 @@ export function InvoiceTable({
               </span>
               <span className="text-right">
                 <span className="block text-meta text-muted-foreground">
-                  {invoice.kind === "credit_note" ? vat(t("payable"), "incl") : vat(t("outstanding"), "incl")}
+                  {invoice.kind === "credit_note" ? vat(t("payable")) : vat(t("outstanding"))}
                 </span>
                 <span className="num font-semibold">
                   {f.amount(invoice.kind === "credit_note" ? invoice.payableCents : Math.max(0, invoice.outstandingCents))}
@@ -128,8 +128,8 @@ export function InvoiceTable({
               <TableHead>{t("supplier")}</TableHead>
               <TableHead>{t("order")}</TableHead>
               <TableHead className="text-right">{t("base")}</TableHead>
-              <TableHead className="text-right">{vat(t("payable"), "incl")}</TableHead>
-              <TableHead className="text-right">{vat(t("outstanding"), "incl")}</TableHead>
+              <TableHead className="text-right">{vat(t("payable"))}</TableHead>
+              <TableHead className="text-right">{vat(t("outstanding"))}</TableHead>
               <TableHead className="pr-[18px]">{t("state")}</TableHead>
             </TableRow>
           </TableHeader>
@@ -184,7 +184,7 @@ export function PaymentForecast({ forecast }: { forecast: TenantPayments["foreca
         <h2 id="forecast-title" className="text-[22px]">
           {t("forecastTitle")}
         </h2>
-        <span className="text-meta text-muted-foreground">{vat(t("forecastHint"), "incl")}</span>
+        <span className="text-meta text-muted-foreground">{vat(t("forecastHint"))}</span>
       </div>
       <ul className="m-0 list-none p-0">
         {weeks.map((week) => (
@@ -274,7 +274,7 @@ export function PaymentTable({
                     <span className="num">{f.date(payment.paidOn)}</span>
                   </span>
                   <span className="text-right">
-                    <span className="block text-meta text-muted-foreground">{vat(t("amount"), "incl")}</span>
+                    <span className="block text-meta text-muted-foreground">{vat(t("amount"))}</span>
                     <span className="num font-semibold">{f.amount(payment.amountCents)}</span>
                   </span>
                 </div>
@@ -337,7 +337,7 @@ export function PaymentTable({
                   <TableHead className="pl-[18px]">{t("paidOn")}</TableHead>
                   {invoiceColumns && <TableHead>{t("supplier")}</TableHead>}
                   {invoiceColumns && <TableHead>{t("invoice")}</TableHead>}
-                  <TableHead className="text-right">{vat(t("amount"), "incl")}</TableHead>
+                  <TableHead className="text-right">{vat(t("amount"))}</TableHead>
                   <TableHead>{t("method")}</TableHead>
                   <TableHead>{t("proof")}</TableHead>
                   <TableHead className={onRemove ? undefined : "pr-[18px]"}>{t("by")}</TableHead>

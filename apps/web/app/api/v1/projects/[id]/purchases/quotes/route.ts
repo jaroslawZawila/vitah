@@ -2,10 +2,12 @@ import { supplierQuotesService } from "@repo/core";
 import { readWithFiles, withContext } from "../../../../../../../lib/api";
 import { reviewed } from "../../../../../../../lib/review-documents";
 
-// POST /api/v1/projects/:id/purchases/quotes multipart { data: { subcontractorId, kind, subjectCode, subject,
+// POST /api/v1/projects/:id/purchases/quotes multipart { data: { subcontractorId, chapterCode, subject,
 // requestedOn, notes?, saveIncomplete? }, files (PDF, .eml, .msg) } (or JSON without files) → { quoteId }: a request
-// for an offer to one supplier. Without a PDF or an e-mail it is refused (`missing_documents`) unless
-// `saveIncomplete`. Its choices: GET …/quotes/form. Sent again with the same `Idempotency-Key` it is one request.
+// for an offer to one supplier, for one budget chapter. The chapter gives the subject's code and the supplier the
+// kind; an older client's `subjectCode` (instead of the chapter) and `kind` are still taken. Without a PDF or an
+// e-mail it is refused (`missing_documents`) unless `saveIncomplete`. Its choices: GET …/quotes/form. Sent again
+// with the same `Idempotency-Key` it is one request.
 
 type Params = { params: Promise<{ id: string }> };
 

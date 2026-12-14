@@ -33,8 +33,7 @@ export async function seedSupplierQuotes(ctx: Ctx, projectId: string) {
 
   await quotes.createQuote(ctx, projectId, {
     subcontractorId: material.id,
-    kind: "material",
-    subjectCode: "MAT",
+    chapterCode: first.chapter.code,
     subject: `Material del capítulo ${first.chapter.code}: ${first.chapter.name}`,
     requestedOn: addDays(today, -3),
     notes: "Pedir muestras antes de cerrar el pedido.",
@@ -42,8 +41,7 @@ export async function seedSupplierQuotes(ctx: Ctx, projectId: string) {
   });
   const { quoteId } = await quotes.createQuote(ctx, projectId, {
     subcontractorId: company.id,
-    kind: "subcontract",
-    subjectCode: "SUB",
+    chapterCode: second.chapter.code,
     subject: `Subcontrato de ${second.chapter.name}`,
     requestedOn: addDays(today, -12),
     saveIncomplete: true,

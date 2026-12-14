@@ -173,6 +173,32 @@ describe("/api/v1 quote requests and offers", () => {
     expect((await cancelQuote(apiRequest(office, { method: "POST" }), routeParams({ quoteId }))).status).toBe(409);
   });
 
+  it("take the subject's code from the chapter and the kind from the supplier; the form lists the chapters", async () => {
+    const { tenant, project, supplierId } = await setup();
+    const { token: office } = await staffToken(tenant.id, "administration");
+    const form = await (await quoteForm(apiRequest(office), routeParams({ id: project.id }))).json();
+    expect(form.chapters).toHaveLength(19);
+    expect(form.chapters[2]).toEqual({ code: "03", name: "Estructura Steel Frame e ingeniería BIM", subjectCode: "EST" });
+
+    const body = { subcontractorId: supplierId, subject: "Estructura", requestedOn: "2026-11-02", saveIncomplete: true };
+    const ask = (data: Record<string, unknown>) =>
+      createQuote(apiRequest(office, { method: "POST", body: data }), routeParams({ id: project.id }));
+    const created = await ask({ ...body, chapterCode: "03" });
+    expect(created.status).toBe(201);
+    const { quoteId } = await created.json();
+    expect(await (await getQuote(apiRequest(office), routeParams({ quoteId }))).json()).toMatchObject({
+      subjectCode: "EST",
+      kind: "subcontract",
+    });
+    // Chapter 20 is the reserve; and a request needs its chapter (or an older client's code).
+    const reserve = await ask({ ...body, chapterCode: "20" });
+    expect(reserve.status).toBe(400);
+    expect(await reserve.json()).toEqual({ error: "invalid_input" });
+    const neither = await ask(body);
+    expect(neither.status).toBe(400);
+    expect(await neither.json()).toEqual({ error: "missing_fields" });
+  });
+
   it("are the tenant's own", async () => {
     const { tenant, project, supplierId } = await setup();
     const { token: office } = await staffToken(tenant.id, "administration");

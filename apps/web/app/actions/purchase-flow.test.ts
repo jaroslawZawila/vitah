@@ -49,7 +49,10 @@ describe("purchase flow actions", () => {
     expect(result).toMatchObject({ canQuote: true, canApprove: false });
     expect(result.flow.rows).toEqual([expect.objectContaining({ id: quoteId, stage: "requested" })]);
     expect(await exportPurchaseFlow({ stage: "requested" })).toEqual([expect.objectContaining({ id: quoteId })]);
-    expect(await getNewQuoteForm()).toMatchObject({ canQuote: true, suppliers: [expect.objectContaining({ name: "Perfiles Norte S.L." })] });
+    const form = await getNewQuoteForm(project.id);
+    expect(form).toMatchObject({ canQuote: true, suppliers: [expect.objectContaining({ name: "Perfiles Norte S.L." })] });
+    // With the budget chapters a request can be for, as core lists them.
+    expect(form!.chapters).toContainEqual(expect.objectContaining({ code: "03", subjectCode: "EST" }));
   });
 
   it("let the técnico approve and also ask for offers (managers have Administración's permissions)", async () => {

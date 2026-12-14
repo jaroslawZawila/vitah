@@ -24,8 +24,8 @@ describe("SuppliersScreen", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Proveedores" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Resumen" })).not.toBeInTheDocument();
     expect(screen.queryByText(/proveedores con pedidos/)).not.toBeInTheDocument();
-    // Each column says its VAT: contracted, invoiced and paid as compared with the cost, owed as Administration pays it.
-    for (const name of ["Contratado · sin IVA", "Facturado · sin IVA", "Pagado · sin IVA", "Pendiente · IVA incl."]) {
+    // Only what includes VAT says so: what is owed, as Administration pays it. The rest is without, unmarked.
+    for (const name of ["Contratado", "Facturado", "Pagado", "Pendiente · IVA incl."]) {
       expect(table().getByRole("columnheader", { name })).toBeInTheDocument();
     }
 

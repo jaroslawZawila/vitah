@@ -32,8 +32,11 @@ export async function exportPurchaseFlow(filters: Omit<PurchaseFlowQuery, "page"
   return (await read((ctx) => svc.listAllPurchaseFlow(ctx, filters)))?.data ?? [];
 }
 
-/** What a new request for an offer picks its supplier from, and whether the caller may ask (Administración, admins). */
-export async function getNewQuoteForm() {
-  const result = await read((ctx) => supplierQuotesService.listQuoteSuppliers(ctx));
-  return result && { suppliers: result.data, canQuote: canAdminister(result.role) };
+/**
+ * What a new request for an offer picks from: its supplier and the budget chapter it is for (as `projectId`'s
+ * contract names them, with its options); and whether the caller may ask (Administración, admins).
+ */
+export async function getNewQuoteForm(projectId?: string) {
+  const result = await read((ctx) => supplierQuotesService.getNewQuoteChoices(ctx, projectId));
+  return result && { ...result.data, canQuote: canAdminister(result.role) };
 }

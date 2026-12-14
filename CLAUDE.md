@@ -157,7 +157,7 @@ mockups don't cover, extend the same visual language. Concept B on the canvas wa
   `app/dashboard/components/phone-table.ts` are the two usual arrangements): use this when the rows hold inputs or state, so there is one set of
   them; or a list of cards (`md:hidden`) beside the table (`max-md:hidden`) when the card is arranged differently
   (Obra › Resumen, Costes, Planificación, Pagos). A card shows the record's name as its link, its status and its key
-  figures labelled with their VAT basis; nothing the desktop shows becomes unreachable
+  figures (one that includes VAT says so, as below); nothing the desktop shows becomes unreachable
 - Use `clamp()` for fluid typography where appropriate
 
 ### ViTAH Brand Identity
@@ -450,7 +450,12 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   (`has_invoices`). Every change goes to `purchase_order_events` (`detail.invoiceId`)
 - Quote requests and offers (Solicitudes de oferta, `packages/core/src/supplier-quotes.ts`, `supplierQuotesService`):
   Administración (and admins) ask one supplier for an offer on a subject of an obra (`supplier_quotes`, with its PDFs and
-  e-mails), register the offers received (`supplier_offers`, coded SUBJECT-PRVnnn-NNN, split across budget lines; PRVnnn
+  e-mails; the form asks for the budget chapter it is for, which gives the subject's code: 01–19 a fixed one,
+  `subjectCodeOfChapter`, 03 → EST, and an option of the obra's contract its own, OP1 (`listQuoteChapters`; the
+  chapter itself is not stored); and nothing about the kind, which is what the supplier is, `kindOfSupplier`: a
+  material supplier delivers material, any other company is subcontracted; `/api/v1` still takes an older client's
+  `subjectCode` and `kind`),
+  register the offers received (`supplier_offers`, coded SUBJECT-PRVnnn-NNN, split across budget lines; PRVnnn
   is the supplier's code, below); the
   técnico's «Aprobar oferta» (admins/managers, on the obra's `compras?vista=ofertas`, offers compared by chapter) makes
   the pending order («Pedido en tramitación») in the same transaction; cancelling that order gives the offer back and
@@ -933,8 +938,12 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
 - **Numbers and dates** are written by one module: `@repo/core/format` (`formatMoney`, `formatAmount`,
   `formatQuantity`, `formatPercent`, `formatDate`, `formatDateTime`, `formatDateRange`…; thousands separator always,
   cents always, one date style, `Europe/Madrid`, a missing date is "—"), in the portal through `useFormat()`
-  (`apps/web/lib/format.ts`). Never `Intl.*`, `toLocale*String` or next-intl's formatter in a view (ESLint fails). A
-  money total says its VAT basis with `useVatLabel()` (`dashboard/components/vat-basis.ts`: "sin IVA" / "IVA incl.")
+  (`apps/web/lib/format.ts`). Never `Intl.*`, `toLocale*String` or next-intl's formatter in a view (ESLint fails). An
+  amount is **without VAT unless it says otherwise** and takes no mark (2026-12-14: "sin IVA" left every label); one
+  that includes VAT (Facturas', Pagos' and Remesas' amounts, what a supplier is owed) says so with `useVatLabel()`
+  (`dashboard/components/vat-basis.ts`: "Pendiente · IVA incl."). Still worded "sin IVA": the budget's contract labels
+  (PEC, contract price, beside their "Con IVA"), the hints of the forms where an amount is typed, the CSV export's
+  column heading (a file is read out of context) and the PDFs
 - **Shared portal behaviour** (`app/dashboard/components/`): `useConfirm` (the confirmation dialog for anything that
   deletes, cancels or cannot be undone; never the browser's `confirm`), `useUrlState` (a view's filters and open
   groups kept in the URL, replaced not pushed; long tables fold by chapter with `FoldRow`), and `place.ts`

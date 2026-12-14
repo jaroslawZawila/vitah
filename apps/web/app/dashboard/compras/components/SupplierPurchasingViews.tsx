@@ -34,7 +34,7 @@ function CodeAndType({ supplier }: { supplier: PurchaseSupplierItem }) {
 }
 
 /**
- * One supplier's own figures in two groups, each under its VAT basis: what is
+ * One supplier's own figures in two groups, the second marked as including VAT: what is
  * compared with the cost (contracted, invoiced, paid; without VAT) and what
  * Administration pays (owed, of it past due, and held back; with VAT).
  */
@@ -48,7 +48,7 @@ export function SupplierFigures({ supplier }: { supplier: PurchaseSupplierItem }
     <section aria-label={t("label")} className="grid gap-x-3.5 gap-y-4 xl:grid-cols-[3fr_2fr]">
       <section aria-labelledby="supplier-cost-figures" className="flex min-w-0 flex-col gap-2">
         <h2 id="supplier-cost-figures" className={caption}>
-          {vat(t("againstCost"), "excl")}
+          {t("againstCost")}
         </h2>
         <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
           <Kpi
@@ -62,7 +62,7 @@ export function SupplierFigures({ supplier }: { supplier: PurchaseSupplierItem }
       </section>
       <section aria-labelledby="supplier-payable-figures" className="flex min-w-0 flex-col gap-2">
         <h2 id="supplier-payable-figures" className={caption}>
-          {vat(t("toPay"), "incl")}
+          {vat(t("toPay"))}
         </h2>
         <div className="grid grid-cols-2 gap-3.5">
           <Kpi
@@ -134,10 +134,10 @@ export function SupplierList({ suppliers, empty }: { suppliers: PurchaseSupplier
             <TableRow>
               <TableHead className="pl-[18px]">{t("supplier")}</TableHead>
               <TableHead>{t("orders")}</TableHead>
-              <TableHead className="text-right">{vat(t("contracted"), "excl")}</TableHead>
-              <TableHead className="text-right">{vat(t("invoiced"), "excl")}</TableHead>
-              <TableHead className="text-right">{vat(t("paid"), "excl")}</TableHead>
-              <TableHead className="text-right">{vat(t("outstanding"), "incl")}</TableHead>
+              <TableHead className="text-right">{t("contracted")}</TableHead>
+              <TableHead className="text-right">{t("invoiced")}</TableHead>
+              <TableHead className="text-right">{t("paid")}</TableHead>
+              <TableHead className="text-right">{vat(t("outstanding"))}</TableHead>
               <TableHead className="pr-[18px]">{t("lastOrder")}</TableHead>
             </TableRow>
           </TableHeader>

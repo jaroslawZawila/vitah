@@ -32,6 +32,7 @@ import {
   PURCHASE_PROGRESS,
   canCancel,
   canTakeOrder,
+  kindOfSupplier,
   countsAsContracted,
   isCompletedOrder,
   isOpenOrder,
@@ -258,13 +259,19 @@ async function contractPlan(tenantId: string, projectId: string) {
 
 /** The contract's budget lines by lineage, for checking an order's lines. */
 export async function contractLines(tenantId: string, projectId: string) {
-  const { costChapters } = await loadBudget(tenantId, projectId);
+  return linesOfContract((await loadBudget(tenantId, projectId)).costChapters);
+}
+
+/** `contractLines` of a contract's chapters already loaded (`loadBudget`'s `costChapters`). */
+export function linesOfContract(costChapters: ContractChapters) {
   return new Map(
     costChapters
       .filter((c) => c.code !== CONTINGENCY_CHAPTER)
       .flatMap((c) => c.lines.map((line) => [line.lineageId, { ...line, chapterCode: c.code }] as const)),
   );
 }
+
+export type ContractChapters = Awaited<ReturnType<typeof loadBudget>>["costChapters"];
 
 // ─── Reads ───────────────────────────────────────────────────────────────────
 
@@ -863,13 +870,23 @@ export async function getPurchase(ctx: Ctx, orderId: string): Promise<PurchaseOr
 
 /** The tenant's company or material supplier, able to take an order of `kind`. */
 export async function requireSupplier(ctx: Ctx, subcontractorId: string, kind: PurchaseKind) {
+  await requireSupplierKind(ctx, subcontractorId, kind);
+  return subcontractorId;
+}
+
+/**
+ * What the tenant's supplier is asked for: the kind given (one it can take, or `supplies_only`), else what the
+ * company is (`kindOfSupplier`). `unknown_supplier` if it is not the tenant's.
+ */
+export async function requireSupplierKind(ctx: Ctx, subcontractorId: string, given?: PurchaseKind | null) {
   const [row] = await db
-    .select({ id: subcontractors.id, suppliesOnly: subcontractors.suppliesOnly })
+    .select({ suppliesOnly: subcontractors.suppliesOnly })
     .from(subcontractors)
     .where(and(eq(subcontractors.id, subcontractorId), eq(subcontractors.tenantId, ctx.tenantId)));
   if (!row) fail("unknown_supplier");
+  const kind = given ?? kindOfSupplier(row);
   if (!canTakeOrder(row, kind)) fail("supplies_only");
-  return row.id;
+  return kind;
 }
 
 /** The order's lines as parsed (./inputs/purchasing's `orderLinesSchema`): each a line of the contract, once. */

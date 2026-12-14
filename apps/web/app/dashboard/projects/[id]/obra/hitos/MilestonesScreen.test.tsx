@@ -79,6 +79,6 @@ describe("MilestonesScreen", () => {
     const entries = within(screen.getByRole("list", { name: "Solicitudes de factura" }));
     const entry = within(entries.getByText("H3 Estructura Steel Frame (03)").closest("li")!);
     expect(entry.getByText("Facturada 25 sept 2026")).toBeInTheDocument();
-    expect(entry.getByText("Importe · sin IVA")).toBeInTheDocument();
+    expect(entry.getByText("Importe")).toBeInTheDocument();
   });
 });

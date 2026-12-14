@@ -273,8 +273,8 @@ export function OrderInvoices({ order, registerHref }: { order: PurchaseOrderDet
                 <TableHead>{t("issuedOn")}</TableHead>
                 <TableHead>{t("dueOn")}</TableHead>
                 <TableHead className="text-right">{t("base")}</TableHead>
-                <TableHead className="text-right">{vat(t("payable"), "incl")}</TableHead>
-                <TableHead className="text-right">{vat(t("paid"), "incl")}</TableHead>
+                <TableHead className="text-right">{vat(t("payable"))}</TableHead>
+                <TableHead className="text-right">{vat(t("paid"))}</TableHead>
                 <TableHead className="pr-[18px]">{t("state")}</TableHead>
               </TableRow>
             </TableHeader>
@@ -306,11 +306,11 @@ export function OrderInvoices({ order, registerHref }: { order: PurchaseOrderDet
                     {f.amount(invoice.baseCents)}
                   </TableCell>
                   <TableCell className={cn("num text-right", phone.cell)}>
-                    <span className={phone.label}>{vat(t("payable"), "incl")}</span>
+                    <span className={phone.label}>{vat(t("payable"))}</span>
                     {f.amount(invoice.payableCents)}
                   </TableCell>
                   <TableCell className={cn("num text-right", phone.cell)}>
-                    <span className={phone.label}>{vat(t("paid"), "incl")}</span>
+                    <span className={phone.label}>{vat(t("paid"))}</span>
                     {invoice.kind === "invoice" ? f.amount(invoice.paidCents) : "—"}
                   </TableCell>
                   <TableCell className="pr-[18px] max-md:-order-1 max-md:justify-self-end max-md:p-0">
@@ -337,7 +337,6 @@ function InvoicingFoot({
 }) {
   const t = useTranslations("purchasing.lines.foot");
   const f = usePurchaseFormat();
-  const vat = useVatLabel();
   const items: [string, number, string?][] = [
     [t("invoiced"), invoicing.invoicedCents],
     [t("paid"), invoicing.paidCents, "text-good"],
@@ -358,7 +357,7 @@ function InvoicingFoot({
         className,
       )}
     >
-      <span className="text-muted-foreground">{vat(t("label"), "excl")}</span>
+      <span className="text-muted-foreground">{t("label")}</span>
       {items.map(([label, cents, tone]) => (
         <span key={label}>
           {label} <b className={cn("num", tone)}>{f.amount(cents)}</b>

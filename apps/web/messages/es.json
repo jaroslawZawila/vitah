@@ -651,7 +651,7 @@
     },
     "payments": {
       "title": "Pagos",
-      "summary": "Plan de pagos por hitos H0–H9 · {total} sin IVA · precio cerrado · pago a 5 días hábiles desde el acta",
+      "summary": "Plan de pagos por hitos H0–H9 · {total} · precio cerrado · pago a 5 días hábiles desde el acta",
       "noBudget": "Sin presupuesto aceptado: los importes aparecen al aceptar una revisión.",
       "editPlan": "Editar % y capítulos",
       "collected": "Cobrado",
@@ -983,7 +983,7 @@
         "deviation": "Desviación",
         "contractedLines": "{contracted} de {total} partidas cerradas",
         "total": "Total · {count, plural, one {# capítulo} other {# capítulos}} a coste",
-        "footnote": "Importes en euros, a coste y sin IVA. Imprevistos (cap. 20, {contingency} €) quedan como reserva, fuera del total. Desviación = contratado − coste presupuestado, solo sobre partidas cerradas: positivo es sobrecoste, negativo ahorro."
+        "footnote": "Importes en euros, a coste. Imprevistos (cap. 20, {contingency} €) quedan como reserva, fuera del total. Desviación = contratado − coste presupuestado, solo sobre partidas cerradas: positivo es sobrecoste, negativo ahorro."
       },
       "milestones": {
         "title": "Próximo hito de pago",
@@ -1178,7 +1178,7 @@
       "description": "Lo que esperábamos pagar por cada partida frente a lo que se ha contratado. Solo lectura.",
       "costFrom": "Coste presupuestado:",
       "budgetRevision": "Presupuesto Rev.{number}",
-      "atCost": "(a coste y sin IVA, nunca precio de venta; sin el cap. 20, la reserva de imprevistos)",
+      "atCost": "(a coste, nunca precio de venta; sin el cap. 20, la reserva de imprevistos)",
       "contractedFrom": "Contratado:",
       "contracting": "Contratación",
       "filter": {
@@ -1236,7 +1236,7 @@
       "missing": "falta {chapters}",
       "seeInvoice": "Ver factura",
       "total": "Total",
-      "legendNote": "Importes en euros, sin IVA. No hay facturación parcial: cada hito se factura por su importe acordado.",
+      "legendNote": "Importes en euros. No hay facturación parcial: cada hito se factura por su importe acordado.",
       "requestsTitle": "Solicitudes de factura",
       "requestsHint": "Las crea el cierre del último capítulo de un hito. Nunca dos para el mismo hito.",
       "noRequests": "Todavía no hay solicitudes.",
@@ -3218,7 +3218,7 @@
         "no": "No",
         "open": "abierta",
         "gone": "Ya no está en el presupuesto aceptado",
-        "total": "Total del pedido (sin IVA)",
+        "total": "Total del pedido",
         "closedNote": "Una partida cerrada (por este pedido o por otro) cuenta su desviación: todo lo contratado para ella − su coste. Las abiertas no cuentan hasta cerrarse.",
         "openNote": "Ninguna partida de este pedido está cerrada: lo contratado suma, pero su desviación no cuenta hasta cerrarlas."
       },
@@ -4004,16 +4004,13 @@
       },
       "form": {
         "title": "Nueva solicitud",
-        "subjectCode": "Código del asunto",
-        "subjectCodeHint": "De 2 a 8 letras o números, p. ej. EST.",
+        "chapter": "Capítulo del presupuesto",
+        "pickChapter": "Elige un capítulo",
+        "chapterOption": "{code} · {name} ({subjectCode})",
+        "chapterHint": "Da el código del asunto, con el que empiezan los códigos de sus ofertas (p. ej. EST-PRV025-003).",
         "subject": "Asunto o suministro",
         "supplier": "Proveedor",
         "supplierHint": "Solo proveedores ya dados de alta.",
-        "kind": "Tipo",
-        "kinds": {
-          "material": "Material",
-          "subcontract": "Subcontrata"
-        },
         "requestedOn": "Fecha de solicitud",
         "noAnswerDate": "No hay fecha de respuesta.",
         "files": "Documentos (PDF y correos .eml o .msg)",
@@ -4046,7 +4043,6 @@
         "contracted": "ya contratado {amount}",
         "amountFor": "Importe para {line}",
         "total": "Importe de la oferta:",
-        "withoutVat": "sin IVA",
         "files": "Documentos de la oferta",
         "notes": "Notas",
         "cancel": "Cancelar",
@@ -4055,7 +4051,6 @@
       },
       "offer": {
         "received": "Recibida el {date}",
-        "withoutVat": "sin IVA",
         "lineGone": "Partida que ya no está en el presupuesto",
         "cost": "Coste previsto {amount}",
         "approvedBy": "Aprobada por {name} el {date}",
@@ -4123,7 +4118,6 @@
     }
   },
   "vatBasis": {
-    "excl": "{label} · sin IVA",
     "incl": "{label} · IVA incl."
   },
   "obraPicker": {
@@ -4486,7 +4480,7 @@
       "pendingSignatures": "Pendiente de que Administración revise las firmas.",
       "signedBy": "Firmas revisadas por {name} el {date}.",
       "hitos": "Hitos de pago de la revisión",
-      "hitosHint": "Tal como están en la revisión aceptada, sin IVA."
+      "hitosHint": "Tal como están en la revisión aceptada."
     }
   },
   "remittances": {

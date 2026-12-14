@@ -16,7 +16,6 @@ import { cn } from "@/lib/utils";
 import { generateContractAction } from "../../../actions/contracts";
 import FormError from "../../components/FormError";
 import { touchLink } from "../../components/touch";
-import { useVatLabel } from "../../components/vat-basis";
 import SalesTabs from "../SalesTabs";
 
 export const contractHref = (contractId: string) => `/dashboard/ventas/contratos/${contractId}`;
@@ -36,7 +35,6 @@ const stateOf = (item: ContractListItem): State =>
 export default function ContractsScreen({ items, canWrite }: { items: ContractListItem[]; canWrite: boolean }) {
   const t = useTranslations("sales.contracts");
   const f = useFormat();
-  const vat = useVatLabel();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -119,7 +117,7 @@ export default function ContractsScreen({ items, canWrite }: { items: ContractLi
                           number: String(item.accepted.number).padStart(2, "0"),
                         })
                       : t("noRevision")}
-                    {item.accepted && ` · ${vat(f.money(item.accepted.amountCents), "excl")}`}
+                    {item.accepted && ` · ${f.money(item.accepted.amountCents)}`}
                   </span>
                   {action(item)}
                 </li>
@@ -132,7 +130,7 @@ export default function ContractsScreen({ items, canWrite }: { items: ContractLi
                     <th className="py-2.5 pr-3 font-semibold">{t("obra")}</th>
                     <th className="py-2.5 pr-3 font-semibold">{t("client")}</th>
                     <th className="py-2.5 pr-3 font-semibold">{t("acceptedRevision")}</th>
-                    <th className="py-2.5 pr-3 text-right font-semibold">{vat(t("amount"), "excl")}</th>
+                    <th className="py-2.5 pr-3 text-right font-semibold">{t("amount")}</th>
                     <th className="py-2.5 pr-3 font-semibold">{t("status")}</th>
                     <th className="py-2.5 font-semibold" />
                   </tr>

@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestProject, createTestTenant, createTestUser, resetDatabase } from "@repo/db/testing";
-import { db, eq, purchaseOrders, subcontractors, supplierOffers } from "@repo/db";
+import { budgetChapters, db, eq, purchaseOrders, subcontractors, supplierOffers } from "@repo/db";
 import {
+  budgetOptionsService,
   budgetService,
   purchasingService,
   subcontractorsService,
   supplierQuotesService as svc,
   type Ctx,
 } from "../src";
+import { BUDGET_CHAPTER_CODES, CONTINGENCY_CHAPTER } from "../src/contract";
 import { files } from "../src/testing";
 import { framerDraft } from "./budget-fixture";
 
@@ -66,6 +68,15 @@ async function setup() {
 
 type Setup = Awaited<ReturnType<typeof setup>>;
 
+/** A third company, one that only supplies material. */
+const materialSupplier = async (s: Setup) =>
+  (
+    await subcontractorsService.createSubcontractor(
+      s.admin,
+      company({ legalName: "Áridos del Besaya S.L.", taxId: "B39777719", suppliesOnly: true }),
+    )
+  ).id;
+
 const quote = (s: Setup, overrides: Record<string, unknown> = {}) => ({
   subcontractorId: s.supplierA,
   kind: "subcontract",
@@ -94,6 +105,105 @@ describe("quote requests", () => {
     });
     expect(detail.files.map((f) => f.kind).sort()).toEqual(["email", "pdf"]);
     expect(detail.events[0]).toMatchObject({ action: "created" });
+  });
+
+  it("take their subject's code from the budget chapter they are for, and their kind from the supplier", async () => {
+    const s = await setup();
+    const material = await materialSupplier(s);
+    const asked = { subject: "Estructura LSF", requestedOn: "2026-11-02", saveIncomplete: true };
+    // A company with CAE is subcontracted; one that only supplies, delivers material.
+    const fromCompany = await svc.createQuote(s.office, s.project.id, { ...asked, subcontractorId: s.supplierA, chapterCode: "03" });
+    const fromMaterial = await svc.createQuote(s.office, s.project.id, { ...asked, subcontractorId: material, chapterCode: "10" });
+    expect(await svc.getQuote(s.office, fromCompany.quoteId)).toMatchObject({ subjectCode: "EST", kind: "subcontract" });
+    expect(await svc.getQuote(s.office, fromMaterial.quoteId)).toMatchObject({ subjectCode: "CAR", kind: "material" });
+    // The chapter wins over a code typed beside it.
+    const both = await svc.createQuote(s.office, s.project.id, quote(s, { chapterCode: "02", saveIncomplete: true }));
+    expect((await svc.getQuote(s.office, both.quoteId)).subjectCode).toBe("CIM");
+  });
+
+  it("refuse a chapter no request is for, and one with neither a chapter nor a code", async () => {
+    const s = await setup();
+    const asked = { subcontractorId: s.supplierA, subject: "Estructura LSF", requestedOn: "2026-11-02", saveIncomplete: true };
+    // Chapter 20 is the contingency reserve; this obra's contract has no option; the others are no chapter at all.
+    for (const chapterCode of ["20", "OP1", "3", "constructor", 3]) {
+      await expect(svc.createQuote(s.office, s.project.id, { ...asked, chapterCode })).rejects.toMatchObject({
+        code: "invalid_input",
+        status: 400,
+      });
+    }
+    for (const none of [{}, { chapterCode: "" }, { chapterCode: null, subjectCode: null }]) {
+      await expect(svc.createQuote(s.office, s.project.id, { ...asked, ...none })).rejects.toMatchObject({
+        code: "missing_fields",
+        status: 400,
+      });
+    }
+  });
+
+  it("take the retired fields blank or null beside a chapter, and a null chapter beside a typed code", async () => {
+    const s = await setup();
+    const asked = { subcontractorId: s.supplierA, subject: "Estructura LSF", requestedOn: "2026-11-02", saveIncomplete: true };
+    const byChapter = await svc.createQuote(s.office, s.project.id, { ...asked, chapterCode: "03", subjectCode: "", kind: null });
+    expect(await svc.getQuote(s.office, byChapter.quoteId)).toMatchObject({ subjectCode: "EST", kind: "subcontract" });
+    const typed = await svc.createQuote(s.office, s.project.id, { ...asked, chapterCode: null, subjectCode: "env2" });
+    expect((await svc.getQuote(s.office, typed.quoteId)).subjectCode).toBe("ENV2");
+  });
+
+  it("can be for an option the obra's contract includes, under the option's own code", async () => {
+    const s = await setup();
+    // Another obra of the tenant: chapter 01 renamed, a pool the client chose and a pergola they did not.
+    const project = await createTestProject(s.tenant.id, { ref: "VTH-OPT" });
+    const { revisionId, chapterId } = await framerDraft(s.admin, project.id, ["01"]);
+    await db.update(budgetChapters).set({ name: "Movimiento de tierras en roca" }).where(eq(budgetChapters.id, chapterId("01")));
+    const option = async (name: string) => {
+      const { optionId } = await budgetOptionsService.addOption(s.admin, project.id, revisionId, { name });
+      await budgetService.addLine(s.admin, project.id, optionId, { code: "OP.01", description: name, unit: "ud", quantity: 1, unitPriceCents: 10_000 });
+      return optionId;
+    };
+    const pool = await option("Piscina");
+    await option("Pérgola");
+    await budgetService.acceptRevision(s.admin, project.id, revisionId, { chosenOptionIds: [pool] }, { unissued: true });
+
+    const { chapters } = await svc.getQuoteForm(s.office, project.id);
+    expect(chapters).toHaveLength(20);
+    // The fixed chapters under the names this obra's contract gives them; then its option.
+    expect(chapters[0]).toEqual({ code: "01", name: "Movimiento de tierras en roca", subjectCode: "MOV" });
+    expect(chapters.at(-1)).toEqual({ code: "OP1", name: "Piscina", subjectCode: "OP1" });
+    expect((await svc.getNewQuoteChoices(s.office, project.id)).chapters).toEqual(chapters);
+    // Another tenant asking with this obra's id sees nothing of its contract: the template's nineteen.
+    const stranger = (await svc.getNewQuoteChoices((await setup()).office, project.id)).chapters;
+    expect(stranger).toHaveLength(19);
+    expect(stranger[0]!.name).toBe("Actuaciones previas y movimiento de tierras");
+
+    const asked = { subcontractorId: s.supplierA, subject: "Piscina de obra", requestedOn: "2026-11-02", saveIncomplete: true };
+    const { quoteId } = await svc.createQuote(s.office, project.id, { ...asked, chapterCode: "OP1" });
+    expect((await svc.getQuote(s.office, quoteId)).subjectCode).toBe("OP1");
+    // The option the client did not choose is not in the contract; nor is the pool another obra's.
+    await expect(svc.createQuote(s.office, project.id, { ...asked, chapterCode: "OP2" })).rejects.toMatchObject({ code: "invalid_input" });
+    await expect(svc.createQuote(s.office, s.project.id, { ...asked, chapterCode: "OP1" })).rejects.toMatchObject({ code: "invalid_input" });
+  });
+
+  it("still take the kind an older client sends, never a subcontract for a material supplier", async () => {
+    const s = await setup();
+    const material = await materialSupplier(s);
+    // A company asked for material only: the kind sent stands.
+    const { quoteId } = await svc.createQuote(s.office, s.project.id, quote(s, { kind: "material", saveIncomplete: true }));
+    expect((await svc.getQuote(s.office, quoteId)).kind).toBe("material");
+    await expect(
+      svc.createQuote(s.office, s.project.id, quote(s, { subcontractorId: material, kind: "subcontract", saveIncomplete: true })),
+    ).rejects.toMatchObject({ code: "supplies_only" });
+  });
+
+  it("offer the nineteen chapters, each with its code, on their form", async () => {
+    const s = await setup();
+    const { chapters } = await svc.getQuoteForm(s.office, s.project.id);
+    // Every chapter of the budget but the contingency reserve, in the budget's order.
+    expect(chapters.map((c) => c.code)).toEqual(BUDGET_CHAPTER_CODES.filter((code) => code !== CONTINGENCY_CHAPTER));
+    expect(chapters[0]).toEqual({ code: "01", name: "Actuaciones previas y movimiento de tierras", subjectCode: "MOV" });
+    expect(chapters.at(-1)).toMatchObject({ code: "19", subjectCode: "RES" });
+    // Codes are told apart: no two chapters share one.
+    expect(new Set(chapters.map((c) => c.subjectCode)).size).toBe(19);
+    // Before an obra is picked, the same.
+    expect(await svc.listQuoteChapters(s.office)).toEqual(chapters);
   });
 
   it("refuse a missing PDF or e-mail unless saved anyway, which flags them", async () => {

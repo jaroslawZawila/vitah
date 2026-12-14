@@ -11,7 +11,6 @@ import { Card } from "@/components/ui/card";
 import { useFormat } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { stretchedLink, touchLink } from "../../components/touch";
-import { useVatLabel } from "../../components/vat-basis";
 import SalesTabs from "../SalesTabs";
 
 const hitoHref = (hito: InvoiceableHito) => `/dashboard/projects/${hito.projectId}/payments/${hito.hitoId}`;
@@ -19,7 +18,6 @@ const hitoHref = (hito: InvoiceableHito) => `/dashboard/projects/${hito.projectI
 export default function InvoiceableScreen({ hitos }: { hitos: InvoiceableHito[] }) {
   const t = useTranslations("sales.invoiceable");
   const f = useFormat();
-  const vat = useVatLabel();
   const total = hitos.reduce((sum, h) => sum + h.amountCents, 0);
   return (
     <div className="flex flex-col gap-[18px]">
@@ -30,7 +28,7 @@ export default function InvoiceableScreen({ hitos }: { hitos: InvoiceableHito[] 
       </header>
       <SalesTabs />
       <Card className="flex flex-col gap-1">
-        <span className="eyebrow">{vat(t("count", { count: hitos.length }), "excl")}</span>
+        <span className="eyebrow">{t("count", { count: hitos.length })}</span>
         <span className="num text-2xl font-semibold">{f.money(total)}</span>
       </Card>
       <Card className="flex flex-col gap-3">
@@ -62,7 +60,7 @@ export default function InvoiceableScreen({ hitos }: { hitos: InvoiceableHito[] 
                     <th className="py-2.5 pr-3 font-semibold">{t("obra")}</th>
                     <th className="py-2.5 pr-3 font-semibold">{t("client")}</th>
                     <th className="py-2.5 pr-3 font-semibold">{t("hito")}</th>
-                    <th className="py-2.5 pr-3 text-right font-semibold">{vat(t("amount"), "excl")}</th>
+                    <th className="py-2.5 pr-3 text-right font-semibold">{t("amount")}</th>
                     <th className="py-2.5 pr-3 font-semibold">{t("metOn")}</th>
                     <th className="py-2.5 font-semibold">{t("state")}</th>
                   </tr>

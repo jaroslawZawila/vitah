@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { orderLabel, type PurchaseOrderListItem } from "@repo/core/contract";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DateRange } from "../../../../components/DateRange";
-import { useVatLabel } from "../../../../components/vat-basis";
 import { Dash } from "../construction/SummaryTable";
 import { usePurchaseFormat } from "./format";
 import { contractedCents } from "./orders";
@@ -44,7 +43,6 @@ export default function OrderList({
 }) {
   const t = useTranslations("purchasing.list");
   const f = usePurchaseFormat();
-  const vat = useVatLabel();
 
   if (orders.length === 0) {
     return <p className="px-[18px] py-6 text-center text-sm text-muted-foreground">{empty}</p>;
@@ -86,7 +84,7 @@ export default function OrderList({
             <TableRow>
               <TableHead className="pl-[18px]">{t("projectNumber")}</TableHead>
               <TableHead>{t("concept")}</TableHead>
-              <TableHead className="text-right">{vat(t("amount"), "excl")}</TableHead>
+              <TableHead className="text-right">{t("amount")}</TableHead>
               <TableHead className="text-right">{t("invoiced")}</TableHead>
               <TableHead>{t("when")}</TableHead>
               <TableHead className="pr-[18px]">{t("status")}</TableHead>
@@ -126,7 +124,7 @@ export default function OrderList({
           <TableFooter>
             <TableRow className="hover:bg-transparent">
               <TableCell className="pl-[18px]" colSpan={2}>
-                {vat(t("supplierFooter"), "excl")}
+                {t("supplierFooter")}
               </TableCell>
               <TableCell className="num text-right">{f.amount(contractedCents(orders))}</TableCell>
               <TableCell colSpan={3} className="pr-[18px] text-meta font-normal text-muted-foreground">

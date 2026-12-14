@@ -6,7 +6,6 @@ import { Clock } from "lucide-react";
 import type { ProjectPurchaseFigures, PurchaseInvoiceListItem } from "@repo/core/contract";
 import { cn } from "@/lib/utils";
 import { touchLink } from "../../../../components/touch";
-import { useVatLabel } from "../../../../components/vat-basis";
 import Kpi from "../obra/Kpi";
 import { deviationTone } from "../construction/format";
 import { usePurchaseFormat } from "./format";
@@ -18,12 +17,11 @@ import { INVOICES_HREF, invoiceHref } from "./links";
 export function ProjectFigures({ summary }: { summary: ProjectPurchaseFigures["summary"] }) {
   const t = useTranslations("purchasing.lines.kpis");
   const f = usePurchaseFormat();
-  const vat = useVatLabel();
   const pct = (part: number, whole: number) => (whole ? (part * 100) / whole : 0);
   return (
     <section aria-label={t("label")} className="grid grid-cols-2 gap-3.5 lg:grid-cols-3">
       <Kpi
-        label={vat(t("contracted"), "excl")}
+        label={t("contracted")}
         value={f.money(summary.contractedCents)}
         pct={pct(summary.contractedCents, summary.costCents)}
         barTone="brand"
@@ -37,7 +35,7 @@ export function ProjectFigures({ summary }: { summary: ProjectPurchaseFigures["s
       />
       <DeviationKpi summary={summary} />
       <Kpi
-        label={vat(t("invoiced"), "excl")}
+        label={t("invoiced")}
         value={f.money(summary.invoicedCents)}
         pct={pct(summary.invoicedCents, summary.contractedCents)}
         barTone="brand"
@@ -55,11 +53,10 @@ export function ProjectFigures({ summary }: { summary: ProjectPurchaseFigures["s
 function DeviationKpi({ summary }: { summary: ProjectPurchaseFigures["summary"] }) {
   const t = useTranslations("purchasing.kpis");
   const f = usePurchaseFormat();
-  const vat = useVatLabel();
   const { deviationCents, deviationBp, closedLines } = summary;
   return (
     <Kpi
-        label={vat(t("deviation"), "excl")}
+        label={t("deviation")}
         value={
           <span className={deviationTone(deviationCents)}>
             {deviationCents === null ? "—" : f.signedMoney(deviationCents)}

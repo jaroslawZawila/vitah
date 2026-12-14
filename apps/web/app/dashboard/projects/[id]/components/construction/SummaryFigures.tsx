@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 import type { ConstructionControl } from "@repo/core/contract";
 import { cn } from "@/lib/utils";
-import { useVatLabel } from "../../../../components/vat-basis";
 import Kpi from "../obra/Kpi";
 import { useControlFormat } from "./format";
 
@@ -15,19 +14,18 @@ import { useControlFormat } from "./format";
 export default function SummaryFigures({ control, className }: { control: ConstructionControl; className?: string }) {
   const t = useTranslations("construction.summary.value");
   const f = useControlFormat();
-  const vat = useVatLabel();
   const { sales, cost, globalValue, budget } = control;
 
   return (
     <section aria-label={t("label")} className={cn("grid grid-cols-[repeat(auto-fit,minmax(min(250px,100%),1fr))] gap-3.5", className)}>
       <Kpi
-        label={vat(t("total"), "excl")}
+        label={t("total")}
         value={f.money(sales.contractCents)}
         hints={budget ? [t("totalHint", { number: budget.number })] : []}
       />
-      <Kpi label={vat(t("cost"), "excl")} value={f.money(cost.supplierInvoicedCents)} hints={[t("costHint")]} />
+      <Kpi label={t("cost")} value={f.money(cost.supplierInvoicedCents)} hints={[t("costHint")]} />
       <Kpi
-        label={vat(t("global"), "excl")}
+        label={t("global")}
         value={
           <span className={cn(globalValue.cents < 0 && "text-bad")}>
             {f.money(globalValue.cents)} <small>· {f.share(globalValue.bp)}</small>

@@ -6,7 +6,6 @@ import { orderLabel, type PurchaseFlowRow } from "@repo/core/contract";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { stretchedLink, touchLink } from "../../../../components/touch";
-import { useVatLabel } from "../../../../components/vat-basis";
 import { Dash } from "../construction/SummaryTable";
 import { usePurchaseFormat } from "./format";
 import { offersViewHref, orderHref, purchasesHref, quoteHref } from "./links";
@@ -60,7 +59,6 @@ export default function FlowList({
   const t = useTranslations("purchasing.flow");
   const tk = useTranslations("purchasing.kind");
   const f = usePurchaseFormat();
-  const vat = useVatLabel();
 
   if (rows.length === 0) return <p className="px-[18px] py-6 text-center text-sm text-muted-foreground">{empty}</p>;
 
@@ -107,7 +105,7 @@ export default function FlowList({
             <TableRow>
               <TableHead className="pl-[18px]">{t("columns.purchase")}</TableHead>
               <TableHead>{t("columns.supplier")}</TableHead>
-              <TableHead className="text-right">{vat(t("columns.amount"), "excl")}</TableHead>
+              <TableHead className="text-right">{t("columns.amount")}</TableHead>
               <TableHead>{t("columns.date")}</TableHead>
               <TableHead className="pr-[18px]">{t("columns.stage")}</TableHead>
             </TableRow>

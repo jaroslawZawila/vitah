@@ -16,6 +16,11 @@ const suppliers = [
   },
 ];
 
+const chapters = [
+  { code: "02", name: "Cimentación y protección frente al radón — DB-HS 6", subjectCode: "CIM" },
+  { code: "03", name: "Estructura Steel Frame e ingeniería BIM", subjectCode: "EST" },
+];
+
 const wrap = (children: React.ReactNode) => (
   <NextIntlClientProvider locale="es" messages={messages} timeZone="Europe/Madrid">
     {children}
@@ -37,6 +42,7 @@ describe("NewQuoteForm", () => {
       wrap(
         <NewQuoteForm
           suppliers={suppliers}
+          chapters={chapters}
           today="2026-11-28"
           pending={false}
           onSubmit={onSubmit}
@@ -44,7 +50,13 @@ describe("NewQuoteForm", () => {
         />,
       ),
     );
-    await userEvent.type(screen.getByLabelText("Código del asunto"), "est");
+    // Neither the subject's code nor the kind is asked: the chapter and the supplier give them.
+    expect(screen.queryByLabelText("Código del asunto")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Tipo")).not.toBeInTheDocument();
+    await userEvent.selectOptions(
+      screen.getByLabelText("Capítulo del presupuesto"),
+      "03 · Estructura Steel Frame e ingeniería BIM (EST)",
+    );
     await userEvent.type(screen.getByLabelText("Asunto o suministro"), "Estructura LSF");
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
@@ -57,12 +69,26 @@ describe("NewQuoteForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Guardar igualmente" }));
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
-        subjectCode: "EST",
+        chapterCode: "03",
         subject: "Estructura LSF",
         subcontractorId: "s-1",
       }),
       true,
     );
+  });
+});
+
+describe("NewQuoteForm on another obra", () => {
+  it("asks for the chapter again when the obra now picked does not have the one chosen", async () => {
+    const withOption = [...chapters, { code: "OP1", name: "Piscina", subjectCode: "OP1" }];
+    const form = (list: typeof chapters) =>
+      wrap(<NewQuoteForm suppliers={suppliers} chapters={list} today="2026-11-28" pending={false} onSubmit={() => {}} onCancel={() => {}} />);
+    const { rerender } = render(form(withOption));
+    const chapter = () => screen.getByLabelText<HTMLSelectElement>("Capítulo del presupuesto");
+    await userEvent.selectOptions(chapter(), "OP1 · Piscina (OP1)");
+    expect(chapter().value).toBe("OP1");
+    rerender(form(chapters));
+    expect(chapter().value).toBe("");
   });
 });
 

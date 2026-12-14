@@ -7,7 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { cardVariants } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { useVatLabel } from "../../../../components/vat-basis";
 import { moreLink, totalRow } from "./classes";
 import { useControlFormat } from "./format";
 import { MILESTONE_TONE, MilestoneStatePill } from "./pills";
@@ -256,7 +255,6 @@ function MilestoneCards({
 export function InvoiceRequests({ milestones }: { milestones: ControlMilestone[] }) {
   const t = useTranslations("construction.milestones");
   const f = useControlFormat();
-  const vat = useVatLabel();
   const requests = milestones
     .filter((m) => m.request)
     .sort((a, b) => b.request!.requestedAt.localeCompare(a.request!.requestedAt));
@@ -292,7 +290,7 @@ export function InvoiceRequests({ milestones }: { milestones: ControlMilestone[]
                     {request.clientName && <span className="text-muted-foreground"> · {request.clientName}</span>}
                   </span>
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="text-meta text-muted-foreground">{vat(t("amount"), "excl")}</span>
+                    <span className="text-meta text-muted-foreground">{t("amount")}</span>
                     <span className="num font-semibold">{f.decimal(request.amountCents / 100)}</span>
                   </span>
                   <span className="text-meta text-muted-foreground">
@@ -308,7 +306,7 @@ export function InvoiceRequests({ milestones }: { milestones: ControlMilestone[]
               <TableRow>
                 <TableHead className="pl-[18px]">{t("hito")}</TableHead>
                 <TableHead>{t("concept")}</TableHead>
-                <TableHead className="text-right">{vat(t("amount"), "excl")}</TableHead>
+                <TableHead className="text-right">{t("amount")}</TableHead>
                 <TableHead>{t("created")}</TableHead>
                 <TableHead className="pr-[18px]">{t("state")}</TableHead>
               </TableRow>

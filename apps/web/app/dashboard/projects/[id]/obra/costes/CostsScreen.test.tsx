@@ -65,7 +65,7 @@ describe("CostsScreen", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Costes por partida" })).toBeInTheDocument();
     expect(screen.getByText("Presupuesto Rev.1")).toBeInTheDocument();
-    expect(screen.getByText(/\(a coste y sin IVA, nunca precio de venta; sin el cap\. 20, la reserva de imprevistos\)/)).toBeInTheDocument();
+    expect(screen.getByText(/\(a coste, nunca precio de venta; sin el cap\. 20, la reserva de imprevistos\)/)).toBeInTheDocument();
     // Purchasing is real now: no "Simulado" anywhere.
     expect(screen.getByText("Real")).toBeInTheDocument();
     expect(screen.queryByText("Simulado")).not.toBeInTheDocument();

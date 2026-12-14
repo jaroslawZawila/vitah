@@ -22,6 +22,34 @@ export type SupplierQuoteFileKind = (typeof SUPPLIER_QUOTE_FILE_KINDS)[number];
 
 /** A subject's code: 2 to 8 capital letters or digits (EST, CIM, ENV2). */
 export const SUBJECT_CODE_PATTERN = /^[A-Z0-9]{2,8}$/;
+/**
+ * A request asks for the work of one budget chapter, and its subject's code is that chapter's (no longer typed):
+ * the first part of its offers' codes. Chapter 20, the contingency reserve, is never asked for; an option of the
+ * obra's contract is asked for under its own code ("OP1").
+ */
+const CHAPTER_SUBJECT_CODES = new Map([
+  ["01", "MOV"],
+  ["02", "CIM"],
+  ["03", "EST"],
+  ["04", "ALB"],
+  ["05", "CUB"],
+  ["06", "ENV"],
+  ["07", "REV"],
+  ["08", "SOL"],
+  ["09", "URB"],
+  ["10", "CAR"],
+  ["11", "FON"],
+  ["12", "CLI"],
+  ["13", "ELE"],
+  ["14", "TEL"],
+  ["15", "PCI"],
+  ["16", "PIN"],
+  ["17", "CAL"],
+  ["18", "SYS"],
+  ["19", "RES"],
+]);
+/** "03" → "EST"; undefined for any other chapter (the reserve, an option). */
+export const subjectCodeOfChapter = (chapterCode: string) => CHAPTER_SUBJECT_CODES.get(chapterCode);
 /** "PRV025". */
 export const supplierCode = (number: number) => `PRV${String(number).padStart(3, "0")}`;
 
@@ -131,6 +159,8 @@ export type SupplierQuoteForm = {
     code: string | null;
     suppliesOnly: boolean;
   }[];
+  /** The chapters a request can be for (the fixed ones, then the contract's options), each with the subject code it gives. */
+  chapters: { code: string; name: string; subjectCode: string }[];
   /** The obra's budget lines (chapter 20 aside), for splitting an offer. */
   lines: {
     lineageId: string;

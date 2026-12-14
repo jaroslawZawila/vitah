@@ -133,7 +133,7 @@ export default function NewRemittanceScreen({ form }: { form: RemittanceForm }) 
           </Field>
         </div>
         <p className="text-sm">
-          {vat(t("total", { count: picked.size }), "incl")}: <span className="num font-semibold">{f.money(total)}</span>
+          {vat(t("total", { count: picked.size }))}: <span className="num font-semibold">{f.money(total)}</span>
         </p>
         <FormError namespace="purchasing.errors" error={error} />
         <Button type="submit" className="w-full sm:w-fit" disabled={pending || picked.size === 0}>

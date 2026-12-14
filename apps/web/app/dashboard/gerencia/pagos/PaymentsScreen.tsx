@@ -40,7 +40,7 @@ export default function PaymentsScreen({
         payments={payments.payments}
         title={t("listTitle")}
         empty={t("none")}
-        footer={vat(t("month", { amount: f.money(payments.summary.monthCents), count: payments.summary.monthPayments }), "incl")}
+        footer={vat(t("month", { amount: f.money(payments.summary.monthCents), count: payments.summary.monthPayments }))}
         pending={remove.pending}
         pager={<Pager paging={payments.paging} hrefOf={list.pageHref} />}
         onRemove={

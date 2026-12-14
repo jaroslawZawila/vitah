@@ -18,8 +18,8 @@ describe("SupplierScreen", () => {
     expect(screen.getByText(/PRV001 ·/)).toBeInTheDocument();
     const figures = within(screen.getByRole("region", { name: "Resumen" }));
     expect(figures.getByText("3 pedidos en 2 obras")).toBeInTheDocument();
-    // Two groups, each under its VAT basis: what is compared with the cost, and what Administration pays.
-    const cost = within(figures.getByRole("region", { name: "Frente al coste · sin IVA" }));
+    // Two groups: what is compared with the cost (without VAT, unmarked), and what Administration pays (with it).
+    const cost = within(figures.getByRole("region", { name: "Frente al coste" }));
     expect(cost.getByText("Contratado").parentElement).toHaveTextContent("87.000,00 €");
     expect(cost.getByText("Facturado").parentElement).toHaveTextContent("60.000,00 €");
     expect(cost.getByText("Pagado").parentElement).toHaveTextContent("42.000,00 €");

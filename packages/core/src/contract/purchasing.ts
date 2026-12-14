@@ -45,6 +45,9 @@ export const canCancel = (status: PurchaseStatus) => status !== "cancelled" && !
 /** A material supplier only delivers: it never takes a subcontract. */
 export const canTakeOrder = (supplier: { suppliesOnly: boolean }, kind: PurchaseKind) =>
   !(supplier.suppliesOnly && kind === "subcontract");
+/** What a supplier is asked for when nobody says: a material supplier delivers, any other company is subcontracted. */
+export const kindOfSupplier = (supplier: { suppliesOnly: boolean }): PurchaseKind =>
+  supplier.suppliesOnly ? "material" : "subcontract";
 /** "PED-007". */
 export const orderLabel = (number: number) => `PED-${String(number).padStart(3, "0")}`;
 

@@ -100,18 +100,22 @@ function FilePicker({ id, files, onChange }: { id: string; files: File[]; onChan
 }
 
 export type NewQuoteValues = {
-  subjectCode: string;
+  /** The budget chapter it is for: it gives the subject's code. */
+  chapterCode: string;
   subject: string;
   subcontractorId: string;
-  kind: "material" | "subcontract";
   requestedOn: string;
   notes: string;
   files: File[];
 };
 
-/** «+ Nueva solicitud», opened in the list's own screen. Saving without a PDF or an e-mail asks first. */
+/**
+ * «+ Nueva solicitud», opened in the list's own screen. Saving without a PDF or an e-mail asks first. Neither the
+ * subject's code nor the kind is asked: the chapter gives the one, the supplier the other.
+ */
 export function NewQuoteForm({
   suppliers,
+  chapters,
   today,
   pending,
   error,
@@ -119,6 +123,7 @@ export function NewQuoteForm({
   onCancel,
 }: {
   suppliers: SupplierQuoteForm["suppliers"];
+  chapters: SupplierQuoteForm["chapters"];
   today: string;
   pending: boolean;
   error?: string | null;
@@ -127,10 +132,9 @@ export function NewQuoteForm({
 }) {
   const t = useTranslations("purchasing.quotes.form");
   const [values, setValues] = useState<NewQuoteValues>({
-    subjectCode: "",
+    chapterCode: "",
     subject: "",
     subcontractorId: suppliers[0]?.id ?? "",
-    kind: "material",
     requestedOn: today,
     notes: "",
     files: [],
@@ -138,13 +142,15 @@ export function NewQuoteForm({
   const [missing, setMissing] = useState<("pdf" | "email")[] | null>(null);
   const set = <K extends keyof NewQuoteValues>(key: K, value: NewQuoteValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }));
-  const supplier = suppliers.find((s) => s.id === values.subcontractorId);
+  // Another obra picked on top may not have the chapter chosen (an option of the first one): it is asked again.
+  const chapterCode = chapters.some((c) => c.code === values.chapterCode) ? values.chapterCode : "";
+  const asked = { ...values, chapterCode };
 
   function save(event: React.FormEvent) {
     event.preventDefault();
     const gaps = missingKinds(values.files);
     if (gaps.length > 0) setMissing(gaps);
-    else onSubmit(values, false);
+    else onSubmit(asked, false);
   }
 
   return (
@@ -153,15 +159,23 @@ export function NewQuoteForm({
       <form onSubmit={save} className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field>
-            <Label htmlFor="quote-code">{t("subjectCode")}</Label>
-            <Input
-              id="quote-code"
-              value={values.subjectCode}
-              maxLength={8}
-              onChange={(e) => set("subjectCode", e.target.value.toUpperCase())}
+            <Label htmlFor="quote-chapter">{t("chapter")}</Label>
+            <NativeSelect
+              id="quote-chapter"
+              value={chapterCode}
+              onChange={(e) => set("chapterCode", e.target.value)}
               required
-            />
-            <FieldDescription>{t("subjectCodeHint")}</FieldDescription>
+            >
+              <NativeSelectOption value="" disabled>
+                {t("pickChapter")}
+              </NativeSelectOption>
+              {chapters.map((c) => (
+                <NativeSelectOption key={c.code} value={c.code}>
+                  {t("chapterOption", c)}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <FieldDescription>{t("chapterHint")}</FieldDescription>
           </Field>
           <Field>
             <Label htmlFor="quote-subject">{t("subject")}</Label>
@@ -188,19 +202,6 @@ export function NewQuoteForm({
               ))}
             </NativeSelect>
             <FieldDescription>{t("supplierHint")}</FieldDescription>
-          </Field>
-          <Field>
-            <Label htmlFor="quote-kind">{t("kind")}</Label>
-            <NativeSelect
-              id="quote-kind"
-              value={values.kind}
-              onChange={(e) => set("kind", e.target.value as NewQuoteValues["kind"])}
-            >
-              <NativeSelectOption value="material">{t("kinds.material")}</NativeSelectOption>
-              <NativeSelectOption value="subcontract" disabled={supplier?.suppliesOnly}>
-                {t("kinds.subcontract")}
-              </NativeSelectOption>
-            </NativeSelect>
           </Field>
           <Field>
             <Label htmlFor="quote-date">{t("requestedOn")}</Label>
@@ -247,7 +248,7 @@ export function NewQuoteForm({
                 disabled={pending}
                 onClick={() => {
                   setMissing(null);
-                  onSubmit(values, true);
+                  onSubmit(asked, true);
                 }}
               >
                 {t("missing.saveAnyway")}
@@ -401,8 +402,7 @@ export function OfferForm({
             })}
           </ul>
           <p className="text-sm">
-            {t("total")} <span className="num font-semibold">{f.money(total)}</span>{" "}
-            <span className="text-meta text-muted-foreground">{t("withoutVat")}</span>
+            {t("total")} <span className="num font-semibold">{f.money(total)}</span>
           </p>
         </fieldset>
         <Field>
@@ -454,7 +454,6 @@ export function OfferCard({
           <OfferStatusPill status={offer.status} />
           <OfferWarningsPill offer={offer} />
           <span className="num text-sm font-semibold">{f.money(offer.amountCents)}</span>
-          <span className="text-meta text-muted-foreground">{t("withoutVat")}</span>
         </div>
       </div>
       <ul className="flex flex-col gap-1 text-sm">

@@ -77,7 +77,7 @@ export default function RemittancesScreen({
             ))}
           </ul>
         )}
-        <p className="text-meta text-muted-foreground">{vat(t("hint"), "incl")}</p>
+        <p className="text-meta text-muted-foreground">{vat(t("hint"))}</p>
       </Card>
     </div>
   );

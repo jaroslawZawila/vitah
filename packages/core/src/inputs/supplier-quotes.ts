@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { PURCHASE_KINDS, SUBJECT_CODE_PATTERN } from "../contract";
-import { calendarDate, id, oneOf, optionalText, requiredText, uploadedFile, type WithIdempotencyKey } from "./fields";
+import { calendarDate, id, oneOf, optionalText, orNull, requiredText, uploadedFile, type WithIdempotencyKey } from "./fields";
 import { MAX_NOTE, MAX_NOTES, orderLinesSchema } from "./purchasing";
 
 // The bodies of ../supplier-quotes' writes. The supplier (the tenant's, able to take the kind) and the lines
-// (the obra's budget, once each) are checked there, after parse; so are the files (type by their bytes, size).
+// (the obra's budget, once each) are checked there, after parse; so are the files (type by their bytes, size),
+// that a request's chapter is one it can be for and that it has its subject's code, from that chapter or typed.
 
 const MAX_SUBJECT = 200;
 
@@ -16,11 +17,16 @@ const subjectCode = z
     error: "invalid_input",
   });
 
-/** A new request for an offer: one supplier, a subject, the day it was asked; no answer date. */
+/**
+ * A new request for an offer: one supplier, the budget chapter it is for ("03", or an option's "OP1"), a subject,
+ * the day it was asked; no answer date. `kind` and `subjectCode` are what older clients still send: without them
+ * (missing, null or "") the kind is the supplier's and the code the chapter's.
+ */
 export const newQuoteSchema = z.object({
   subcontractorId: id,
-  kind: oneOf(PURCHASE_KINDS),
-  subjectCode,
+  kind: orNull(oneOf(PURCHASE_KINDS)),
+  chapterCode: orNull(z.string({ error: "invalid_input" })),
+  subjectCode: orNull(subjectCode),
   subject: requiredText(MAX_SUBJECT),
   requestedOn: calendarDate,
   notes: optionalText(MAX_NOTES),

@@ -18,9 +18,10 @@ describe("the project's Compras figures", () => {
     renderIn(<ProjectFigures summary={lines.summary} />);
     const kpis = within(screen.getByRole("region", { name: "Resumen de compras" }));
     // Without VAT, as compared with the budget's cost.
-    expect(kpis.getByText("Contratado · sin IVA")).toBeInTheDocument();
-    expect(kpis.getByText("Desviación · sin IVA")).toBeInTheDocument();
-    expect(kpis.getByText("Facturado · sin IVA")).toBeInTheDocument();
+    expect(kpis.getByText("Contratado")).toBeInTheDocument();
+    expect(kpis.getByText("Desviación")).toBeInTheDocument();
+    expect(kpis.getByText("Facturado")).toBeInTheDocument();
+    expect(kpis.queryByText(/sin IVA/)).not.toBeInTheDocument();
     expect(kpis.getByText("61.980,00 €")).toBeInTheDocument();
     expect(kpis.getByText("1 abono")).toBeInTheDocument();
     expect(kpis.queryByText(/Pagado/)).not.toBeInTheDocument();

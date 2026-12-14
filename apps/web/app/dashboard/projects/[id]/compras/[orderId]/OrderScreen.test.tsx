@@ -263,7 +263,7 @@ describe("OrderScreen", () => {
       expect(schedule.getByText("✓ Cuadra con el pedido")).toBeInTheDocument();
       expect(schedule.getByText("28.200,00")).toBeInTheDocument();
       // The schedule's invoicing is without VAT; each invoice's "A pagar" and "Pagado" with it.
-      expect(schedule.getByText("Facturación · sin IVA")).toBeInTheDocument();
+      expect(schedule.getByText("Facturación")).toBeInTheDocument();
 
       const invoices = within(screen.getByRole("region", { name: /Facturas del pedido/ }));
       const row = invoices.getByRole("link", { name: "MSN-2026/148" }).closest("tr")!;
