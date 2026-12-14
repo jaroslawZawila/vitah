@@ -48,6 +48,16 @@ export function lastPageUrl(pathname: string, params: SearchParams, paging: Pagi
   return text ? `${pathname}?${text}` : pathname;
 }
 
+/** `pathname` with the whole query of `params`: where a page that moved sends its old address. */
+export function hrefWithQuery(pathname: string, params: SearchParams): string {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(params)) {
+    for (const one of Array.isArray(value) ? value : value === undefined ? [] : [value]) query.append(name, one);
+  }
+  const text = query.toString();
+  return text ? `${pathname}?${text}` : pathname;
+}
+
 /** An API route's query string as an object: each parameter's first value. */
 export function queryOf(request: Request): Record<string, string> {
   return Object.fromEntries(new URL(request.url).searchParams);

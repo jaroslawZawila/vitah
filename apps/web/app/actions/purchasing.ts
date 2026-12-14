@@ -1,7 +1,7 @@
 "use server";
 
 // Thin portal adapters over @repo/core's purchasing (packages/core/src/purchasing.ts):
-// the project's Compras by line, the order form and an order's page (Compras' one list is ./purchase-flow).
+// the figures over the project's Compras, the order form and an order's page (Compras' one list is ./purchase-flow).
 
 import {
   canKeepPurchases,
@@ -22,10 +22,9 @@ export async function getSupplierOrders(subcontractorId: string) {
   return (await read((ctx) => svc.listSupplierOrders(ctx, subcontractorId)))?.data ?? [];
 }
 
-/** The project's Compras by budget line: each line's state, its orders, milestones and invoices. */
-export async function getProjectPurchaseLines(projectId: string) {
-  const result = await read((ctx) => svc.getProjectPurchaseLines(ctx, projectId));
-  return result && { lines: result.data, canManage: result.canManage };
+/** The obra's purchasing figures (contracted, deviation, invoiced) and its invoices due: over its Compras list. */
+export async function getProjectPurchaseFigures(projectId: string) {
+  return (await read((ctx) => svc.getProjectPurchaseFigures(ctx, projectId)))?.data ?? null;
 }
 
 /** What a new order (or `orderId`, edited) picks from. */

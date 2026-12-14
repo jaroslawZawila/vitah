@@ -113,7 +113,7 @@ export function InvoiceStatePill({ state, className }: { state: PurchaseInvoiceS
   );
 }
 
-export const PROGRESS_TONE: Record<PurchaseProgress, Variant> = {
+const PROGRESS_TONE: Record<PurchaseProgress, Variant> = {
   to_contract: "outline",
   contracted: "info",
   invoiced: "yel",

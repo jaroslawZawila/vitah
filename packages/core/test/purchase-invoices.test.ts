@@ -633,6 +633,39 @@ describe("getProjectPurchaseLines", () => {
       creditNotes: 0,
     });
     expect(view.dueAlerts.map((i) => i.number)).toEqual(["MSN-2026/112"]);
+
+    // The figures alone (what the portal's Compras tab shows over its list) are these very ones.
+    expect(await purchasingService.getProjectPurchaseFigures(s.ctx, s.project.id)).toEqual({ summary: view.summary, dueAlerts: view.dueAlerts });
+  });
+
+  it("gives the obra's figures alone as the by-line view has them: with a credit note, a cancelled order, and none at all", async () => {
+    const s = await setup();
+    const same = async (ctx: Ctx, projectId: string) => {
+      const view = await purchasingService.getProjectPurchaseLines(ctx, projectId);
+      const figures = await purchasingService.getProjectPurchaseFigures(ctx, projectId);
+      expect(figures).toEqual({ summary: view.summary, dueAlerts: view.dueAlerts });
+      return figures;
+    };
+    // Orders placed, nothing invoiced yet.
+    expect(await same(s.ctx, s.project.id)).toMatchObject({ summary: { costCents: 300_000, contractedCents: 243_000, invoices: 0 }, dueAlerts: [] });
+
+    const { invoiceId } = await svc.createInvoice(s.ctx, s.materialId, invoice({ number: "SOC-1", baseCents: 145_000, dueOn: "2026-10-15" }));
+    await svc.createInvoice(s.ctx, s.materialId, invoice({ kind: "credit_note", number: "SOC-1-A", rectifiesId: invoiceId, baseCents: -20_000 }));
+    await purchasingService.setPurchaseStatus(s.admin, s.subId, { status: "cancelled" });
+    expect(await same(s.ctx, s.project.id)).toMatchObject({
+      summary: { contractedCents: 145_000, invoices: 1, creditNotes: 1 },
+      dueAlerts: [{ number: "SOC-1", state: "overdue" }],
+    });
+
+    // A viewer reads them; another tenant's obra, or one that isn't there, is not found.
+    const viewer: Ctx = { ...s.ctx, role: "viewer" };
+    expect((await purchasingService.getProjectPurchaseFigures(viewer, s.project.id)).summary.invoices).toBe(1);
+    const other = await setup();
+    await expect(purchasingService.getProjectPurchaseFigures(other.ctx, s.project.id)).rejects.toMatchObject({ code: "project_not_found" });
+    await expect(purchasingService.getProjectPurchaseFigures(s.ctx, "no-such-project")).rejects.toMatchObject({ code: "project_not_found" });
+    // An obra with no accepted budget: every figure at zero, never an error.
+    const bare = await createTestProject(s.tenant.id, { ref: "VTH-26-099" });
+    expect(await same(s.ctx, bare.id)).toMatchObject({ summary: { costCents: 0, contractedCents: 0, invoices: 0 }, dueAlerts: [] });
   });
 
   it("shows a line nobody ordered as to contract, and one with an order but no invoice as contracted", async () => {

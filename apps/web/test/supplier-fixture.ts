@@ -10,6 +10,7 @@ export function supplierItem(overrides: Partial<PurchaseSupplierItem> = {}): Pur
   return {
     id: "sup-msn",
     legalName: "Montajes Steel Norte S.L.",
+    supplierCode: "PRV001",
     kind: "company",
     suppliesOnly: false,
     caeStatus: "pendiente",
@@ -32,6 +33,7 @@ export const tenantSuppliers: TenantSuppliers = {
     supplierItem({
       id: "sup-liebana",
       legalName: "Piedra de Liébana S.L.",
+      supplierCode: "PRV002",
       suppliesOnly: true,
       caeStatus: "apta",
       orders: 1,
@@ -47,6 +49,8 @@ export const tenantSuppliers: TenantSuppliers = {
     supplierItem({
       id: "sup-yesos",
       legalName: "Yesos y Placas del Norte S.L.",
+      // From before every company had a code, and no offer yet.
+      supplierCode: null,
       suppliesOnly: true,
       caeStatus: "apta",
       orders: 0,

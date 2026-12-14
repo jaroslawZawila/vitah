@@ -43,7 +43,6 @@ export const CLIENT_MESSAGES = {
   "dashboard/projects/[id]/obra/avance/[code]": ["purchasing.chapter", "purchasing.latePill", "purchasing.status"],
   "dashboard/projects/[id]/compras": [
     "construction.chapterState",
-    "construction.filters",
     "construction.sources",
     "obraPicker",
     "purchasing",
@@ -60,10 +59,12 @@ export const CLIENT_MESSAGES = {
     "subcontractors.fields.types",
     "subcontractors.wizard.documents",
   ],
-  // A supplier's bank account, an invoice's review and the remittances: only on their pages.
+  // A supplier's bank account and an invoice's review: only on their pages.
   "dashboard/compras/proveedores/[id]": ["remittances.bank"],
   "dashboard/compras/facturas/[invoiceId]": ["obra", "remittances.review"],
-  "dashboard/compras/remesas": ["remittances.list"],
+  // The suppliers' payments, and the remittances on their own pages.
+  "dashboard/gerencia": ["purchasing.errors", "purchasing.invoice.payments", "purchasing.method", "purchasing.payments"],
+  "dashboard/gerencia/remesas": ["remittances.list"],
   "dashboard/subcontratas": ["projectDetailPage", "subcontractors"],
   "dashboard/ventas": ["sales"],
   // A company's orders.

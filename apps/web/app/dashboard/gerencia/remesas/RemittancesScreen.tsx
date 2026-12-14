@@ -1,6 +1,6 @@
 "use client";
 
-// Compras › Remesas: the SEPA transfer files prepared for the bank, and how many transfers still wait for the bank's
+// Gerencia › Remesas: the SEPA transfer files prepared for the bank, and how many transfers still wait for the bank's
 // result. Read-only here; «Nueva remesa» opens the form.
 
 import Link from "next/link";
@@ -14,7 +14,7 @@ import { useFormat } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { touchLink } from "../../components/touch";
 import { useVatLabel } from "../../components/vat-basis";
-import { REMITTANCES_LIST_HREF as REMITTANCES_HREF } from "../../projects/[id]/components/purchasing/links";
+import { NEW_REMITTANCE_HREF, remittanceHref } from "../../projects/[id]/components/purchasing/links";
 
 export default function RemittancesScreen({
   remittances,
@@ -35,7 +35,7 @@ export default function RemittancesScreen({
           <p className="mt-1 max-w-[640px] text-sm text-muted-foreground">{t("description")}</p>
         </div>
         {canWrite && (
-          <Link href={`${REMITTANCES_HREF}/nueva`} className={cn(buttonVariants(), "w-full sm:w-auto")}>
+          <Link href={NEW_REMITTANCE_HREF} className={cn(buttonVariants(), "w-full sm:w-auto")}>
             <Plus aria-hidden />
             {t("new")}
           </Link>
@@ -53,7 +53,7 @@ export default function RemittancesScreen({
               >
                 <span className="min-w-0">
                   <Link
-                    href={`${REMITTANCES_HREF}/${r.id}`}
+                    href={remittanceHref(r.id)}
                     className={cn("num font-semibold hover:underline", touchLink)}
                   >
                     {r.label}

@@ -1,9 +1,7 @@
 import type {
-  ProjectPurchases,
   PurchaseForm,
   PurchaseOrderDetail,
   PurchaseOrderListItem,
-  TenantPurchases,
 } from "@repo/core/contract";
 
 // Static data for the Compras tests: VTH-26-001 on 17 Oct 2026. PED-049
@@ -107,74 +105,6 @@ export const orders: PurchaseOrderListItem[] = [
     lateDays: null,
   }),
 ];
-
-export const projectPurchases: ProjectPurchases = {
-  ref: "VTH-26-001",
-  orders,
-  summary: {
-    costCents: 31_284_000,
-    contractedCents: 21_427_000,
-    closedLines: 58,
-    deviationCents: -341_200,
-    deviationBp: -190,
-    toContractCents: 9_817_000,
-    uncontractedLines: 44,
-    pendingOrders: 1,
-    lateDeliveries: 1,
-  },
-  today: TODAY,
-  sources: { planning: "mock" },
-};
-
-export const tenantPurchases: TenantPurchases = {
-  orders: [
-    ...orders,
-    orderItem({
-      id: "order-14",
-      projectId: "p-3",
-      projectRef: "VTH-26-003",
-      number: 14,
-      subcontractorId: "sup-cabezon",
-      supplierName: "Carpinterías Cabezón",
-      suppliesOnly: false,
-      description: "Ventanas de aluminio RPT (11 ud)",
-      status: "confirmed",
-      orderedOn: "2026-09-30",
-      expectedOn: "2026-10-10",
-      amountCents: 1_948_000,
-      chapterCodes: ["10"],
-      lateDays: 7,
-    }),
-  ],
-  // The whole list fits in its first page.
-  paging: { page: 1, limit: 50, total: 6, pages: 1 },
-  groupCounts: { all: 6, open: 3, pending: 1, done: 1, cancelled: 1 },
-  // Pending and cancelled ones don't add up: 3.120 + 7.300 + 19.860 + 19.480.
-  shownContractedCents: 4_976_000,
-  suppliers: [
-    { id: "sup-cabezon", name: "Carpinterías Cabezón" },
-    { id: "sup-besaya", name: "Cubiertas Besaya" },
-    { id: "sup-liebana", name: "Piedra de Liébana" },
-    { id: "sup-revocos", name: "Revocos Cantábrico" },
-    { id: "sup-yesos", name: "Yesos y Placas del Norte" },
-  ],
-  projects: [
-    { id: "p-1", ref: "VTH-26-001", address: "Caviedes" },
-    { id: "p-3", ref: "VTH-26-003", address: "Suances" },
-  ],
-  summary: {
-    yearContractedCents: 48_691_000,
-    yearOrders: 41,
-    yearProjects: 3,
-    openCents: 9_623_000,
-    openOrders: 9,
-    pendingCents: 4_860_000,
-    pendingOrders: 4,
-    lateDeliveries: 2,
-    lateProjectRefs: ["VTH-26-001", "VTH-26-003"],
-  },
-  today: TODAY,
-};
 
 export const orderDetail: PurchaseOrderDetail = {
   ...orderItem(),

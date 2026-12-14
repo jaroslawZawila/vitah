@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { createRemittanceAction } from "../../../../actions/remittances";
 import FormError from "../../../components/FormError";
 import { useVatLabel } from "../../../components/vat-basis";
-import { REMITTANCES_LIST_HREF as REMITTANCES_HREF } from "../../../projects/[id]/components/purchasing/links";
+import { remittanceHref } from "../../../projects/[id]/components/purchasing/links";
 import { useIdempotencyKey } from "../../../components/useIdempotencyKey";
 
 export default function NewRemittanceScreen({ form }: { form: RemittanceForm }) {
@@ -52,7 +52,7 @@ export default function NewRemittanceScreen({ form }: { form: RemittanceForm }) 
       // A double click or a retry prepares one remittance.
       const input = { invoiceIds: [...picked], requestedOn, debtorName, debtorIban };
       const result = await key.submit(input, (idempotencyKey) => createRemittanceAction({ ...input, idempotencyKey }));
-      if (result?.success && result.remittanceId) router.push(`${REMITTANCES_HREF}/${result.remittanceId}`);
+      if (result?.success && result.remittanceId) router.push(remittanceHref(result.remittanceId));
       else setError(result?.error ?? "generic");
     });
   }

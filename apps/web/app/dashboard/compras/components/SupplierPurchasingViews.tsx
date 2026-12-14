@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { companyType, type PurchaseSupplierItem, type TenantSuppliers } from "@repo/core/contract";
+import { companyType, type PurchaseSupplierItem } from "@repo/core/contract";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { Dash } from "../../projects/[id]/components/construction/SummaryTable";
@@ -22,24 +22,14 @@ function useSupplierType() {
   return (s: Pick<PurchaseSupplierItem, "kind" | "suppliesOnly">) => ty(`${companyType(s)}.label`);
 }
 
-/** What the company contracted, owes and holds back, across its suppliers. */
-export function SuppliersKpis({ summary }: { summary: TenantSuppliers["summary"] }) {
-  const t = useTranslations("purchasing.suppliers.kpis");
-  const f = usePurchaseFormat();
-  const vat = useVatLabel();
-  const overdue = summary.overdueCents > 0;
+/** The supplier's code before what it is: "PRV025 · Empresa" (one from before the codes has none yet). */
+function CodeAndType({ supplier }: { supplier: PurchaseSupplierItem }) {
+  const typeOf = useSupplierType();
   return (
-    <section aria-label={t("label")} className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-      <Kpi label={vat(t("contracted"), "excl")} value={f.money(summary.contractedCents)} hints={[t("active", { count: summary.active })]} />
-      <Kpi label={vat(t("outstanding"), "incl")} value={f.money(summary.outstandingCents)} hints={[t("outstandingHint")]} />
-      <Kpi
-        label={vat(t("overdue"), "incl")}
-        value={<span className={cn(overdue && "text-bad")}>{f.money(summary.overdueCents)}</span>}
-        className={cn(overdue && "border-bad/40")}
-        hints={[overdue ? t("overdueSuppliers", { count: summary.overdueSuppliers }) : t("noneOverdue")]}
-      />
-      <Kpi label={vat(t("retained"), "incl")} value={f.money(summary.retainedCents)} hints={[t("retainedHint")]} />
-    </section>
+    <>
+      {supplier.supplierCode && <span className="num">{supplier.supplierCode} · </span>}
+      {typeOf(supplier)}
+    </>
   );
 }
 
@@ -108,7 +98,6 @@ export function SupplierList({ suppliers, empty }: { suppliers: PurchaseSupplier
   const t = useTranslations("purchasing.suppliers.list");
   const f = usePurchaseFormat();
   const vat = useVatLabel();
-  const typeOf = useSupplierType();
   if (suppliers.length === 0) return <p className="px-[18px] py-6 text-center text-sm text-muted-foreground">{empty}</p>;
   const name = (supplier: PurchaseSupplierItem, className?: string) => (
     <Link href={supplierHref(supplier.id)} className={cn("font-semibold text-brand-ink hover:text-primary", className)}>
@@ -126,7 +115,7 @@ export function SupplierList({ suppliers, empty }: { suppliers: PurchaseSupplier
               <SupplierCaePill suppliesOnly={supplier.suppliesOnly} status={supplier.caeStatus} />
             </div>
             <div className="mt-0.5 text-sm text-muted-foreground">
-              {typeOf(supplier)} · {t("ordersCount", { count: supplier.orders })}
+              <CodeAndType supplier={supplier} /> · {t("ordersCount", { count: supplier.orders })}
             </div>
             <div className="mt-2.5 flex items-end justify-between gap-2.5 text-sm">
               <span className="num">{t("contractedShort", { amount: f.amount(supplier.contractedCents) })}</span>
@@ -158,7 +147,9 @@ export function SupplierList({ suppliers, empty }: { suppliers: PurchaseSupplier
                 <TableCell className="min-w-[220px] pl-[18px] whitespace-normal">
                   {name(supplier, touchLink)}
                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-meta text-muted-foreground">
-                    {typeOf(supplier)}
+                    <span>
+                      <CodeAndType supplier={supplier} />
+                    </span>
                     {!supplier.suppliesOnly && supplier.caeStatus !== "apta" && (
                       <SupplierCaePill suppliesOnly={false} status={supplier.caeStatus} />
                     )}
@@ -195,7 +186,6 @@ export function SupplierList({ suppliers, empty }: { suppliers: PurchaseSupplier
 /** The supplier's name, type and CAE, with its Subcontratas ficha. */
 export function SupplierHeading({ supplier, fichaHref }: { supplier: PurchaseSupplierItem; fichaHref: string }) {
   const t = useTranslations("purchasing.suppliers.detail");
-  const typeOf = useSupplierType();
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
       <div className="min-w-0">
@@ -205,7 +195,7 @@ export function SupplierHeading({ supplier, fichaHref }: { supplier: PurchaseSup
         </div>
         <h1 className="mt-1.5 [overflow-wrap:anywhere]">{supplier.legalName}</h1>
         <p className="mt-1 text-[14px] text-muted-foreground">
-          {typeOf(supplier)} ·{" "}
+          <CodeAndType supplier={supplier} /> ·{" "}
           <Link href={fichaHref} className={cn("font-medium text-brand-ink hover:text-primary", touchLink)}>
             {t("ficha")}
           </Link>

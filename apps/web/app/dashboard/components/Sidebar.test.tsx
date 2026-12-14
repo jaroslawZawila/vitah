@@ -115,6 +115,8 @@ describe("Sidebar", () => {
     ["/dashboard/projects/p-1/budget", true],
     ["/dashboard/subcontratas/empresas", true],
     ["/dashboard/compras/facturas", true],
+    ["/dashboard/gerencia/remesas", true],
+    ["/dashboard/ventas/facturas", false],
   ])("on %s, the phone's top bar keeps room for a second row: %s", (pathname, second) => {
     const { container } = renderAt(pathname);
     // The bar makes room for whatever marks itself as its second row (`has-[[data-sub-row]]`).
@@ -126,7 +128,8 @@ describe("Sidebar", () => {
     ["/dashboard/projects/p-1/obra", /^Proyectos/],
     ["/dashboard/clients", /^Clientes/],
     ["/dashboard/subcontratas/trabajadores", /^Subcontratas/],
-    ["/dashboard/compras/pagos", /^Compras/],
+    ["/dashboard/compras/facturas", /^Compras/],
+    ["/dashboard/gerencia/pagos", /^Gerencia/],
   ])("marks the section of %s, for the phone's top bar to scroll it into view", (pathname, name) => {
     renderAt(pathname);
     const sections = within(screen.getByRole("navigation"));
@@ -175,26 +178,62 @@ describe("Sidebar", () => {
     expect(screen.queryByRole("link", { name: "Compras de obra" })).not.toBeInTheDocument();
   });
 
-  it("has the company-wide Compras in the Red group for every staff member", () => {
+  it("orders the sections Proyectos · Compras · Ventas · Gerencia · Clientes · Usuarios, then Subcontratas under Red", () => {
+    const sectionNames = () =>
+      within(screen.getByRole("navigation"))
+        .getAllByRole("link")
+        .map((link) => link.textContent);
+    const { unmount } = renderAt("/dashboard/projects", true);
+    expect(sectionNames()).toEqual(["Proyectos", "Compras", "Ventas", "Gerencia", "Clientes", "Usuarios", "Subcontratas"]);
+    // "Red" heads Subcontratas alone now.
+    const red = screen.getByText("Red");
+    expect(red.compareDocumentPosition(screen.getByRole("link", { name: "Usuarios" })) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(red.compareDocumentPosition(screen.getByRole("link", { name: "Subcontratas" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    unmount();
+    // Who is not an admin has no Clientes or Usuarios; the rest is everyone's.
+    renderAt("/dashboard/projects", false);
+    expect(sectionNames()).toEqual(["Proyectos", "Compras", "Ventas", "Gerencia", "Subcontratas"]);
+  });
+
+  it("has the company-wide Compras for every staff member", () => {
     renderAt("/dashboard/projects", false);
     const link = screen.getByRole("link", { name: "Compras" });
     expect(link).toHaveAttribute("href", "/dashboard/compras");
     expect(link).not.toHaveAttribute("aria-current");
   });
 
-  it("opens Compras on its one list, then Facturas, Pagos, Remesas and Proveedores with their counts", () => {
+  it("opens Compras on its one list, then Facturas and Proveedores with their counts", () => {
     renderAt("/dashboard/compras", true, null, { requests: 2, orders: 58, invoices: 9, payments: 4, suppliers: 12, dueAttention: 3 });
     const sections = within(screen.getByRole("list", { name: "Secciones de compras" }));
-    // The old Solicitudes de oferta, Solicitudes and Pedidos are the one list now (CV-02).
+    // The old Solicitudes de oferta, Solicitudes and Pedidos are the one list now (CV-02); Pagos and Remesas are Gerencia's.
     expect(sections.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["Ofertas y pedidos", "/dashboard/compras"],
       ["Facturas9", "/dashboard/compras/facturas"],
-      ["Pagos4", "/dashboard/compras/pagos"],
-      ["Remesas", "/dashboard/compras/remesas"],
       ["Proveedores12", "/dashboard/compras/proveedores"],
     ]);
     expect(sections.getByRole("link", { name: "Ofertas y pedidos" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: /^Compras/ })).toHaveTextContent("3 · 3 facturas vencidas o por vencer");
+    expect(screen.queryByRole("list", { name: "Secciones de gerencia" })).not.toBeInTheDocument();
+  });
+
+  it("lists Pagos and Remesas under Gerencia, with the payments' count, and marks the one the user is on", () => {
+    const counts = { requests: 0, orders: 58, invoices: 9, payments: 4, suppliers: 12, dueAttention: 3 };
+    const { unmount } = renderAt("/dashboard/gerencia/pagos", true, null, counts);
+    expect(screen.getByRole("link", { name: "Gerencia" })).toHaveAttribute("href", "/dashboard/gerencia");
+    const sections = () => within(screen.getByRole("list", { name: "Secciones de gerencia" }));
+    expect(sections().getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Pagos4", "/dashboard/gerencia/pagos"],
+      ["Remesas", "/dashboard/gerencia/remesas"],
+    ]);
+    expect(sections().getByRole("link", { name: /Pagos/ })).toHaveAttribute("aria-current", "page");
+    // Compras is closed meanwhile, its badge still there.
+    expect(screen.queryByRole("list", { name: "Secciones de compras" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Compras/ })).toHaveTextContent("3 facturas vencidas o por vencer");
+    unmount();
+    // A remittance's own page keeps Remesas current.
+    renderAt("/dashboard/gerencia/remesas/r-1", true, null, counts);
+    expect(sections().getByRole("link", { name: "Remesas" })).toHaveAttribute("aria-current", "page");
+    expect(sections().getByRole("link", { name: /Pagos/ })).not.toHaveAttribute("aria-current");
   });
 
   it("marks the Compras section open, on an invoice too", () => {

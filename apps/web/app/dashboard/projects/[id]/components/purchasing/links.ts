@@ -1,11 +1,9 @@
-// Where the Compras pages live (project tab, its list, an order, its form, its PDF, a quote request).
+// Where the Compras pages live (project tab, an order, its form, its PDF, a quote request).
 
 import type { DocumentFinding } from "@repo/core/contract";
 
+/** The project's Compras tab: its purchases in one list, each at its stage. */
 export const purchasesHref = (projectId: string) => `/dashboard/projects/${projectId}/compras`;
-
-/** The project's Compras as one list, each purchase at its stage (the tab opens on its budget lines). */
-export const flowViewHref = (projectId: string) => `${purchasesHref(projectId)}?vista=compras`;
 
 export const orderHref = (projectId: string, orderId: string) => `${purchasesHref(projectId)}/${orderId}`;
 
@@ -22,7 +20,7 @@ export const amendOrderHref = (projectId: string, orderId: string) => `${orderHr
 export const orderDocumentUrl = (orderId: string, documentId: string, versionId?: string) =>
   `/api/v1/purchases/${orderId}/documents/${documentId}${versionId ? `?versionId=${encodeURIComponent(versionId)}` : ""}`;
 
-/** The company-wide list (rail › Red › Compras): every purchase of every obra, each at its stage. */
+/** The company-wide list (rail › Compras): every purchase of every obra, each at its stage. */
 export const COMPANY_PURCHASES_HREF = "/dashboard/compras";
 
 /** The company-wide list on one obra (`?obra=`). */
@@ -32,8 +30,11 @@ export const companyFlowHref = (projectId?: string) =>
 /** Compras › Facturas: the suppliers' invoices of every obra. */
 export const INVOICES_HREF = `${COMPANY_PURCHASES_HREF}/facturas`;
 
-/** Compras › Pagos: what falls due, and the payments made. */
-export const PAYMENTS_HREF = `${COMPANY_PURCHASES_HREF}/pagos`;
+/** Gerencia (rail): the suppliers' payments and the remittances that pay them. It opens on Pagos. */
+export const MANAGEMENT_HREF = "/dashboard/gerencia";
+
+/** Gerencia › Pagos: what falls due, and the payments made. */
+export const PAYMENTS_HREF = `${MANAGEMENT_HREF}/pagos`;
 
 /** Compras › Proveedores: every company as a supplier, and one's purchasing. */
 export const SUPPLIERS_HREF = `${COMPANY_PURCHASES_HREF}/proveedores`;
@@ -86,5 +87,9 @@ export const quoteFileUrl = (quoteId: string, fileId: string) => `/api/v1/purcha
 /** The project's received offers by chapter, for the técnico to compare and approve one (reached from the list's rows). */
 export const offersViewHref = (projectId: string) => `${purchasesHref(projectId)}?vista=ofertas`;
 
-/** Compras › Remesas: the SEPA transfer files prepared for the bank. */
-export const REMITTANCES_LIST_HREF = `${COMPANY_PURCHASES_HREF}/remesas`;
+/** Gerencia › Remesas: the SEPA transfer files prepared for the bank. */
+export const REMITTANCES_LIST_HREF = `${MANAGEMENT_HREF}/remesas`;
+
+export const remittanceHref = (remittanceId: string) => `${REMITTANCES_LIST_HREF}/${encodeURIComponent(remittanceId)}`;
+
+export const NEW_REMITTANCE_HREF = `${REMITTANCES_LIST_HREF}/nueva`;

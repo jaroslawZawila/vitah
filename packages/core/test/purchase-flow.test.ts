@@ -124,7 +124,7 @@ describe("the purchase flow", () => {
       stage: "order_pending",
       quoteId: f.env.quoteId,
       // Suppliers are numbered as their first offer comes: B, then A.
-      offerCode: "ENV-PRV002-003",
+      offerCode: "ENV-PRV001-003",
       orderNumber: f.approved.number,
       orderStatus: "pending",
       amountCents: 900_000,
@@ -155,7 +155,7 @@ describe("the purchase flow", () => {
     const rows = byId((await svc.listPurchaseFlow(s.admin)).rows);
     expect(rows.get(f.env.quoteId)).toMatchObject({ stage: "offer_received", offers: 1, amountCents: 900_000 });
     // Its offer let go of it: its description still names the offer.
-    expect(rows.get(f.approved.orderId)).toMatchObject({ stage: "cancelled", quoteId: null, subject: "ENV-PRV002-003 · Envolvente" });
+    expect(rows.get(f.approved.orderId)).toMatchObject({ stage: "cancelled", quoteId: null, subject: "ENV-PRV001-003 · Envolvente" });
   });
 
   it("keeps a request with offers still waiting beside the order one of its offers made", async () => {

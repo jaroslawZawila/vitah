@@ -6,7 +6,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
 /**
- * A chapter folded into one table row (Costes, Compras by line): the whole row
+ * A chapter folded into one table row (Costes): the whole row
  * toggles it, its first cell is the button (chevron, code, then `label`), and
  * `children` are the row's other cells.
  */

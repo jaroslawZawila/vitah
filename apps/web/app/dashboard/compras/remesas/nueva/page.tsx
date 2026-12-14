@@ -1,10 +1,7 @@
-import { notFound } from "next/navigation";
-import { getRemittanceForm } from "../../../../actions/remittances";
-import NewRemittanceScreen from "./NewRemittanceScreen";
+import { redirect } from "next/navigation";
+import { NEW_REMITTANCE_HREF } from "../../../projects/[id]/components/purchasing/links";
 
-/** Compras › Remesas › nueva: the approved invoices to pay, and why the others can't go in. */
-export default async function NewRemittancePage() {
-  const form = await getRemittanceForm();
-  if (!form) notFound();
-  return <NewRemittanceScreen form={form} />;
+/** The old Compras › Remesas › nueva: a remittance is prepared in Gerencia now. */
+export default function OldNewRemittancePage() {
+  redirect(NEW_REMITTANCE_HREF);
 }

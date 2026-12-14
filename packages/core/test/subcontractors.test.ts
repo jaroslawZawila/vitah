@@ -200,6 +200,28 @@ describe("companies", () => {
     });
   });
 
+  it("numbers each company as a supplier from the day it is created, per tenant and never twice", async () => {
+    const { ctx, id } = await setup();
+    const numberOf = async (companyId: string) =>
+      (await db.select({ n: subcontractors.supplierNumber }).from(subcontractors).where(eq(subcontractors.id, companyId)))[0]!.n;
+    expect(await numberOf(id)).toBe(1);
+
+    // Three at once: each its own number.
+    const created = await Promise.all(
+      ["B39654322", "B39777719", "B39888821"].map((taxId) => svc.createSubcontractor(ctx, company({ taxId, legalName: `Empresa ${taxId}` }))),
+    );
+    expect((await Promise.all(created.map((c) => numberOf(c.id)))).sort()).toEqual([2, 3, 4]);
+
+    // One refused takes none: the next company follows on.
+    await expect(svc.createSubcontractor(ctx, company())).rejects.toMatchObject({ code: "tax_id_exists" });
+    const next = await svc.createSubcontractor(ctx, company({ taxId: "B39811831", legalName: "Quinta S.L." }));
+    expect(await numberOf(next.id)).toBe(5);
+
+    // Another tenant numbers its own from 1.
+    const other = await setup();
+    expect(await numberOf(other.id)).toBe(1);
+  });
+
   it("registers the wizard's obra and not-applicable documents with the company, all or nothing", async () => {
     const { ctx, tenant } = await setup();
     const project = await createTestProject(tenant.id, { ref: "VTH-26-001" });

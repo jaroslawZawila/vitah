@@ -223,7 +223,7 @@ async function run() {
   await add(company_, "listInvoices (page 1)", "/dashboard/compras/facturas", () => purchaseInvoicesService.listInvoices(ctx, {}, first), list((r) => r.invoices));
   await add(company_, "listInvoices (page 1, open + search)", "/dashboard/compras/facturas?estado=open&q=", () => purchaseInvoicesService.listInvoices(ctx, {}, { ...first, group: "open", q: "f26" }), list((r) => r.invoices));
   await add(company_, "listInvoices (unpaged)", "GET /api/v1/purchases/invoices", () => purchaseInvoicesService.listInvoices(ctx), list((r) => r.invoices));
-  await add(company_, "listPayments (forecast + page 1)", "/dashboard/compras/pagos", () => purchaseInvoicesService.listPayments(ctx, {}, first), list((r) => r.payments));
+  await add(company_, "listPayments (forecast + page 1)", "/dashboard/gerencia/pagos", () => purchaseInvoicesService.listPayments(ctx, {}, first), list((r) => r.payments));
   await add(company_, "listPayments (unpaged)", "GET /api/v1/purchases/payments", () => purchaseInvoicesService.listPayments(ctx), list((r) => r.payments));
   await add(company_, "listRequests", "GET /api/v1/purchases/requests (deprecated)", () => purchaseRequestsService.listRequests(ctx), list((r) => r.requests));
   await add(company_, "listSuppliers", "/dashboard/compras/proveedores", () => purchaseSuppliersService.listSuppliers(ctx), list((r) => r.suppliers));
@@ -241,9 +241,10 @@ async function run() {
   await add(company_, "getSubcontractor", "/dashboard/subcontratas/empresas/[id]", () => subcontractorsService.getSubcontractor(ctx, company.id));
   await add(company_, "getWorker", "/dashboard/subcontratas/trabajadores/[id]", () => subcontractorWorkersService.getWorker(ctx, worker.id));
 
-  await add(obra, "getProjectPurchaseLines", "/dashboard/projects/[id]/compras", () => purchasingService.getProjectPurchaseLines(ctx, p), list((r) => r.chapters.flatMap((c) => c.lines)));
+  await add(obra, "getProjectPurchaseLines", "/api/v1/projects/[id]/purchases/lines", () => purchasingService.getProjectPurchaseLines(ctx, p), list((r) => r.chapters.flatMap((c) => c.lines)));
+  await add(obra, "getProjectPurchaseFigures", "/dashboard/projects/[id]/compras", () => purchasingService.getProjectPurchaseFigures(ctx, p), list((r) => r.dueAlerts));
   await add(obra, "getProjectPurchases", "GET /api/v1/projects/[id]/purchases", () => purchasingService.getProjectPurchases(ctx, p), list((r) => r.orders));
-  await add(obra, "listPurchaseFlow (one obra)", "/dashboard/projects/[id]/compras?vista=compras", () => purchaseFlowService.listPurchaseFlow(ctx, { page: 1, projectId: p }), list((r) => r.rows));
+  await add(obra, "listPurchaseFlow (one obra)", "/dashboard/projects/[id]/compras", () => purchaseFlowService.listPurchaseFlow(ctx, { page: 1, projectId: p }), list((r) => r.rows));
   await add(obra, "getPurchaseForm", "/dashboard/projects/[id]/compras/nuevo", () => purchasingService.getPurchaseForm(ctx, p), list((r) => r.suppliers));
   await add(obra, "getPurchase", "/dashboard/projects/[id]/compras/[orderId]", () => purchasingService.getPurchase(ctx, invoice.orderId));
   await add(obra, "getInvoice", "/dashboard/compras/facturas/[invoiceId]", () => purchaseInvoicesService.getInvoice(ctx, invoice.id));

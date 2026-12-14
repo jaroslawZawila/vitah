@@ -52,7 +52,7 @@ const pages = [
   "/dashboard/projects",
   "/dashboard/compras",
   "/dashboard/compras/facturas",
-  "/dashboard/compras/pagos",
+  "/dashboard/gerencia/pagos",
   "/dashboard/compras/solicitudes",
   "/dashboard/compras/proveedores",
   `/dashboard/compras/proveedores/${supplier.id}`,

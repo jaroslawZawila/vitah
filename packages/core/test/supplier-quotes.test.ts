@@ -230,6 +230,19 @@ describe("offers received", () => {
     expect(row!.n).toBe(1);
   });
 
+  it("number a company from before the codes at its first offer, after the tenant's last", async () => {
+    const s = await setup();
+    // As a company created before every company had a number.
+    await db.update(subcontractors).set({ supplierNumber: null }).where(eq(subcontractors.id, s.supplierA));
+    const { quoteId } = await svc.createQuote(s.office, s.project.id, quote(s), [pdf(), eml()]);
+    const offer = (receivedOn: string) =>
+      svc.registerOffer(s.office, quoteId, { receivedOn, lines: [{ lineageId: s.lineage("01"), amountCents: 76_000 }] });
+    const first = await offer("2026-11-10");
+    expect(first.code).toBe("EST-PRV003-001");
+    // And keeps it.
+    expect((await offer("2026-11-11")).code).toBe("EST-PRV003-002");
+  });
+
   it("split their amount across the obra's budget lines, each once", async () => {
     const s = await setup();
     const { quoteId } = await svc.createQuote(s.office, s.project.id, quote(s), [pdf(), eml()]);

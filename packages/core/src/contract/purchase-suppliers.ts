@@ -13,6 +13,8 @@ import type { PurchaseKind, PurchaseOrderListItem } from "./purchasing";
 export type PurchaseSupplierItem = {
   id: string;
   legalName: string;
+  /** Its supplier code ("PRV025"), given when the company is created; null for one from before that with no offer yet. */
+  supplierCode: string | null;
   kind: SubcontractorKind;
   suppliesOnly: boolean;
   /** CAE standing (a material supplier is always apta). */

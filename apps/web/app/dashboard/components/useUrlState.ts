@@ -85,7 +85,7 @@ export function toggleOpen(open: string[] | null, code: string, order: string[],
 /**
  * A page's groups folded open as its view keeps them (`open`, null for the
  * default `fallback`) among those shown (`codes`), with the changes it writes
- * back through `setOpen` (Costes, Compras by line).
+ * back through `setOpen` (Costes).
  */
 export function openGroups(
   open: string[] | null,

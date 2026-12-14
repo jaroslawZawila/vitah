@@ -2,6 +2,7 @@ import { asc, db, eq, purchaseInvoices, subcontractors } from "@repo/db";
 import type { Ctx } from "./context";
 import {
   countsAsContracted,
+  supplierCodeOf,
   type PurchaseInvoiceListItem,
   type PurchaseOrderListItem,
   type PurchaseSupplierItem,
@@ -24,7 +25,7 @@ import { loadCompanyStatuses, requireCompany } from "./subcontractor-network";
 // data and CAE on its Subcontratas ficha. Staff only.
 // ─────────────────────────────────────────────────────────────────────────────
 
-type Company = Pick<typeof subcontractors.$inferSelect, "id" | "legalName" | "kind" | "suppliesOnly">;
+type Company = Pick<typeof subcontractors.$inferSelect, "id" | "legalName" | "kind" | "suppliesOnly" | "supplierNumber">;
 const sum = (values: number[]) => values.reduce((total, v) => total + v, 0);
 
 /** One supplier's figures from its orders and its invoices (built). */
@@ -43,6 +44,7 @@ function supplierItem(
   return {
     id: company.id,
     legalName: company.legalName,
+    supplierCode: supplierCodeOf(company.supplierNumber),
     kind: company.kind,
     suppliesOnly: company.suppliesOnly,
     caeStatus,
@@ -67,7 +69,13 @@ export async function listSuppliers(ctx: Ctx): Promise<TenantSuppliers> {
   const today = todayInSpain();
   const [companies, orders, invoices, net] = await Promise.all([
     db
-      .select({ id: subcontractors.id, legalName: subcontractors.legalName, kind: subcontractors.kind, suppliesOnly: subcontractors.suppliesOnly })
+      .select({
+        id: subcontractors.id,
+        legalName: subcontractors.legalName,
+        kind: subcontractors.kind,
+        suppliesOnly: subcontractors.suppliesOnly,
+        supplierNumber: subcontractors.supplierNumber,
+      })
       .from(subcontractors)
       .where(eq(subcontractors.tenantId, ctx.tenantId))
       .orderBy(asc(subcontractors.legalName)),

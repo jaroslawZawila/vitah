@@ -14,6 +14,7 @@ import { DELETE as deletePayment } from "../payments/[paymentId]/route";
 import { GET as paymentFile } from "../payments/[paymentId]/file/route";
 import { GET as counts } from "../counts/route";
 import { PUT as setMilestones } from "../[orderId]/milestones/route";
+import { GET as figures } from "../../projects/[id]/purchases/figures/route";
 import { GET as lines } from "../../projects/[id]/purchases/lines/route";
 
 vi.mock("@repo/auth", () => ({ auth: vi.fn() }));
@@ -170,6 +171,13 @@ describe("/api/v1 supplier invoices", () => {
     expect(await (await counts(apiRequest(token))).json()).toEqual({ requests: 0, orders: 1, invoices: 1, payments: 2, suppliers: 1, dueAttention: 0 });
     const byLine = await (await lines(apiRequest(token), routeParams({ id: project.id }))).json();
     expect(byLine.summary).toMatchObject({ invoicedCents: 300_000, invoices: 1 });
+    // The figures alone are the by-line answer's own; another tenant's obra is not found, no token is refused.
+    const alone = await figures(apiRequest(token), routeParams({ id: project.id }));
+    expect([alone.status, await alone.json()]).toEqual([200, { summary: byLine.summary, dueAlerts: byLine.dueAlerts }]);
+    const elsewhere = await staffToken((await createTestTenant()).id);
+    const theirs = await figures(apiRequest(elsewhere.token), routeParams({ id: project.id }));
+    expect([theirs.status, await theirs.json()]).toEqual([404, { error: "project_not_found" }]);
+    expect((await figures(apiRequest(""), routeParams({ id: project.id }))).status).toBe(401);
 
     // Deleting is a soft delete: the same answers, once; then it is gone from every read, and its files stay.
     const stored = files.size;

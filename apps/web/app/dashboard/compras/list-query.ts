@@ -25,7 +25,7 @@ export const STAGE_PARAMS: Record<PurchaseFlowStage, string> = {
 const FLOW_KINDS = ["all", ...PURCHASE_KINDS] as const;
 
 /**
- * Compras' one list (the rail's, and a project's `?vista=compras`):
+ * Compras' one list (the rail's, and a project's Compras tab):
  * `?etapa=&obra=&proveedor=&tipo=&retraso=1&q=&page=`. On a project, `obra` is the project's own.
  */
 export type FlowQuery = {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { useParams, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArchiveRestore, Building2, Contact, FolderKanban, HardHat, KeyRound, LogOut, Receipt, Settings, ShieldCheck, ShoppingCart, UserCog } from "lucide-react";
+import { ArchiveRestore, Building2, Contact, FolderKanban, HardHat, KeyRound, Landmark, LogOut, Receipt, Settings, ShieldCheck, ShoppingCart, UserCog, type LucideIcon } from "lucide-react";
 import { APP_LANGUAGES, type AppLanguage, type MfaStatus, type PurchasingCounts, type SubcontractorCounts } from "@repo/core/contract";
 import {
   DropdownMenu,
@@ -26,17 +26,22 @@ import ProjectsBackLink from "../projects/components/ProjectsBackLink";
 import {
   COMPANY_PURCHASES_HREF,
   INVOICES_HREF,
+  MANAGEMENT_HREF,
   PAYMENTS_HREF,
   REMITTANCES_LIST_HREF,
   SUPPLIERS_HREF,
 } from "../projects/[id]/components/purchasing/links";
 
-const NAV_ITEMS = [
-  { key: "projects", href: "/dashboard/projects", icon: FolderKanban, adminOnly: false },
-  { key: "sales", href: "/dashboard/ventas", icon: Receipt, adminOnly: false },
-  { key: "clients", href: "/dashboard/clients", icon: Contact, adminOnly: true },
-  { key: "users", href: "/dashboard/users", icon: UserCog, adminOnly: true },
-] as const;
+// The rail's sections, in its order: Proyectos · Compras · Ventas · Gerencia · Clientes · Usuarios, then the "Red"
+// group (Subcontratas). Compras and Gerencia list their pages under them (PagedSection).
+type NavItem = { key: "projects" | "sales" | "clients" | "users"; href: string; icon: LucideIcon };
+const PROJECTS: NavItem = { key: "projects", href: "/dashboard/projects", icon: FolderKanban };
+const SALES: NavItem = { key: "sales", href: "/dashboard/ventas", icon: Receipt };
+/** Admins only. */
+const ADMIN_ITEMS: NavItem[] = [
+  { key: "clients", href: "/dashboard/clients", icon: Contact },
+  { key: "users", href: "/dashboard/users", icon: UserCog },
+];
 
 const SUBCONTRACTORS_HREF = "/dashboard/subcontratas";
 
@@ -54,16 +59,22 @@ const SUBCONTRACTOR_TABS = [
 ] as const;
 
 /**
- * Compras' pages, nested under it in the rail's "Red" group, each with the count it shows (if any). The first is
- * its one list (CV-02): every purchase at its stage, from the request for an offer to the order.
+ * Compras' pages, nested under it in the rail, each with the count it shows (if any). The first is its one list
+ * (CV-02): every purchase at its stage, from the request for an offer to the order.
  */
 const PURCHASE_TABS = [
   { key: "flow", href: COMPANY_PURCHASES_HREF },
   { key: "invoices", href: INVOICES_HREF, count: "invoices" },
+  { key: "suppliers", href: SUPPLIERS_HREF, count: "suppliers" },
+] as const satisfies readonly PageTab[];
+
+/** Gerencia's pages: what is paid to the suppliers and the bank remittances that pay it. */
+const MANAGEMENT_TABS = [
   { key: "payments", href: PAYMENTS_HREF, count: "payments" },
   { key: "remittances", href: REMITTANCES_LIST_HREF },
-  { key: "suppliers", href: SUPPLIERS_HREF, count: "suppliers" },
-] as const satisfies readonly { key: string; href: string; count?: keyof PurchasingCounts }[];
+] as const satisfies readonly PageTab[];
+
+type PageTab = { key: string; href: string; count?: keyof PurchasingCounts };
 
 const navLinkClass = (active: boolean) =>
   cn(
@@ -80,7 +91,7 @@ const navLinkClass = (active: boolean) =>
 const stripClass = "max-lg:overflow-x-auto max-lg:[scrollbar-width:none]";
 
 /**
- * Below `lg`, the top bar's second row (a project's tabs, Subcontratas' or Compras' pages). It is
+ * Below `lg`, the top bar's second row (a project's tabs, or Subcontratas', Compras' or Gerencia's pages). It is
  * nested in the sections' strip (under its section, as the column shows it from `lg` up), so it is
  * placed at the foot of the bar, absolute to it and not clipped by that strip. Whatever renders one
  * marks it `data-sub-row`, and the bar then keeps room for it (`has-[[data-sub-row]]`).
@@ -90,7 +101,7 @@ const subRowClass = "max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:px-
 /**
  * The grafito rail. From `lg` up it is a sticky column; below, a top bar of at most two rows: the
  * brand mark, the sections scrolling sideways and the settings menu; then, inside a project, its
- * tabs (or Subcontratas' or Compras' pages), also scrolling sideways. The section and the tab the
+ * tabs (or Subcontratas', Compras' or Gerencia's pages), also scrolling sideways. The section and the tab the
  * user is on are scrolled into view.
  */
 export default function Sidebar({
@@ -110,7 +121,7 @@ export default function Sidebar({
   isAdmin: boolean;
   /** The Subcontratas badges; null hides them. */
   subcontractors?: SubcontractorCounts | null;
-  /** Compras' counts and its badge (invoices due); null hides them. */
+  /** Compras' and Gerencia's counts and Compras' badge (invoices due); null hides them. */
   purchases?: PurchasingCounts | null;
   /** The portal's language, the user's setting. */
   language: AppLanguage;
@@ -123,7 +134,6 @@ export default function Sidebar({
   onSignOut: () => Promise<void>;
 }) {
   const pathname = usePathname();
-  const t = useTranslations("sidebar");
   // Only set on `projects/[id]` routes, so not on e.g. `projects/new`.
   const { id: projectId } = useParams<{ id?: string }>();
   // One dialog for both settings menus (the rail's foot and the top bar's corner).
@@ -152,27 +162,14 @@ export default function Sidebar({
       </div>
 
       <nav ref={sections} className={cn("flex gap-0.5 max-lg:min-w-0 max-lg:flex-1 lg:flex-col", stripClass)}>
-        {NAV_ITEMS.filter((item) => isAdmin || !item.adminOnly).map((item) => {
-          const active = pathname.startsWith(item.href);
-          const Icon = item.icon;
-          return (
-            <div key={item.key} className="max-lg:contents">
-              <Link href={item.href} className={navLinkClass(active)} data-active={active || undefined}>
-                <Icon
-                  aria-hidden
-                  className={cn("size-[19px] flex-none opacity-85", active && "text-rail-accent opacity-100")}
-                  strokeWidth={1.8}
-                />
-                {t(item.key)}
-              </Link>
-              {item.key === "projects" && projectId && active && (
-                <ProjectTabs projectId={projectId} pathname={pathname} />
-              )}
-            </div>
-          );
-        })}
-        <SubcontractorsNav pathname={pathname} counts={subcontractors} />
+        <SectionLink item={PROJECTS} pathname={pathname}>
+          {(active) => projectId && active && <ProjectTabs projectId={projectId} pathname={pathname} />}
+        </SectionLink>
         <PurchasesNav pathname={pathname} counts={purchases} />
+        <SectionLink item={SALES} pathname={pathname} />
+        <ManagementNav pathname={pathname} counts={purchases} />
+        {isAdmin && ADMIN_ITEMS.map((item) => <SectionLink key={item.key} item={item} pathname={pathname} />)}
+        <SubcontractorsNav pathname={pathname} counts={subcontractors} />
       </nav>
       {/* The phone's top bar ends with the avatar; from `lg` up the menu is at the foot of the rail. */}
       <SettingsMenu
@@ -349,25 +346,14 @@ function SubcontractorsNav({ pathname, counts }: { pathname: string; counts: Sub
       <p className="hidden px-3 pt-3 pb-1 text-xs font-semibold tracking-[0.12em] text-rail-muted uppercase lg:block">
         {t("network")}
       </p>
-      <Link
-        href={`${SUBCONTRACTORS_HREF}/empresas`}
-        className={navLinkClass(active)}
-        aria-expanded={active}
-        data-active={active || undefined}
-      >
-        <HardHat
-          aria-hidden
-          className={cn("size-[19px] flex-none opacity-85", active && "text-rail-accent opacity-100")}
-          strokeWidth={1.8}
-        />
-        {t("subcontractors")}
+      <SectionHead href={`${SUBCONTRACTORS_HREF}/empresas`} icon={HardHat} label={t("subcontractors")} active={active} expands>
         {!active && expiries > 0 && (
           <span className="ml-auto rounded-full bg-bad px-1.5 font-mono text-xs text-destructive-foreground">
             {expiries}
             <span className="sr-only"> · {t("subcontractorTabs.expiriesCount", { count: expiries })}</span>
           </span>
         )}
-      </Link>
+      </SectionHead>
       {active && (
         <SubList label={t("subcontractorTabs.label")} pathname={pathname} subRow>
           {SUBCONTRACTOR_TABS.map((tab) => {
@@ -400,41 +386,127 @@ function SubcontractorsNav({ pathname, counts }: { pathname: string; counts: Sub
   );
 }
 
-function PurchasesNav({ pathname, counts }: { pathname: string; counts: PurchasingCounts | null }) {
-  const t = useTranslations("sidebar");
-  const active = pathname.startsWith(COMPANY_PURCHASES_HREF);
-  const due = counts?.dueAttention ?? 0;
-  // The one list is Compras' own page: current there and on a request's pages, not under its siblings.
-  const current = (href: string) =>
-    href === COMPANY_PURCHASES_HREF
-      ? pathname === href || (active && !PURCHASE_TABS.some((tab) => tab.href !== href && pathname.startsWith(tab.href)))
-      : pathname.startsWith(href);
+/** A section's link in the rail: its icon and name, marked while the user is in it; `children` is its badge. */
+function SectionHead({
+  href,
+  icon: Icon,
+  label,
+  active,
+  expands = false,
+  children,
+}: {
+  href: string;
+  icon: LucideIcon;
+  label: string;
+  active: boolean;
+  /** It lists its pages under it while active. */
+  expands?: boolean;
+  children?: React.ReactNode;
+}) {
+  return (
+    <Link href={href} className={navLinkClass(active)} aria-expanded={expands ? active : undefined} data-active={active || undefined}>
+      <Icon aria-hidden className={cn("size-[19px] flex-none opacity-85", active && "text-rail-accent opacity-100")} strokeWidth={1.8} />
+      {label}
+      {children}
+    </Link>
+  );
+}
 
+/** A section with no pages of its own in the rail; `children` adds what goes under it (a project's tabs). */
+function SectionLink({
+  item,
+  pathname,
+  children,
+}: {
+  item: NavItem;
+  pathname: string;
+  children?: (active: boolean) => React.ReactNode;
+}) {
+  const t = useTranslations("sidebar");
+  const active = pathname.startsWith(item.href);
   return (
     <div className="max-lg:contents">
-      <Link href={COMPANY_PURCHASES_HREF} className={navLinkClass(active)} aria-expanded={active} data-active={active || undefined}>
-        <ShoppingCart
-          aria-hidden
-          className={cn("size-[19px] flex-none opacity-85", active && "text-rail-accent opacity-100")}
-          strokeWidth={1.8}
-        />
-        {t("purchases")}
-        {due > 0 && (
+      <SectionHead href={item.href} icon={item.icon} label={t(item.key)} active={active} />
+      {children?.(active)}
+    </div>
+  );
+}
+
+function PurchasesNav({ pathname, counts }: { pathname: string; counts: PurchasingCounts | null }) {
+  const t = useTranslations("sidebar");
+  const due = counts?.dueAttention ?? 0;
+  return (
+    <PagedSection
+      href={COMPANY_PURCHASES_HREF}
+      icon={ShoppingCart}
+      label={t("purchases")}
+      listLabel={t("purchaseTabs.label")}
+      tabs={PURCHASE_TABS.map((tab) => ({ ...tab, label: t(`purchaseTabs.${tab.key}`), count: "count" in tab ? counts?.[tab.count] : undefined }))}
+      pathname={pathname}
+      badge={
+        due > 0 && (
           <span className="ml-auto rounded-full bg-bad px-1.5 font-mono text-xs text-destructive-foreground">
             {due}
             <span className="sr-only"> · {t("purchaseTabs.dueCount", { count: due })}</span>
           </span>
-        )}
-      </Link>
+        )
+      }
+    />
+  );
+}
+
+function ManagementNav({ pathname, counts }: { pathname: string; counts: PurchasingCounts | null }) {
+  const t = useTranslations("sidebar");
+  return (
+    <PagedSection
+      href={MANAGEMENT_HREF}
+      icon={Landmark}
+      label={t("management")}
+      listLabel={t("managementTabs.label")}
+      tabs={MANAGEMENT_TABS.map((tab) => ({ ...tab, label: t(`managementTabs.${tab.key}`), count: "count" in tab ? counts?.[tab.count] : undefined }))}
+      pathname={pathname}
+    />
+  );
+}
+
+/** A section that lists its pages under it while the user is in it, each with its count (if any). */
+function PagedSection({
+  href,
+  icon,
+  label,
+  listLabel,
+  tabs,
+  pathname,
+  badge,
+}: {
+  href: string;
+  icon: LucideIcon;
+  label: string;
+  listLabel: string;
+  tabs: { key: string; href: string; label: string; count?: number }[];
+  pathname: string;
+  /** Beside the section's name, whether it is open or not. */
+  badge?: React.ReactNode;
+}) {
+  const active = pathname.startsWith(href);
+  // A page at the section's own address is current there and on what belongs to no sibling (a request's pages).
+  const current = (tabHref: string) =>
+    tabHref === href ? active && !tabs.some((other) => other.href !== href && pathname.startsWith(other.href)) : pathname.startsWith(tabHref);
+
+  return (
+    <div className="max-lg:contents">
+      <SectionHead href={href} icon={icon} label={label} active={active} expands>
+        {badge}
+      </SectionHead>
       {active && (
-        <SubList label={t("purchaseTabs.label")} pathname={pathname} subRow>
-          {PURCHASE_TABS.map((tab) => {
+        <SubList label={listLabel} pathname={pathname} subRow>
+          {tabs.map((tab) => {
             const here = current(tab.href);
-            const count = "count" in tab ? counts?.[tab.count] : undefined;
+            const { count } = tab;
             return (
               <li key={tab.key} className="flex-none">
                 <Link href={tab.href} className={cn(subLinkClass(here), "gap-2")} aria-current={here ? "page" : undefined}>
-                  {t(`purchaseTabs.${tab.key}`)}
+                  {tab.label}
                   {count !== undefined && (
                     <span className="ml-auto rounded-full bg-white/9 px-1.5 font-mono text-xs text-rail-foreground">{count}</span>
                   )}

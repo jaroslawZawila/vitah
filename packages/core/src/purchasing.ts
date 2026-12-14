@@ -39,6 +39,7 @@ import {
   placedStatus,
   purchaseOrderGroup,
   type LineContracting,
+  type ProjectPurchaseFigures,
   type ProjectPurchaseLines,
   type ProjectPurchases,
   type PurchaseForm,
@@ -75,6 +76,7 @@ import { relinkOfferOf, reopenOfferOf } from "./supplier-offer-data";
 import { addInvoicing, isDueSoon, purchaseProgress, termsOf } from "./purchase-calc";
 import {
   buildInvoices,
+  type BuiltInvoices,
   groupsOfOrder,
   invoicedByOrder,
   invoicingByLine,
@@ -413,7 +415,7 @@ const many = (where: SQL) => sql<number>`(count(*) filter (where ${where}))::int
  * The totals Administration watches, the whole tenant's whatever a list's filters (Compras' figures on top):
  * contracted this year, open, still pending, late deliveries. One statement.
  */
-export async function purchaseSummary(ctx: Ctx, today = todayInSpain()): Promise<TenantPurchases["summary"]> {
+async function purchaseSummary(ctx: Ctx, today: string): Promise<TenantPurchases["summary"]> {
   const thisYear = and(inArray(purchaseOrders.status, CONTRACTED), sql`to_char(${orderDay}, 'YYYY') = ${today.slice(0, 4)}`)!;
   const [totals] = await db
     .select({
@@ -482,19 +484,18 @@ export async function getProjectPurchases(ctx: Ctx, projectId: string): Promise<
   return {
     ref: plan.ref,
     orders,
-    summary: contractSummary(plan, orders, contracts),
+    summary: contractSummary(plan.chapters.flatMap((c) => c.lines), orders, contracts),
     today,
     sources: { planning: plan.planSource },
   };
 }
 
-/** The obra's contract at cost against what its orders contract. */
+/** The obra's contract at cost (its budget `lines`, chapter 20 aside) against what its orders contract. */
 function contractSummary(
-  plan: Awaited<ReturnType<typeof contractPlan>>,
+  lines: { lineageId: string; amountCents: number }[],
   orders: PurchaseOrderListItem[],
   contracts: Map<string, LineContract>,
 ): ProjectPurchases["summary"] {
-  const lines = plan.chapters.flatMap((c) => c.lines);
   const totals = contractTotals(lines, contracts);
   return {
     costCents: lines.reduce((sum, l) => sum + l.amountCents, 0),
@@ -507,6 +508,52 @@ function contractSummary(
     pendingOrders: orders.filter((o) => o.status === "pending").length,
     lateDeliveries: orders.filter((o) => o.lateDays !== null).length,
   };
+}
+
+/**
+ * The obra's purchasing totals (without VAT: contracted against the budget's cost, invoiced, paid, owed) and its
+ * invoices past due or due soon, soonest first: what its Compras tab shows over its list.
+ */
+function purchaseFigures(
+  lines: { lineageId: string; amountCents: number }[],
+  orders: PurchaseOrderListItem[],
+  contracts: Map<string, LineContract>,
+  built: BuiltInvoices,
+  today: string,
+): ProjectPurchaseFigures {
+  const groups = [...built.groups.values()];
+  const listed = [...built.items.values()];
+  return {
+    summary: {
+      ...contractSummary(lines, orders, contracts),
+      ...addInvoicing(groups.map((g) => g.settlement.base)),
+      overdueCents: groups
+        .filter((g) => built.items.get(g.invoice.invoice.id)?.state === "overdue")
+        .reduce((sum, g) => sum + g.settlement.base.outstandingCents, 0),
+      invoices: listed.filter((i) => i.kind === "invoice").length,
+      creditNotes: listed.filter((i) => i.kind === "credit_note").length,
+    },
+    dueAlerts: listed
+      .filter((i) => i.state === "overdue" || isDueSoon(i, today))
+      .sort((a, b) => (a.dueOn ?? "").localeCompare(b.dueOn ?? "")),
+  };
+}
+
+/**
+ * The obra's purchasing figures alone (the `summary` and `dueAlerts` of `getProjectPurchaseLines`, the same
+ * arithmetic): the budget's lines, the orders and the invoices, none of the per-line building, the schedule or the
+ * milestones. The portal's Compras tab reads it on every page of its list.
+ */
+export async function getProjectPurchaseFigures(ctx: Ctx, projectId: string): Promise<ProjectPurchaseFigures> {
+  const [, lines, loaded, invoices] = await Promise.all([
+    requireProject(ctx.tenantId, projectId),
+    contractLines(ctx.tenantId, projectId),
+    loadOrders(ctx.tenantId, ofProject(projectId)),
+    loadInvoices(ctx.tenantId, ofProject(projectId), { lines: false }),
+  ]);
+  const today = todayInSpain();
+  const orders = loaded.map((o) => toListItem(o, null, today));
+  return purchaseFigures([...lines.values()], orders, contractsOf(loaded, today), buildInvoices(invoices, today), today);
 }
 
 /**
@@ -602,22 +649,10 @@ export async function getProjectPurchaseLines(ctx: Ctx, projectId: string): Prom
     };
   });
 
-  const groups = [...built.groups.values()];
-  const listed = [...built.items.values()];
-  const dueAlerts = listed
-    .filter((i) => i.state === "overdue" || isDueSoon(i, today))
-    .sort((a, b) => (a.dueOn ?? "").localeCompare(b.dueOn ?? ""));
+  const { summary, dueAlerts } = purchaseFigures(plan.chapters.flatMap((c) => c.lines), items, contracts, built, today);
   return {
     ref: plan.ref,
-    summary: {
-      ...contractSummary(plan, items, contracts),
-      ...addInvoicing(groups.map((g) => g.settlement.base)),
-      overdueCents: groups
-        .filter((g) => built.items.get(g.invoice.invoice.id)?.state === "overdue")
-        .reduce((sum, g) => sum + g.settlement.base.outstandingCents, 0),
-      invoices: listed.filter((i) => i.kind === "invoice").length,
-      creditNotes: listed.filter((i) => i.kind === "credit_note").length,
-    },
+    summary,
     counts,
     dueAlerts,
     chapters,

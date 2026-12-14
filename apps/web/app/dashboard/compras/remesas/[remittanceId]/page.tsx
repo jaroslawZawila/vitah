@@ -1,11 +1,7 @@
-import { notFound } from "next/navigation";
-import { getRemittance } from "../../../../actions/remittances";
-import RemittanceScreen from "./RemittanceScreen";
+import { redirect } from "next/navigation";
+import { remittanceHref } from "../../../projects/[id]/components/purchasing/links";
 
-/** Compras › Remesas › one: its XML and its transfers, each confirmed once the bank executed or rejected it. */
-export default async function RemittancePage({ params }: { params: Promise<{ remittanceId: string }> }) {
-  const { remittanceId } = await params;
-  const result = await getRemittance(remittanceId);
-  if (!result) notFound();
-  return <RemittanceScreen remittance={result.remittance} canWrite={result.canWrite} />;
+/** A remittance's old address under Compras: it is in Gerencia now. */
+export default async function OldRemittancePage({ params }: { params: Promise<{ remittanceId: string }> }) {
+  redirect(remittanceHref((await params).remittanceId));
 }

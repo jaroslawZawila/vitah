@@ -10,10 +10,10 @@ import ComprasObraBar from "./ComprasObraBar";
 const router = { push: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
-function renderBar(vista?: string) {
+function renderBar(offers = false) {
   return render(
     <NextIntlClientProvider locale="es" messages={messages}>
-      <ComprasObraBar projectId="p-1" options={obraOptions} vista={vista} />
+      <ComprasObraBar projectId="p-1" options={obraOptions} offers={offers} />
     </NextIntlClientProvider>,
   );
 }
@@ -21,14 +21,14 @@ function renderBar(vista?: string) {
 beforeEach(() => router.push.mockReset());
 
 describe("ComprasObraBar", () => {
-  it("opens another obra on the same view", async () => {
-    renderBar("compras");
+  it("opens another obra on the same view: the offers to approve", async () => {
+    renderBar(true);
     await userEvent.type(screen.getByRole("combobox"), "comillas");
     await userEvent.click(within(screen.getByRole("listbox")).getByRole("option"));
-    expect(router.push).toHaveBeenCalledWith("/dashboard/projects/p-2/compras?vista=compras");
+    expect(router.push).toHaveBeenCalledWith("/dashboard/projects/p-2/compras?vista=ofertas");
   });
 
-  it("opens its lines view when that is where it is", async () => {
+  it("opens its list when that is where it is", async () => {
     renderBar();
     await userEvent.type(screen.getByRole("combobox"), "suances");
     await userEvent.keyboard("{Enter}");

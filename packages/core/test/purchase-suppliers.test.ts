@@ -116,6 +116,7 @@ describe("Compras › Proveedores", () => {
     expect(suppliers[0]).toEqual({
       id: s.supplierId,
       legalName: "Piedra de Liébana S.L.",
+      supplierCode: "PRV002",
       kind: "company",
       suppliesOnly: true,
       caeStatus: "apta",
@@ -204,6 +205,8 @@ describe("Compras › Proveedores", () => {
     await expect(svc.getSupplierPurchasing(other.ctx, s.supplierId)).rejects.toMatchObject({ code: "not_found" });
     const theirs = await svc.listSuppliers(other.ctx);
     expect(theirs.suppliers.map((x) => x.id).sort()).toEqual([other.subcontractorId, other.supplierId].sort());
+    // Each tenant's supplier codes are its own.
+    expect(theirs.suppliers.map((x) => x.supplierCode).sort()).toEqual(["PRV001", "PRV002"]);
     expect(theirs.summary.outstandingCents).toBe(0);
   });
 });

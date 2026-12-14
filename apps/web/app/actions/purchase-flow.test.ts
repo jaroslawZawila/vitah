@@ -4,7 +4,7 @@ import { subcontractorsService, supplierQuotesService, type Ctx } from "@repo/co
 import { files } from "@repo/core/testing";
 import { TO_LOGIN } from "../../test/navigation";
 import { signInAs } from "../../test/session";
-import { exportPurchaseFlow, getNewQuoteForm, getPurchaseFlow, getPurchaseSummary } from "./purchase-flow";
+import { exportPurchaseFlow, getNewQuoteForm, getPurchaseFlow } from "./purchase-flow";
 
 // Compras' one list (CV-02) through its server actions: session → core, and what each role may start from it.
 // The list itself is covered in packages/core/test/purchase-flow.test.ts.
@@ -43,19 +43,18 @@ beforeEach(async () => {
 afterEach(() => vi.useRealTimers());
 
 describe("purchase flow actions", () => {
-  it("read the list, and say Administración asks for offers but neither orders nor approves", async () => {
+  it("read the list, and say Administración asks for offers but does not approve them", async () => {
     const { project, quoteId } = await setup("administration");
     const result = (await getPurchaseFlow({ page: 1, projectId: project.id }))!;
-    expect(result).toMatchObject({ canQuote: true, canOrder: false, canApprove: false });
+    expect(result).toMatchObject({ canQuote: true, canApprove: false });
     expect(result.flow.rows).toEqual([expect.objectContaining({ id: quoteId, stage: "requested" })]);
     expect(await exportPurchaseFlow({ stage: "requested" })).toEqual([expect.objectContaining({ id: quoteId })]);
     expect(await getNewQuoteForm()).toMatchObject({ canQuote: true, suppliers: [expect.objectContaining({ name: "Perfiles Norte S.L." })] });
-    expect(await getPurchaseSummary()).toMatchObject({ openOrders: 0, pendingOrders: 0 });
   });
 
-  it("let the técnico order by hand, approve and also ask for offers (managers have Administración's permissions)", async () => {
+  it("let the técnico approve and also ask for offers (managers have Administración's permissions)", async () => {
     await setup("manager");
-    expect(await getPurchaseFlow()).toMatchObject({ canQuote: true, canOrder: true, canApprove: true });
+    expect(await getPurchaseFlow()).toMatchObject({ canQuote: true, canApprove: true });
     expect(await getNewQuoteForm()).toMatchObject({ canQuote: true });
   });
 

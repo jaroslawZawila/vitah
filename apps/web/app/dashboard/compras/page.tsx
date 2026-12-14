@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { lastPageUrl, type SearchParams } from "../../../lib/list-query";
-import { getPurchaseFlow, getPurchaseSummary } from "../../actions/purchase-flow";
+import { getPurchaseFlow } from "../../actions/purchase-flow";
 import ComprasScreen from "./ComprasScreen";
 import { flowPage, oldOrdersRedirect, parseFlowQuery } from "./list-query";
 
@@ -14,19 +14,10 @@ export default async function CompanyPurchasesPage({ searchParams }: { searchPar
   const old = oldOrdersRedirect(params);
   if (old) redirect(old);
   const query = parseFlowQuery(params);
-  const [result, summary] = await Promise.all([getPurchaseFlow(flowPage(query)), getPurchaseSummary()]);
+  const result = await getPurchaseFlow(flowPage(query));
   if (!result) notFound();
   // A page past the end (an order cancelled on the last one, an old bookmark): the last there is.
   const last = lastPageUrl("/dashboard/compras", params, result.flow.paging);
   if (last) redirect(last);
-  return (
-    <ComprasScreen
-      flow={result.flow}
-      query={query}
-      summary={summary}
-      canQuote={result.canQuote}
-      canOrder={result.canOrder}
-      canApprove={result.canApprove}
-    />
-  );
+  return <ComprasScreen flow={result.flow} query={query} canQuote={result.canQuote} canApprove={result.canApprove} />;
 }

@@ -7,10 +7,15 @@ import { signInAs } from "../../test/session";
 import ClientsPage from "./clients/page";
 import InvoicePage from "./compras/facturas/[invoiceId]/page";
 import InvoicesPage from "./compras/facturas/page";
-import PaymentsPage from "./compras/pagos/page";
+import OldPaymentsPage from "./compras/pagos/page";
+import OldRemittancePage from "./compras/remesas/[remittanceId]/page";
+import OldNewRemittancePage from "./compras/remesas/nueva/page";
+import OldRemittancesPage from "./compras/remesas/page";
 import OldQuotesPage from "./compras/ofertas/page";
 import CompanyPurchasesPage from "./compras/page";
 import OldRequestsPage from "./compras/solicitudes/page";
+import ManagementPage from "./gerencia/page";
+import PaymentsPage from "./gerencia/pagos/page";
 import ProjectLinesPage from "./projects/[id]/budget/(obras)/lines/page";
 import ProjectBudgetPage from "./projects/[id]/budget/(obras)/page";
 import BudgetPdfPage from "./projects/[id]/budget/pdf/page";
@@ -157,6 +162,27 @@ describe("a page that can show what was asked for", () => {
     expect(propsOf(await PaymentsPage(search({})))).toMatchObject({ canManage: false, payments: { payments: [], paging: { page: 1, total: 0, pages: 1 } } });
   });
 
+  it("opens a project's Compras on its one list, its own obra whatever the URL says, with nothing to create there", async () => {
+    const { project } = await setup("manager");
+    const open = async (query: Record<string, string>) => {
+      const page = await ProjectPurchasesPage({ ...params({ id: project.id }), ...search(query) });
+      const [, view] = propsOf(page).children as ReactElement[];
+      return propsOf(view!);
+    };
+
+    expect(await open({ etapa: "pedido", obra: "another-obra" })).toMatchObject({
+      query: { stage: "ordered", projectId: project.id },
+      flow: { rows: [] },
+      // A request for an offer begins in the rail's Compras, even for who may ask.
+      canQuote: false,
+      canApprove: true,
+    });
+    // The list's old address comes here with its filters.
+    await expect(ProjectPurchasesPage({ ...params({ id: project.id }), ...search({ vista: "compras", etapa: "oferta", page: "2" }) })).rejects.toEqual(
+      redirectTo(`/dashboard/projects/${project.id}/compras?etapa=oferta&page=2`),
+    );
+  });
+
   it("lists the users for an admin, saying which one they are", async () => {
     const { user } = await setup("admin");
 
@@ -184,7 +210,6 @@ describe("a page that can show what was asked for", () => {
       query: { stage: "ordered", projectId: project.id, kind: "material", lateOnly: true, query: "piedra", page: 1 },
       flow: { rows: [], paging: { page: 1, total: 0 } },
       canQuote: true,
-      canOrder: true,
       canApprove: true,
     });
     expect(propsOf(await InvoicesPage(search({ estado: "overdue", proveedor: "s-1" })))).toMatchObject({
@@ -234,7 +259,7 @@ describe("a redirect that is part of a flow", () => {
     );
     await expect(CompanyPurchasesPage(search({ etapa: "pedido", page: "4" }))).rejects.toEqual(redirectTo("/dashboard/compras?etapa=pedido"));
     await expect(InvoicesPage(search({ q: "msn", page: "2" }))).rejects.toEqual(redirectTo("/dashboard/compras/facturas?q=msn"));
-    await expect(PaymentsPage(search({ page: "3" }))).rejects.toEqual(redirectTo("/dashboard/compras/pagos"));
+    await expect(PaymentsPage(search({ page: "3" }))).rejects.toEqual(redirectTo("/dashboard/gerencia/pagos"));
   });
 });
 
@@ -247,6 +272,16 @@ describe("an old address", () => {
     await expect(ObraProgressPage(page({ estado: "pending", tag: ["a", "b"] }))).rejects.toEqual(
       redirectTo(`/dashboard/projects/${id}/obra/planificacion?estado=pending&tag=a&tag=b`),
     );
+  });
+
+  it("goes to Gerencia: Pagos and Remesas from their old addresses under Compras, keeping the page", async () => {
+    await expect(OldPaymentsPage(search({ page: "2" }))).rejects.toEqual(redirectTo("/dashboard/gerencia/pagos?page=2"));
+    await expect(OldPaymentsPage(search({}))).rejects.toEqual(redirectTo("/dashboard/gerencia/pagos"));
+    await expect(Promise.resolve().then(() => OldRemittancesPage())).rejects.toEqual(redirectTo("/dashboard/gerencia/remesas"));
+    await expect(Promise.resolve().then(() => OldNewRemittancePage())).rejects.toEqual(redirectTo("/dashboard/gerencia/remesas/nueva"));
+    await expect(OldRemittancePage(params({ remittanceId: "r-1" }))).rejects.toEqual(redirectTo("/dashboard/gerencia/remesas/r-1"));
+    // The section itself opens on Pagos.
+    await expect(Promise.resolve().then(() => ManagementPage())).rejects.toEqual(redirectTo("/dashboard/gerencia/pagos"));
   });
 
   it("goes to Compras' one list (CV-02): the old quotes, orders and internal requests, keeping the obra and stage", async () => {
@@ -264,7 +299,7 @@ describe("an old address", () => {
     );
     await expect(CompanyPurchasesPage(search({ vista: "proveedores" }))).rejects.toEqual(redirectTo("/dashboard/compras/proveedores"));
     // An obra's tab: the old views and the retired request pages open its list.
-    const list = redirectTo(`/dashboard/projects/${id}/compras?vista=compras`);
+    const list = redirectTo(`/dashboard/projects/${id}/compras`);
     await expect(ProjectPurchasesPage(project({ vista: "pedidos" }))).rejects.toEqual(list);
     await expect(ProjectPurchasesPage(project({ vista: "solicitudes" }))).rejects.toEqual(list);
     await expect(OldRequestPage(project({}))).rejects.toEqual(list);

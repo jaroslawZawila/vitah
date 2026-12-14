@@ -72,16 +72,20 @@
       "label": "Purchasing sections",
       "flow": "Quotes and orders",
       "invoices": "Invoices",
-      "payments": "Payments",
       "dueCount": "{count, plural, one {# invoice overdue or due soon} other {# invoices overdue or due soon}}",
-      "suppliers": "Suppliers",
-      "remittances": "Remittances"
+      "suppliers": "Suppliers"
     },
     "officeContact": "Client contact",
     "sales": "Sales",
     "salesTabs": {
       "invoices": "Invoices and collections",
       "contracts": "Contracts"
+    },
+    "management": "Management",
+    "managementTabs": {
+      "label": "Management sections",
+      "payments": "Payments",
+      "remittances": "Remittances"
     }
   },
   "account": {
@@ -187,7 +191,8 @@
       "forbidden": "No permission",
       "portal": "Portal",
       "officeContact": "Client contact",
-      "sales": "Sales"
+      "sales": "Sales",
+      "management": "Management"
     },
     "withPart": "{section} — {part}",
     "documentTitle": "{label} · ViTAH"
@@ -3152,14 +3157,6 @@
       "overrunHint": "A {pct} overrun over {count, plural, one {# closed line} other {# closed lines}}. Lines still open don't count.",
       "noneClosed": "No line is closed yet: the deviation is only measured over closed lines."
     },
-    "project": {
-      "title": "Purchasing",
-      "description": "The works' material orders and subcontracts, split across budget lines. What is contracted here is what Obra compares with the budgeted cost.",
-      "new": "New order",
-      "orders": "Orders",
-      "none": "There are no orders for this project yet.",
-      "footnote": "An order counts as contracted from <b>Ordered</b> (material) or <b>Contracted</b> (subcontract). Pending and cancelled ones don't count. A late delivery is only a warning: it never changes the works' status or dates."
-    },
     "order": {
       "subcontractor": "Subcontractor",
       "steps": "Order status",
@@ -3428,20 +3425,6 @@
       "all": "See in Purchasing",
       "empty": "No order has lines in this chapter."
     },
-    "company": {
-      "kpis": {
-        "label": "Summary",
-        "year": "Contracted in {year}",
-        "yearHint": "{orders, plural, one {# order} other {# orders}} in {projects, plural, one {# project} other {# projects}}",
-        "open": "Open",
-        "openHint": "{count, plural, one {# order} other {# orders}} to deliver or finish",
-        "pending": "Not sent",
-        "pendingHint": "{count, plural, one {# pending order} other {# pending orders}}",
-        "late": "Late deliveries",
-        "lateIn": "In {refs}",
-        "noneLate": "No delivery is late."
-      }
-    },
     "errors": {
       "generic": "It couldn't be saved. Please try again.",
       "missing_fields": "Choose a supplier, write the description and tick at least one line with its amount.",
@@ -3482,16 +3465,11 @@
       "unreadable": "The PDF could not be read. Fill in the data by hand.",
       "ai_limit_reached": "The monthly AI limit has been reached. Fill in the data by hand."
     },
-    "views": {
-      "label": "View",
-      "lines": "Line items",
-      "flow": "Quotes and orders"
-    },
     "flow": {
       "eyebrow": "Purchasing · all sites",
       "title": "Purchases",
-      "projectTitle": "Quotes and orders",
       "description": "Every purchase in one list, at its stage: quote request, offer received, order in progress and order. The site engineer approves the offer to contract.",
+      "projectDescription": "This project's quote requests, offers and orders, each at its stage. A quote request is started in Purchasing, in the menu.",
       "table": "Purchases",
       "cards": "Purchases",
       "stages": {
@@ -3522,8 +3500,6 @@
       "all": "All",
       "lateOnly": "Late deliveries only",
       "newQuote": "New quote request",
-      "newOrder": "New order",
-      "pickObra": "Pick a site in the filter to create an order.",
       "none": "No purchases yet.",
       "noMatch": "No purchase matches these filters.",
       "export": "Export CSV",
@@ -3584,63 +3560,13 @@
     "dueIn": "{days, plural, =0 {today} one {in # day} other {in # days}}",
     "overdueFor": "{days, plural, one {# day ago} other {# days ago}}",
     "lines": {
-      "description": "What is contracted, invoiced and paid of each line item, against the accepted budget's cost. Amounts without VAT.",
-      "tableTitle": "Budget line items",
-      "tableHint": "Open a chapter to see its line items, and a line item to see its orders, milestones, invoices and payments",
-      "filter": "Status",
-      "all": "All",
-      "chapter": "Chapter",
-      "allChapters": "All",
-      "search": "Search line items",
-      "line": "Line item",
-      "cost": "Budgeted cost",
-      "contracted": "Contracted",
-      "deviation": "Deviation",
-      "invoiced": "Invoiced",
-      "paid": "Paid",
-      "state": "Status",
-      "toContract": "To contract {amount}",
-      "lineCount": "{count, plural, one {# line item} other {# line items}}",
-      "stateCount": {
-        "to_contract": "{count} to contract",
-        "contracted": "{count} contracted",
-        "invoiced": "{count} invoiced",
-        "paid": "{count} paid"
-      },
-      "overdueLines": "{count, plural, one {# with an overdue invoice} other {# with overdue invoices}}",
-      "lateOrders": "{count, plural, one {# late delivery} other {# late deliveries}}",
-      "noOrders": "No orders.",
-      "createOrder": "Create order",
-      "noInvoices": "No invoices yet",
-      "toInvoice": "To invoice",
-      "payPaid": "Paid",
-      "payPartial": "{paid} paid · {left} left, due {date}",
-      "payPending": "Due on {date}",
-      "payOverdue": "Overdue since {date}",
-      "milestonePaid": "Paid",
-      "foot": {
-        "label": "Invoicing",
-        "invoiced": "Invoiced",
-        "paid": "Paid",
-        "outstanding": "To pay",
-        "retained": "Retained",
-        "toInvoice": "To invoice"
-      },
-      "total": "Total · {count, plural, one {# line item} other {# line items}}",
-      "closedNote": "{count, plural, =0 {no line item closed} one {on # closed line item} other {on # closed line items}}",
-      "none": "This project has no accepted budget yet: there are no line items.",
-      "noMatch": "No line item matches these filters.",
-      "footnote": "Each line item's status: <b>To contract</b> (no firm order) · <b>Contracted</b> (an order or contract, no invoice) · <b>Invoiced</b> (there are invoices and something is left to pay or to invoice) · <b>Paid</b> (everything contracted is invoiced and paid; the guarantee retention doesn't count until it is due). Invoices and payments are recorded once, in Purchasing › Invoices; here they are only shown.",
       "kpis": {
         "label": "Purchasing summary",
         "contracted": "Contracted",
         "contractedHint": "{pct} of the {cost} cost · {left} left to contract",
         "invoiced": "Invoiced",
         "invoicedHint": "{pct} of what is contracted · {count, plural, one {# invoice} other {# invoices}}",
-        "creditNotes": "{count, plural, one {# credit note} other {# credit notes}}",
-        "paid": "Paid",
-        "paidHint": "To pay {outstanding} · retained {retained}",
-        "overdueHint": "Overdue {amount}"
+        "creditNotes": "{count, plural, one {# credit note} other {# credit notes}}"
       },
       "due": {
         "title": "{count, plural, one {# invoice overdue or due in the next 7 days.} other {# invoices overdue or due in the next 7 days.}}",
@@ -3650,7 +3576,14 @@
         "byAdmin": "Administration pays them.",
         "link": "See due dates"
       },
-      "payLeft": "{paid} paid · {left} left"
+      "foot": {
+        "label": "Invoicing",
+        "invoiced": "Invoiced",
+        "paid": "Paid",
+        "outstanding": "To pay",
+        "retained": "Retained",
+        "toInvoice": "To invoice"
+      }
     },
     "milestones": {
       "title": "Contract payment milestones",
@@ -3738,7 +3671,7 @@
       "noMatch": "No invoice matches these filters."
     },
     "payments": {
-      "eyebrow": "Purchasing · all projects",
+      "eyebrow": "Management · all projects",
       "title": "Payments",
       "description": "What falls due each week, and the company's recorded payments.",
       "forecastTitle": "Payment forecast · next 30 days",
@@ -3933,7 +3866,7 @@
       "eyebrow": "Purchasing · all sites",
       "title": "Suppliers",
       "description": "Every Subcontractors company as a supplier: what was contracted across the sites, invoiced, paid and is owed. Its details and CAE are on its profile.",
-      "search": "Supplier name",
+      "search": "Supplier name or code",
       "none": "There are no companies in Subcontractors yet.",
       "noMatch": "No supplier matches these filters.",
       "footnote": "Contracted, invoiced and paid exclude VAT (what is compared with the cost); owed, past due and retained include VAT, as in Invoices and Payments. Pending or cancelled orders don’t count.",
@@ -3949,12 +3882,8 @@
         "againstCost": "Against cost",
         "toPay": "What Administration pays",
         "contracted": "Contracted",
-        "active": "{count, plural, one {# supplier with orders} other {# suppliers with orders}}",
         "outstanding": "Owed",
         "outstandingHint": "Invoiced and not paid yet",
-        "overdue": "Past due",
-        "overdueSuppliers": "{count, plural, one {# supplier with invoices past due} other {# suppliers with invoices past due}}",
-        "noneOverdue": "No invoice past due",
         "retained": "Retentions",
         "retainedHint": "Guarantees held back until they end",
         "invoiced": "Invoiced",
@@ -4597,7 +4526,7 @@
       "replaced": "replaced on {date}"
     },
     "list": {
-      "eyebrow": "Purchasing",
+      "eyebrow": "Management",
       "title": "Remittances",
       "description": "SEPA transfer files to import in online banking. Generating a remittance pays nothing: each transfer is confirmed once the bank executes it.",
       "new": "New remittance",

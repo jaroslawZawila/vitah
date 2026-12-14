@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PurchaseFlow, PurchaseFlowRow } from "@repo/core/contract";
 import english from "../../../messages/en.json";
 import messages from "../../../messages/es.json";
-import { tenantPurchases } from "../../../test/purchasing-fixture";
 import ComprasScreen from "./ComprasScreen";
 import { parseFlowQuery } from "./list-query";
 
@@ -97,9 +96,7 @@ function renderScreen(props: Props = {}, search = "") {
       <ComprasScreen
         flow={flow}
         query={parseFlowQuery(Object.fromEntries(new URLSearchParams(search)))}
-        summary={tenantPurchases.summary}
         canQuote
-        canOrder
         canApprove
         {...props}
       />
@@ -121,8 +118,6 @@ describe("ComprasScreen", () => {
   it("shows each purchase at its stage, linking to its request or its order", () => {
     renderScreen();
     expect(screen.getByRole("heading", { level: 1, name: "Compras" })).toBeInTheDocument();
-    // The company's figures stay on top.
-    expect(within(screen.getByRole("region", { name: "Resumen" })).getByText("486.910,00 €")).toBeInTheDocument();
     expect(table().getByRole("columnheader", { name: "Importe · sin IVA" })).toBeInTheDocument();
 
     const line = (name: string) => table().getByRole("link", { name }).closest("tr")!;
@@ -130,7 +125,7 @@ describe("ComprasScreen", () => {
     expect(within(asked).getByRole("link", { name: "EST · Estructura LSF" })).toHaveAttribute("href", "/dashboard/compras/ofertas/q-1");
     expect(within(asked).getByText("Solicitada")).toBeInTheDocument();
     expect(within(asked).getByText("Solicitud de oferta")).toBeInTheDocument();
-    expect(within(asked).getByRole("link", { name: "VTH-26-001" })).toHaveAttribute("href", "/dashboard/projects/p-1/compras?vista=compras");
+    expect(within(asked).getByRole("link", { name: "VTH-26-001" })).toHaveAttribute("href", "/dashboard/projects/p-1/compras");
 
     const offered = line("CIM · Cimentación");
     expect(within(offered).getByText("Oferta recibida")).toBeInTheDocument();
@@ -192,22 +187,28 @@ describe("ComprasScreen", () => {
     expect(screen.getByText("Ninguna compra con estos filtros.")).toBeInTheDocument();
   });
 
-  it("starts a request for an offer or an order by hand, on the obra filtered", () => {
-    renderScreen({}, "obra=p-2");
+  it("starts a request for an offer, on the obra filtered if any; an order is never started by hand here", () => {
+    const { unmount } = renderScreen({}, "obra=p-2");
     expect(screen.getByRole("link", { name: "Nueva solicitud de oferta" })).toHaveAttribute("href", "/dashboard/compras/ofertas/nueva?obra=p-2");
-    expect(screen.getByRole("link", { name: "Nuevo pedido" })).toHaveAttribute("href", "/dashboard/projects/p-2/compras/nuevo");
+    expect(screen.queryByText("Nuevo pedido")).not.toBeInTheDocument();
+    unmount();
+    renderScreen();
+    expect(screen.getByRole("link", { name: "Nueva solicitud de oferta" })).toHaveAttribute("href", "/dashboard/compras/ofertas/nueva");
+    expect(screen.queryByText("Nuevo pedido")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Elige una obra/)).not.toBeInTheDocument();
   });
 
-  it("asks for an obra before an order, and shows only what the role may start", () => {
-    const { unmount } = renderScreen();
-    expect(screen.getByRole("button", { name: "Nuevo pedido" })).toBeDisabled();
-    expect(screen.getByText("Elige una obra en el filtro para crear un pedido.")).toBeInTheDocument();
-    unmount();
-    // Administración asks for offers; the técnico orders and approves.
-    renderScreen({ canOrder: false, canApprove: false });
-    expect(screen.getByRole("link", { name: "Nueva solicitud de oferta" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Nuevo pedido" })).not.toBeInTheDocument();
+  it("shows only what the role may do: who can't ask for offers or approve them sees neither", () => {
+    renderScreen({ canQuote: false, canApprove: false });
+    expect(screen.queryByRole("link", { name: "Nueva solicitud de oferta" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Aprobar oferta" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Exportar CSV" })).toBeInTheDocument();
+  });
+
+  it("has no tiles of figures over the company's list", () => {
+    renderScreen();
+    expect(screen.queryByRole("region", { name: "Resumen" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Contratado en/)).not.toBeInTheDocument();
   });
 
   it("exports every purchase the filters keep, not just the page", async () => {
@@ -221,24 +222,28 @@ describe("ComprasScreen", () => {
     expect(actions.exportPurchaseFlow).toHaveBeenCalledWith({ stage: "ordered", projectId: "", supplierId: "", kind: "all", late: "", q: "paneles" });
   });
 
-  it("is one obra's list in its Compras tab: no obra filter or column, nor the company's figures", () => {
+  it("is one obra's list in its Compras tab: its figures on top, no obra filter or column, nothing to create or switch to", () => {
     renderScreen(
-      { summary: null, project: { id: "p-1", eyebrow: <span className="eyebrow">VTH-26-001</span> } },
-      "vista=compras&obra=p-1",
+      { canQuote: false, project: { eyebrow: <span className="eyebrow">VTH-26-001</span>, figures: <section aria-label="Resumen de compras">3 cifras</section> } },
+      "obra=p-1",
     );
-    expect(screen.getByRole("heading", { level: 1, name: "Ofertas y pedidos" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Compras" })).toBeInTheDocument();
+    expect(screen.getByText(/Una solicitud de oferta se crea en Compras/)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Resumen de compras" })).toHaveTextContent("3 cifras");
     expect(screen.queryByRole("combobox", { name: "Obra" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Resumen" })).not.toBeInTheDocument();
     expect(table().queryByRole("link", { name: "VTH-26-001" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ofertas y pedidos" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Nuevo pedido" })).toHaveAttribute("href", "/dashboard/projects/p-1/compras/nuevo");
-    expect(screen.getByRole("link", { name: "Nueva solicitud de oferta" })).toHaveAttribute("href", "/dashboard/compras/ofertas/nueva?obra=p-1");
+    // Read here, created in the rail's Compras: no request, no order by hand, no export, no "Partidas" view.
+    expect(screen.queryByRole("link", { name: "Nueva solicitud de oferta" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Nuevo pedido")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Exportar CSV" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Partidas" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Vista" })).not.toBeInTheDocument();
   });
 
   it("says plainly that a project's list is empty: its own obra is no filter", () => {
     renderScreen(
-      { summary: null, flow: { ...flow, rows: [] }, project: { id: "p-1", eyebrow: <span className="eyebrow">VTH-26-001</span> } },
-      "vista=compras&obra=p-1",
+      { canQuote: false, flow: { ...flow, rows: [] }, project: { eyebrow: <span className="eyebrow">VTH-26-001</span> } },
+      "obra=p-1",
     );
     expect(screen.getByText("Todavía no hay compras.")).toBeInTheDocument();
     expect(english.purchasing.flow.none).toBe("No purchases yet.");

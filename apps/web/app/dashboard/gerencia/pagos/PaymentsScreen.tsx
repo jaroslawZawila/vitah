@@ -1,8 +1,8 @@
 "use client";
 
-// Container for Compras › Pagos: what falls due by week, and the payments
+// Container for Gerencia › Pagos: what falls due by week, and the payments
 // made, a page at a time (`?page=`; a manager may take one back). The views in
-// ../components take props only.
+// Compras' components take props only.
 
 import { useTranslations } from "next-intl";
 import type { TenantPayments } from "@repo/core/contract";
@@ -11,8 +11,8 @@ import { useListQuery } from "../../components/useListQuery";
 import { useConfirm } from "../../components/useConfirm";
 import { useVatLabel } from "../../components/vat-basis";
 import { usePurchaseFormat } from "../../projects/[id]/components/purchasing/format";
-import { PaymentForecast, PaymentTable } from "../components/InvoiceListViews";
-import { useRemovePayment } from "./useRemovePayment";
+import { PaymentForecast, PaymentTable } from "../../compras/components/InvoiceListViews";
+import { useRemovePayment } from "../../compras/useRemovePayment";
 
 export default function PaymentsScreen({
   payments,

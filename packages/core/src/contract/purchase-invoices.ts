@@ -272,6 +272,9 @@ export type ProjectPurchaseLines = {
   sources: { planning: PlanningSource };
 };
 
+/** The obra's purchasing figures alone: what the portal's Compras tab shows over its list. */
+export type ProjectPurchaseFigures = Pick<ProjectPurchaseLines, "summary" | "dueAlerts">;
+
 /** GET /api/v1/purchases/invoices: the tenant's invoices (`?projectId`, `?subcontractorId`). */
 /** How the invoices list groups them: owed (pending, part paid or past due), past due, paid, credit notes. */
 export const PURCHASE_INVOICE_GROUPS = ["open", "overdue", "paid", "credit"] as const;

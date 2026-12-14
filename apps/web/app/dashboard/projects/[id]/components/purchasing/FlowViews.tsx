@@ -9,7 +9,7 @@ import { stretchedLink, touchLink } from "../../../../components/touch";
 import { useVatLabel } from "../../../../components/vat-basis";
 import { Dash } from "../construction/SummaryTable";
 import { usePurchaseFormat } from "./format";
-import { flowViewHref, offersViewHref, orderHref, quoteHref } from "./links";
+import { offersViewHref, orderHref, purchasesHref, quoteHref } from "./links";
 import { FlowStagePill } from "./pills";
 
 // Presentational: Compras' one list (CV-02), each purchase at its stage, as a
@@ -118,7 +118,7 @@ export default function FlowList({
                 <TableCell className="max-w-[360px] min-w-[200px] pl-[18px] whitespace-normal">
                   {showProject && (
                     <Link
-                      href={flowViewHref(row.projectId)}
+                      href={purchasesHref(row.projectId)}
                       className={cn("num mr-1.5 text-meta text-muted-foreground hover:text-primary", touchLink)}
                     >
                       {row.projectRef}

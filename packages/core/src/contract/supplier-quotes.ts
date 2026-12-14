@@ -24,6 +24,9 @@ export type SupplierQuoteFileKind = (typeof SUPPLIER_QUOTE_FILE_KINDS)[number];
 export const SUBJECT_CODE_PATTERN = /^[A-Z0-9]{2,8}$/;
 /** "PRV025". */
 export const supplierCode = (number: number) => `PRV${String(number).padStart(3, "0")}`;
+
+/** The code of a company's supplier number; null while it has none (one from before every company was numbered). */
+export const supplierCodeOf = (number: number | null) => (number === null ? null : supplierCode(number));
 /** "EST-PRV025-003". */
 export const offerCode = (subjectCode: string, supplierNumber: number, sequence: number) =>
   `${subjectCode}-${supplierCode(supplierNumber)}-${String(sequence).padStart(3, "0")}`;

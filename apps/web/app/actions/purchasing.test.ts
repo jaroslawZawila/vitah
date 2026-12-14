@@ -142,7 +142,6 @@ describe("purchasing actions", () => {
     // Compras' one list (CV-02): a viewer reads it and may start nothing from it.
     expect(await getPurchaseFlow({ projectId: project.id })).toMatchObject({
       canQuote: false,
-      canOrder: false,
       canApprove: false,
       flow: { rows: [], stageCounts: { all: 0 } },
     });

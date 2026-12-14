@@ -11,7 +11,7 @@ import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import Segmented from "../../projects/[id]/components/construction/Segmented";
 import { SearchFilter } from "../../projects/[id]/components/purchasing/Filters";
-import { SupplierList, SuppliersKpis } from "../components/SupplierPurchasingViews";
+import { SupplierList } from "../components/SupplierPurchasingViews";
 
 const GROUPS = ["withOrders", "owed", "overdue", "all"] as const;
 type Group = (typeof GROUPS)[number];
@@ -26,7 +26,12 @@ export default function SuppliersScreen({ suppliers }: { suppliers: TenantSuppli
   const [query, setQuery] = useState("");
   const searched = useDeferredValue(query.trim().toLowerCase());
   const all = suppliers.suppliers;
-  const matching = all.filter((s) => !searched || s.legalName.toLowerCase().includes(searched));
+  // By name, and by code when the text is one ("prv025", "25"): every code has "prv" in it, so a few letters of a
+  // name must not match them all.
+  const asCode = /^(prv\d*|\d+)$/.test(searched);
+  const matching = all.filter(
+    (s) => !searched || s.legalName.toLowerCase().includes(searched) || (asCode && s.supplierCode?.toLowerCase().includes(searched)),
+  );
   const shown = matching.filter((s) => inGroup(s, group));
 
   return (
@@ -36,8 +41,6 @@ export default function SuppliersScreen({ suppliers }: { suppliers: TenantSuppli
         <h1 className="mt-1.5">{t("title")}</h1>
         <p className="mt-1 max-w-[640px] text-[14px] text-muted-foreground">{t("description")}</p>
       </header>
-
-      <SuppliersKpis summary={suppliers.summary} />
 
       <section className={cn(cardVariants({ size: "flush" }), "pt-4 pb-1.5")} aria-labelledby="suppliers-title">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-[18px] pb-3.5">

@@ -1,10 +1,7 @@
-import { notFound } from "next/navigation";
-import { getRemittances } from "../../../actions/remittances";
-import RemittancesScreen from "./RemittancesScreen";
+import { redirect } from "next/navigation";
+import { REMITTANCES_LIST_HREF } from "../../projects/[id]/components/purchasing/links";
 
-/** Compras › Remesas: the SEPA transfer remittances, newest first. */
-export default async function RemittancesPage() {
-  const result = await getRemittances();
-  if (!result) notFound();
-  return <RemittancesScreen remittances={result.remittances} canWrite={result.canWrite} />;
+/** The old Compras › Remesas: the remittances are in Gerencia now. */
+export default function OldRemittancesPage() {
+  redirect(REMITTANCES_LIST_HREF);
 }

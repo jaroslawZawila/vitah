@@ -72,16 +72,20 @@
       "label": "Secciones de compras",
       "flow": "Ofertas y pedidos",
       "invoices": "Facturas",
-      "payments": "Pagos",
       "dueCount": "{count, plural, one {# factura vencida o por vencer} other {# facturas vencidas o por vencer}}",
-      "suppliers": "Proveedores",
-      "remittances": "Remesas"
+      "suppliers": "Proveedores"
     },
     "officeContact": "Contacto para clientes",
     "sales": "Ventas",
     "salesTabs": {
       "invoices": "Facturas y cobros",
       "contracts": "Contratos"
+    },
+    "management": "Gerencia",
+    "managementTabs": {
+      "label": "Secciones de gerencia",
+      "payments": "Pagos",
+      "remittances": "Remesas"
     }
   },
   "account": {
@@ -187,7 +191,8 @@
       "forbidden": "No tienes permiso",
       "portal": "Portal",
       "officeContact": "Contacto para clientes",
-      "sales": "Ventas"
+      "sales": "Ventas",
+      "management": "Gerencia"
     },
     "withPart": "{section} — {part}",
     "documentTitle": "{label} · ViTAH"
@@ -3152,14 +3157,6 @@
       "overrunHint": "Sobrecoste del {pct} sobre {count, plural, one {# partida cerrada} other {# partidas cerradas}}. Las que siguen abiertas no cuentan.",
       "noneClosed": "Ninguna partida cerrada todavía: la desviación solo se mide sobre las cerradas."
     },
-    "project": {
-      "title": "Compras",
-      "description": "Pedidos de material y subcontratos de la obra, repartidos por partida. Lo contratado aquí es lo que Obra compara con el coste del presupuesto.",
-      "new": "Nuevo pedido",
-      "orders": "Pedidos",
-      "none": "Todavía no hay pedidos en esta obra.",
-      "footnote": "Un pedido cuenta como contratado desde <b>Pedido</b> (material) o <b>Contratado</b> (subcontrato). Los pendientes y cancelados no suman. Una entrega pasada de fecha solo avisa: nunca cambia el estado ni las fechas de la obra."
-    },
     "order": {
       "subcontractor": "Subcontrata",
       "steps": "Estado del pedido",
@@ -3428,20 +3425,6 @@
       "all": "Ver en Compras",
       "empty": "Ningún pedido tiene partidas de este capítulo."
     },
-    "company": {
-      "kpis": {
-        "label": "Resumen",
-        "year": "Contratado en {year}",
-        "yearHint": "{orders, plural, one {# pedido} other {# pedidos}} en {projects, plural, one {# obra} other {# obras}}",
-        "open": "Abiertos",
-        "openHint": "{count, plural, one {# pedido} other {# pedidos}} por entregar o terminar",
-        "pending": "Sin enviar",
-        "pendingHint": "{count, plural, one {# pedido pendiente} other {# pedidos pendientes}}",
-        "late": "Entregas con retraso",
-        "lateIn": "En {refs}",
-        "noneLate": "Ninguna entrega va con retraso."
-      }
-    },
     "errors": {
       "generic": "No se ha podido guardar. Inténtalo de nuevo.",
       "missing_fields": "Elige un proveedor, escribe el concepto y marca al menos una partida con su importe.",
@@ -3482,16 +3465,11 @@
       "unreadable": "No se ha podido leer el PDF. Completa los datos a mano.",
       "ai_limit_reached": "Se ha alcanzado el límite mensual de IA. Completa los datos a mano."
     },
-    "views": {
-      "label": "Vista",
-      "lines": "Partidas",
-      "flow": "Ofertas y pedidos"
-    },
     "flow": {
       "eyebrow": "Compras · todas las obras",
       "title": "Compras",
-      "projectTitle": "Ofertas y pedidos",
       "description": "Cada compra en una sola lista, en su etapa: solicitud de oferta, oferta recibida, pedido en tramitación y pedido. El técnico aprueba la oferta que se contrata.",
+      "projectDescription": "Las solicitudes de oferta, las ofertas y los pedidos de esta obra, cada uno en su etapa. Una solicitud de oferta se crea en Compras, en el menú.",
       "table": "Compras",
       "cards": "Compras",
       "stages": {
@@ -3522,8 +3500,6 @@
       "all": "Todos",
       "lateOnly": "Solo entregas con retraso",
       "newQuote": "Nueva solicitud de oferta",
-      "newOrder": "Nuevo pedido",
-      "pickObra": "Elige una obra en el filtro para crear un pedido.",
       "none": "Todavía no hay compras.",
       "noMatch": "Ninguna compra con estos filtros.",
       "export": "Exportar CSV",
@@ -3584,63 +3560,13 @@
     "dueIn": "{days, plural, =0 {hoy} one {en # día} other {en # días}}",
     "overdueFor": "hace {days, plural, one {# día} other {# días}}",
     "lines": {
-      "description": "Qué está contratado, facturado y pagado de cada partida, contra el coste del presupuesto aceptado. Importes sin IVA.",
-      "tableTitle": "Partidas del presupuesto",
-      "tableHint": "Abre un capítulo para ver sus partidas, y una partida para ver sus pedidos, hitos, facturas y pagos",
-      "filter": "Estado",
-      "all": "Todas",
-      "chapter": "Capítulo",
-      "allChapters": "Todos",
-      "search": "Buscar partida",
-      "line": "Partida",
-      "cost": "Coste presup.",
-      "contracted": "Contratado",
-      "deviation": "Desviación",
-      "invoiced": "Facturado",
-      "paid": "Pagado",
-      "state": "Estado",
-      "toContract": "Por contratar {amount}",
-      "lineCount": "{count, plural, one {# partida} other {# partidas}}",
-      "stateCount": {
-        "to_contract": "{count} por contratar",
-        "contracted": "{count, plural, one {# contratada} other {# contratadas}}",
-        "invoiced": "{count} con factura",
-        "paid": "{count, plural, one {# pagada} other {# pagadas}}"
-      },
-      "overdueLines": "{count, plural, one {# con factura vencida} other {# con factura vencida}}",
-      "lateOrders": "{count, plural, one {# entrega con retraso} other {# entregas con retraso}}",
-      "noOrders": "Sin pedidos.",
-      "createOrder": "Crear pedido",
-      "noInvoices": "Sin facturas todavía",
-      "toInvoice": "Por facturar",
-      "payPaid": "Pagada",
-      "payPartial": "Pagados {paid} · quedan {left}, vence {date}",
-      "payPending": "Vence el {date}",
-      "payOverdue": "Vencida el {date}",
-      "milestonePaid": "Pagado",
-      "foot": {
-        "label": "Facturación",
-        "invoiced": "Facturado",
-        "paid": "Pagado",
-        "outstanding": "Por pagar",
-        "retained": "Retenido",
-        "toInvoice": "Por facturar"
-      },
-      "total": "Total · {count, plural, one {# partida} other {# partidas}}",
-      "closedNote": "{count, plural, =0 {ninguna partida cerrada} one {en # partida cerrada} other {en # partidas cerradas}}",
-      "none": "Este proyecto aún no tiene presupuesto aceptado: no hay partidas.",
-      "noMatch": "Ninguna partida con estos filtros.",
-      "footnote": "Estado de cada partida: <b>Pendiente de contratar</b> (sin pedido en firme) · <b>Contratado</b> (pedido o contrato, sin factura) · <b>Factura</b> (hay facturas y queda algo por pagar o por facturar) · <b>Pagado</b> (todo lo contratado está facturado y pagado; la retención de garantía no cuenta hasta su vencimiento). Las facturas y los pagos se registran una sola vez en Compras › Facturas; aquí solo se consultan.",
       "kpis": {
         "label": "Resumen de compras",
         "contracted": "Contratado",
         "contractedHint": "{pct} del coste de {cost} · quedan {left} por contratar",
         "invoiced": "Facturado",
         "invoicedHint": "{pct} de lo contratado · {count, plural, one {# factura} other {# facturas}}",
-        "creditNotes": "{count, plural, one {# abono} other {# abonos}}",
-        "paid": "Pagado",
-        "paidHint": "Por pagar {outstanding} · retenido {retained}",
-        "overdueHint": "Vencido {amount}"
+        "creditNotes": "{count, plural, one {# abono} other {# abonos}}"
       },
       "due": {
         "title": "{count, plural, one {# factura vencida o que vence en los próximos 7 días.} other {# facturas vencidas o que vencen en los próximos 7 días.}}",
@@ -3650,7 +3576,14 @@
         "byAdmin": "Las paga Administración.",
         "link": "Ver vencimientos"
       },
-      "payLeft": "Pagados {paid} · quedan {left}"
+      "foot": {
+        "label": "Facturación",
+        "invoiced": "Facturado",
+        "paid": "Pagado",
+        "outstanding": "Por pagar",
+        "retained": "Retenido",
+        "toInvoice": "Por facturar"
+      }
     },
     "milestones": {
       "title": "Hitos de pago del contrato",
@@ -3738,7 +3671,7 @@
       "noMatch": "Ninguna factura con estos filtros."
     },
     "payments": {
-      "eyebrow": "Compras · todas las obras",
+      "eyebrow": "Gerencia · todas las obras",
       "title": "Pagos",
       "description": "Lo que vence cada semana y los pagos registrados de la empresa.",
       "forecastTitle": "Previsión de pagos · próximos 30 días",
@@ -3933,7 +3866,7 @@
       "eyebrow": "Compras · todas las obras",
       "title": "Proveedores",
       "description": "Cada empresa de Subcontratas como proveedor: lo contratado en todas las obras, lo facturado, lo pagado y lo que se le debe. Sus datos y su CAE están en su ficha.",
-      "search": "Nombre del proveedor",
+      "search": "Nombre o código del proveedor",
       "none": "Todavía no hay empresas en Subcontratas.",
       "noMatch": "Ningún proveedor con estos filtros.",
       "footnote": "Contratado, facturado y pagado sin IVA (lo que se compara con el coste); pendiente, vencido y retenido con IVA, como en Facturas y Pagos. Un pedido pendiente o cancelado no suma.",
@@ -3949,12 +3882,8 @@
         "againstCost": "Frente al coste",
         "toPay": "Lo que paga Administración",
         "contracted": "Contratado",
-        "active": "{count, plural, one {# proveedor con pedidos} other {# proveedores con pedidos}}",
         "outstanding": "Pendiente de pago",
         "outstandingHint": "Facturado y aún no pagado",
-        "overdue": "Vencido",
-        "overdueSuppliers": "{count, plural, one {# proveedor con facturas vencidas} other {# proveedores con facturas vencidas}}",
-        "noneOverdue": "Ninguna factura vencida",
         "retained": "Retenciones",
         "retainedHint": "Garantías retenidas hasta su fin",
         "invoiced": "Facturado",
@@ -4597,7 +4526,7 @@
       "replaced": "sustituida el {date}"
     },
     "list": {
-      "eyebrow": "Compras",
+      "eyebrow": "Gerencia",
       "title": "Remesas",
       "description": "Ficheros de transferencias SEPA para importar en la banca electrónica. Generar una remesa no paga nada: cada transferencia se confirma cuando el banco la ejecuta.",
       "new": "Nueva remesa",

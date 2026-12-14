@@ -26,7 +26,7 @@ import {
   QUOTE_FILE_EXTENSIONS,
   canTakeOrder,
   offerCode,
-  supplierCode,
+  supplierCodeOf,
   type ApprovedOffers,
   type ProjectOffers,
   type PurchaseKind,
@@ -62,6 +62,7 @@ import {
   requireSupplier,
 } from "./purchasing";
 import { logQuoteEvent } from "./supplier-offer-data";
+import { ensureSupplierNumber } from "./supplier-number";
 
 // ─── Quote requests and received offers (Compras › Solicitudes de oferta) ───
 // Administración (and admins and managers) ask ONE registered supplier for an
@@ -230,7 +231,7 @@ function toQuoteItem(loaded: LoadedQuote): SupplierQuoteListItem {
     kind: quote.kind,
     subcontractorId: quote.subcontractorId,
     supplierName: loaded.supplierName,
-    supplierCode: loaded.supplierNumber === null ? null : supplierCode(loaded.supplierNumber),
+    supplierCode: supplierCodeOf(loaded.supplierNumber),
     requestedOn: quote.requestedOn,
     status: quote.status,
     incompleteDocs: quote.incompleteDocs,
@@ -490,7 +491,7 @@ export async function listQuoteSuppliers(ctx: Ctx): Promise<SupplierQuoteForm["s
   return rows.map((s) => ({
     id: s.id,
     name: s.name,
-    code: s.number === null ? null : supplierCode(s.number),
+    code: supplierCodeOf(s.number),
     suppliesOnly: s.suppliesOnly,
   }));
 }
@@ -619,27 +620,6 @@ export async function addQuoteFiles(ctx: Ctx, quoteId: string, files: unknown[],
   return { files: distinct.length };
 }
 
-/** In `tx`: the supplier's code number, given now (one past the tenant's last) if it has none yet. */
-async function supplierNumberOf(tx: Tx, ctx: Ctx, subcontractorId: string) {
-  // One numbering at a time per tenant: two suppliers numbered at once would take the same number.
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`supplier_number:${ctx.tenantId}`}))`);
-  const [row] = await tx
-    .select({ number: subcontractors.supplierNumber })
-    .from(subcontractors)
-    .where(and(eq(subcontractors.id, subcontractorId), eq(subcontractors.tenantId, ctx.tenantId)));
-  if (!row) fail("unknown_supplier");
-  if (row.number !== null) return row.number;
-  const [next] = await tx
-    .select({
-      next: sql<number>`coalesce(max(${subcontractors.supplierNumber}), 0) + 1`.mapWith(Number),
-    })
-    .from(subcontractors)
-    .where(eq(subcontractors.tenantId, ctx.tenantId));
-  const number = next?.next ?? 1;
-  await tx.update(subcontractors).set({ supplierNumber: number }).where(eq(subcontractors.id, subcontractorId));
-  return number;
-}
-
 /**
  * Body: { receivedOn, lines: [{ lineageId, amountCents }], notes?, idempotencyKey? }, and its files. The request
  * must not be cancelled; the lines are the obra's budget lines, once each. The offer takes the obra's next number
@@ -676,7 +656,7 @@ async function makeOffer(
       once(tx, async () => {
         const locked = await lockQuote(tx, ctx, quoteId);
         if (locked.status === "cancelled") fail("invalid_state");
-        const supplierNumber = await supplierNumberOf(tx, ctx, locked.subcontractorId);
+        const supplierNumber = (await ensureSupplierNumber(tx, ctx.tenantId, locked.subcontractorId)) ?? fail("unknown_supplier");
         // Two offers of an obra registered at once may take the same number: the later one tries the next.
         for (let attempt = 0; attempt < 5; attempt++) {
           const sequence = await nextSequence(tx, locked.projectId);

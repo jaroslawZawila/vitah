@@ -5,9 +5,10 @@
 // obra's in the rail's Compras or one obra's in its Compras tab (`project`).
 // The list is paged and filtered on the server: the filters live in the URL
 // (./list-query), and changing one loads its first page. The CSV export asks
-// the server for every row the filters keep. From here a request for an
-// offer and an order by hand begin; a row with offers waiting leads the
-// técnico to where they are approved. The views take props only.
+// the server for every row the filters keep. A request for an offer begins
+// here when the page lets it (`canQuote`: the rail's list, never an obra's
+// tab); a row with offers waiting leads the técnico to where they are
+// approved. The views take props only.
 
 import Link from "next/link";
 import { useTransition, type ReactNode } from "react";
@@ -18,7 +19,6 @@ import {
   PURCHASE_FLOW_STAGES,
   type PurchaseFlow,
   type PurchaseFlowRow,
-  type TenantPurchases,
 } from "@repo/core/contract";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
@@ -30,10 +30,8 @@ import { FilterSelect } from "../projects/[id]/components/construction/Filters";
 import Segmented from "../projects/[id]/components/construction/Segmented";
 import { CheckFilter, SearchFilter } from "../projects/[id]/components/purchasing/Filters";
 import FlowList from "../projects/[id]/components/purchasing/FlowViews";
-import { ViewSwitch } from "../projects/[id]/components/purchasing/LineViews";
-import { newOrderHref, newQuoteHref } from "../projects/[id]/components/purchasing/links";
+import { newQuoteHref } from "../projects/[id]/components/purchasing/links";
 import { toCsv } from "../projects/[id]/components/purchasing/orders";
-import CompanyKpis from "./components/CompanyKpis";
 import { flowFilters, hasFlowFilter, STAGE_PARAMS, type FlowQuery } from "./list-query";
 
 /** Saves `text` as a file in the browser. */
@@ -51,24 +49,21 @@ function download(name: string, text: string) {
 export default function ComprasScreen({
   flow,
   query,
-  summary = null,
   project = null,
   canQuote,
-  canOrder,
   canApprove,
 }: {
   /** The page of purchases the URL asks for. */
   flow: PurchaseFlow;
   /** The filters as the URL has them (on a project, `projectId` is the project's). */
   query: FlowQuery;
-  /** The company's purchasing figures (the rail's list only). */
-  summary?: TenantPurchases["summary"] | null;
-  /** One obra's list (its Compras tab, `?vista=compras`): no obra filter or column; `eyebrow` is its ref and stage. */
-  project?: { id: string; eyebrow: ReactNode } | null;
-  /** Administración (and admins) ask for offers. */
+  /**
+   * One obra's list (its Compras tab): no obra filter or column, no export; `eyebrow` is its ref and stage, `figures`
+   * what the tab shows above the list (the obra's purchasing figures).
+   */
+  project?: { eyebrow: ReactNode; figures?: ReactNode } | null;
+  /** Whether a request for an offer starts here: Administración and admins, on the rail's list. */
   canQuote: boolean;
-  /** Admins and managers place an order by hand. */
-  canOrder: boolean;
   /** Admins and managers approve an offer. */
   canApprove: boolean;
 }) {
@@ -80,8 +75,6 @@ export default function ComprasScreen({
   const [text, setText] = useSearchText(query.query, (q) => list.set({ q }));
   const [exporting, startExport] = useTransition();
   const { rows, paging, stageCounts, today } = flow;
-  // The obra new purchases go to: the project's own, or the one the list is narrowed to.
-  const obraId = project?.id ?? (query.projectId || undefined);
   const empty = hasFlowFilter(query, project !== null) ? t("noMatch") : t("none");
 
   function exportCsv() {
@@ -111,40 +104,29 @@ export default function ComprasScreen({
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="min-w-0">
           {project ? project.eyebrow : <span className="eyebrow">{t("eyebrow")}</span>}
-          <h1 className="mt-1.5">{project ? t("projectTitle") : t("title")}</h1>
-          <p className="mt-1 max-w-[640px] text-sm text-muted-foreground">{t("description")}</p>
+          <h1 className="mt-1.5">{t("title")}</h1>
+          <p className="mt-1 max-w-[640px] text-sm text-muted-foreground">{project ? t("projectDescription") : t("description")}</p>
         </div>
-        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
-          {project && <ViewSwitch projectId={project.id} view="flow" />}
-          {canQuote && (
-            <Link href={newQuoteHref(obraId)} className={cn(buttonVariants(), "w-full sm:w-auto")}>
-              <Plus aria-hidden />
-              {t("newQuote")}
-            </Link>
-          )}
-          {canOrder &&
-            (obraId ? (
-              <Link href={newOrderHref(obraId)} className={cn(buttonVariants({ variant: "outline" }), "w-full sm:w-auto")}>
+        {(canQuote || !project) && (
+          <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
+            {canQuote && (
+              // On the obra the list is narrowed to, if any.
+              <Link href={newQuoteHref(query.projectId || undefined)} className={cn(buttonVariants(), "w-full sm:w-auto")}>
                 <Plus aria-hidden />
-                {t("newOrder")}
+                {t("newQuote")}
               </Link>
-            ) : (
-              <Button variant="outline" className="w-full sm:w-auto" disabled title={t("pickObra")}>
-                <Plus aria-hidden />
-                {t("newOrder")}
+            )}
+            {!project && (
+              <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={exportCsv} disabled={paging.total === 0 || exporting}>
+                <Download aria-hidden />
+                {t("export")}
               </Button>
-            ))}
-          {!project && (
-            <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={exportCsv} disabled={paging.total === 0 || exporting}>
-              <Download aria-hidden />
-              {t("export")}
-            </Button>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </header>
-      {canOrder && !obraId && <p className="-mt-2 text-meta text-muted-foreground">{t("pickObra")}</p>}
 
-      {summary && <CompanyKpis summary={summary} today={today} lateRefs={summary.lateProjectRefs} />}
+      {project?.figures}
 
       <section
         className={cn(cardVariants({ size: "flush" }), "pt-4 pb-1.5", list.pending && "opacity-70")}

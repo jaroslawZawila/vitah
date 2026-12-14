@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { MAX_MILESTONES, type PurchaseOrderDetail } from "@repo/core/contract";
+import { MAX_MILESTONES, type OrderInvoicing, type PurchaseOrderDetail } from "@repo/core/contract";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,7 +12,6 @@ import { cn } from "@/lib/utils";
 import FormError from "../../../../components/FormError";
 import { useVatLabel } from "../../../../components/vat-basis";
 import { usePurchaseFormat } from "./format";
-import { InvoicingFoot } from "./LineOrders";
 import { invoiceHref } from "./links";
 import { InvoiceStatePill, ProgressPill } from "./pills";
 import { touchLink } from "../../../../components/touch";
@@ -325,5 +324,46 @@ export function OrderInvoices({ order, registerHref }: { order: PurchaseOrderDet
         </>
       )}
     </section>
+  );
+}
+
+/** An order's money, without VAT: invoiced, paid, owed, retained and still to invoice. */
+function InvoicingFoot({
+  invoicing,
+  className,
+}: {
+  invoicing: OrderInvoicing;
+  className?: string;
+}) {
+  const t = useTranslations("purchasing.lines.foot");
+  const f = usePurchaseFormat();
+  const vat = useVatLabel();
+  const items: [string, number, string?][] = [
+    [t("invoiced"), invoicing.invoicedCents],
+    [t("paid"), invoicing.paidCents, "text-good"],
+    [
+      t("outstanding"),
+      invoicing.outstandingCents,
+      invoicing.outstandingCents > 0 ? "text-warn" : undefined,
+    ],
+    ...(invoicing.retainedCents > 0
+      ? ([[t("retained"), invoicing.retainedCents]] as [string, number][])
+      : []),
+    [t("toInvoice"), invoicing.toInvoiceCents],
+  ];
+  return (
+    <p
+      className={cn(
+        "m-0 flex flex-wrap gap-x-5 gap-y-1 bg-raise px-3.5 py-2 text-meta",
+        className,
+      )}
+    >
+      <span className="text-muted-foreground">{vat(t("label"), "excl")}</span>
+      {items.map(([label, cents, tone]) => (
+        <span key={label}>
+          {label} <b className={cn("num", tone)}>{f.amount(cents)}</b>
+        </span>
+      ))}
+    </p>
   );
 }

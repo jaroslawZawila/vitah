@@ -1,14 +1,14 @@
 "use client";
 
-// Container for the obra picker on top of the project's Compras views (by
-// line, the one list, the offers): another obra opens on the same view.
+// Container for the obra picker on top of the project's Compras views (the
+// one list, the offers to approve): another obra opens on the same view.
 
 import { useRouter } from "next/navigation";
 import ObraPicker from "../../components/ObraPicker";
 import type { ObraOption } from "../../components/obra-options";
-import { purchasesHref } from "../components/purchasing/links";
+import { offersViewHref, purchasesHref } from "../components/purchasing/links";
 
-export default function ComprasObraBar({ projectId, options, vista }: { projectId: string; options: ObraOption[]; vista?: string }) {
+export default function ComprasObraBar({ projectId, options, offers = false }: { projectId: string; options: ObraOption[]; offers?: boolean }) {
   const router = useRouter();
   return (
     <ObraPicker
@@ -16,7 +16,7 @@ export default function ComprasObraBar({ projectId, options, vista }: { projectI
       className="sm:mb-[18px]"
       options={options}
       currentId={projectId}
-      onSelect={(id) => router.push(`${purchasesHref(id)}${vista ? `?vista=${encodeURIComponent(vista)}` : ""}`)}
+      onSelect={(id) => router.push(offers ? offersViewHref(id) : purchasesHref(id))}
     />
   );
 }

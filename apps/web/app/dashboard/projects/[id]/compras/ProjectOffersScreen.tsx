@@ -12,7 +12,7 @@ import { useConfirm } from "../../../components/useConfirm";
 import { StageEyebrow, type ObraHeader } from "../components/construction/ObraFrame";
 import BackLink from "../../../components/BackLink";
 import { STAGE_PARAMS } from "../../../compras/list-query";
-import { flowViewHref } from "../components/purchasing/links";
+import { purchasesHref } from "../components/purchasing/links";
 import { OfferCard } from "../components/purchasing/QuoteViews";
 
 export default function ProjectOffersScreen({
@@ -42,7 +42,7 @@ export default function ProjectOffersScreen({
           <h1 className="mt-1.5">{t("title")}</h1>
           <p className="mt-1 max-w-[640px] text-sm text-muted-foreground">{t("description")}</p>
         </div>
-        <BackLink href={`${flowViewHref(projectId)}&etapa=${STAGE_PARAMS.offer_received}`} />
+        <BackLink href={`${purchasesHref(projectId)}?etapa=${STAGE_PARAMS.offer_received}`} />
       </header>
       {offers.length === 0 && <p className="text-sm text-muted-foreground">{t("none")}</p>}
       {chapters.map((code) => (

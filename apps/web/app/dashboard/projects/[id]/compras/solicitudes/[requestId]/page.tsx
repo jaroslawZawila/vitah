@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { flowViewHref } from "../../../components/purchasing/links";
+import { purchasesHref } from "../../../components/purchasing/links";
 
 /**
  * An old internal purchase request's page (SOL-003), retired with its approval circuit (CV-02/CV-07): the obra's
@@ -7,5 +7,5 @@ import { flowViewHref } from "../../../components/purchasing/links";
  */
 export default async function OldPurchaseRequestPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  redirect(flowViewHref(id));
+  redirect(purchasesHref(id));
 }

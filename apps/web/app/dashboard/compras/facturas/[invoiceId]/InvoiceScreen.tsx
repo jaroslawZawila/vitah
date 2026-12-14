@@ -37,7 +37,7 @@ import {
 } from "../../components/InvoiceDetailViews";
 import { PaymentTable } from "../../components/InvoiceListViews";
 import { formWithFile } from "../../components/invoice-draft";
-import { useRemovePayment } from "../../pagos/useRemovePayment";
+import { useRemovePayment } from "../../useRemovePayment";
 
 export default function InvoiceScreen({ invoice, canManage }: { invoice: PurchaseInvoiceDetail; canManage: boolean }) {
   const t = useTranslations("purchasing.invoice");

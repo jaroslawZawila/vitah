@@ -11,7 +11,7 @@ vi.mock("../../../actions/purchase-invoices", () => ({ deletePaymentAction: vi.f
 const actions = await import("../../../actions/purchase-invoices");
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn() }),
-  usePathname: () => "/dashboard/compras/pagos",
+  usePathname: () => "/dashboard/gerencia/pagos",
   useSearchParams: () => new URLSearchParams("page=2"),
 }));
 
@@ -63,8 +63,8 @@ describe("PaymentsScreen", () => {
     expect(within(list.getByRole("table")).getByText(/^Este mes: 98\.765,00\s€ en 42 pagos · IVA incl\.$/)).toBeInTheDocument();
     const pager = within(list.getByRole("navigation", { name: "Páginas" }));
     expect(pager.getByText("51–100 de 130")).toBeInTheDocument();
-    expect(pager.getByRole("link", { name: "Anterior" })).toHaveAttribute("href", "/dashboard/compras/pagos");
-    expect(pager.getByRole("link", { name: "Siguiente" })).toHaveAttribute("href", "/dashboard/compras/pagos?page=3");
+    expect(pager.getByRole("link", { name: "Anterior" })).toHaveAttribute("href", "/dashboard/gerencia/pagos");
+    expect(pager.getByRole("link", { name: "Siguiente" })).toHaveAttribute("href", "/dashboard/gerencia/pagos?page=3");
   });
 
   it("takes back a payment recorded by mistake", async () => {

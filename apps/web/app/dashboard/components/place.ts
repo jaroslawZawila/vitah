@@ -13,6 +13,7 @@ export type PlaceTitle =
   | "subcontractors"
   | "purchases"
   | "sales"
+  | "management"
   | "deleted"
   | "officeContact"
   | "forbidden";
@@ -33,7 +34,8 @@ type ProjectTab = (typeof PROJECT_TABS)[number]["key"];
 /** The page within its section, as the rail names it: `sidebar.<key>`. */
 export type PlacePart =
   | `projectTabs.${ProjectTab}`
-  | `purchaseTabs.${"flow" | "invoices" | "payments" | "remittances" | "suppliers"}`
+  | `purchaseTabs.${"flow" | "invoices" | "suppliers"}`
+  | `managementTabs.${"payments" | "remittances"}`
   | `subcontractorTabs.${"companies" | "workers"}`
   | `salesTabs.${"invoices" | "contracts"}`;
 
@@ -47,13 +49,17 @@ function projectTab(segment: string | undefined): PlacePart | undefined {
   return tab && `projectTabs.${tab.key}`;
 }
 
+/** Gerencia's pages by their path. */
+const MANAGEMENT_TABS: Record<string, PlacePart> = {
+  pagos: "managementTabs.payments",
+  remesas: "managementTabs.remittances",
+};
+
 /** Compras' pages by their path; a request for an offer (`ofertas/…`) belongs to the one list (CV-02), as the old Solicitudes do. */
 const PURCHASE_TABS: Record<string, PlacePart> = {
   ofertas: "purchaseTabs.flow",
-  remesas: "purchaseTabs.remittances",
   solicitudes: "purchaseTabs.flow",
   facturas: "purchaseTabs.invoices",
-  pagos: "purchaseTabs.payments",
   proveedores: "purchaseTabs.suppliers",
 };
 
@@ -90,10 +96,16 @@ export function placeOf(pathname: string): Place {
       if (first === undefined || first === "presupuestos" || first === "compras") return { title: "projects" };
       if (first === "new") return { title: "newProject" };
       return { title: "project", part: projectTab(second) };
-    case "compras":
+    case "compras": {
+      // Pagos and Remesas moved to Gerencia: their old addresses here redirect there, and are named as it.
+      const moved = own(MANAGEMENT_TABS, first);
+      if (moved) return { title: "management", part: moved };
       return { title: "purchases", part: first === undefined ? "purchaseTabs.flow" : own(PURCHASE_TABS, first) };
+    }
     case "subcontratas":
       return { title: "subcontractors", part: own(SUBCONTRACTOR_TABS, first) };
+    case "gerencia":
+      return { title: "management", part: own(MANAGEMENT_TABS, first) };
     case "ventas":
       return { title: "sales", part: own(SALES_TABS, first) };
     default:

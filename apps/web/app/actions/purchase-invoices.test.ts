@@ -5,7 +5,7 @@ import { files } from "@repo/core/testing";
 import { seedObra } from "@repo/core/seed";
 import { getSessionContext, signInAs } from "../../test/session";
 import { NOT_FOUND, TO_LOGIN } from "../../test/navigation";
-import { getProjectPurchaseLines } from "./purchasing";
+import { getProjectPurchaseFigures } from "./purchasing";
 import {
   addInvoiceFileAction,
   createInvoiceAction,
@@ -129,7 +129,7 @@ describe("invoice actions", () => {
     expect((await getInvoices())!.invoices.summary).toMatchObject({ overdueInvoices: 1 });
     expect((await getPayments())!.payments.forecast[0]!.invoices).toHaveLength(1);
     expect(await getPurchasingCounts()).toEqual({ requests: 0, orders: 1, invoices: 1, payments: 0, suppliers: 1, dueAttention: 1 });
-    expect((await getProjectPurchaseLines(project.id))!.lines.counts.invoiced).toBe(1);
+    expect(await getProjectPurchaseFigures(project.id)).toMatchObject({ summary: { invoices: 1, invoicedCents: 100_000 }, dueAlerts: [{ number: "PL-1" }] });
   });
 
   it("read a page of the invoices and of the payments, with the filters of the list", async () => {

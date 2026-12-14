@@ -92,6 +92,7 @@ import {
 } from "./subcontractor-network";
 import { workerListItem } from "./subcontractor-workers";
 import { attentionItems, caeTransaction, countProjectsAttention as countAttention, refreshCae } from "./subcontractor-attention";
+import { nextSupplierNumber } from "./supplier-number";
 
 // ─── Subcontractors ───────────────────────────────────────────────────────────
 // The companies (and self-employed) working on the tenant's obras, their CAE
@@ -192,9 +193,11 @@ export async function createSubcontractor(ctx: Ctx, input: Record<string, unknow
   ];
   try {
     const id = await db.transaction(async (tx) => {
+      // Its supplier code (PRV025), given from the start: Compras names it by it.
+      const supplierNumber = await nextSupplierNumber(tx, ctx.tenantId);
       const [row] = await tx
         .insert(subcontractors)
-        .values({ ...fields, tenantId: ctx.tenantId })
+        .values({ ...fields, tenantId: ctx.tenantId, supplierNumber })
         .returning({ id: subcontractors.id });
       const id = row!.id;
       await audit(tx, ctx, id, "created", { legalName: fields.legalName });

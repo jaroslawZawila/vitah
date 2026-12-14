@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asksForPage, choiceParam, dayParam, lastPageUrl, pageParam, param, queryOf } from "./list-query";
+import { asksForPage, choiceParam, dayParam, hrefWithQuery, lastPageUrl, pageParam, param, queryOf } from "./list-query";
 
 describe("a page's list query", () => {
   it("reads a parameter's first value, trimmed", () => {
@@ -30,13 +30,21 @@ describe("a page past the end", () => {
   it("goes back to the last page there is, with the same filters", () => {
     expect(lastPageUrl("/dashboard/compras", { estado: "open", q: "piedra", page: "9" }, paging(9, 3))).toBe("/dashboard/compras?estado=open&q=piedra&page=3");
     // The first page needs no parameter.
-    expect(lastPageUrl("/dashboard/compras/pagos", { page: "2" }, paging(2, 1))).toBe("/dashboard/compras/pagos");
+    expect(lastPageUrl("/dashboard/gerencia/pagos", { page: "2" }, paging(2, 1))).toBe("/dashboard/gerencia/pagos");
     expect(lastPageUrl("/dashboard/compras", { obra: ["p-1", "p-2"], page: "5" }, paging(5, 2))).toBe("/dashboard/compras?obra=p-1&page=2");
   });
 
   it("leaves a page that exists where it is", () => {
     expect(lastPageUrl("/dashboard/compras", { page: "3" }, paging(3, 3))).toBeNull();
     expect(lastPageUrl("/dashboard/compras", {}, paging(1, 1))).toBeNull();
+  });
+});
+
+describe("a page that moved", () => {
+  it("sends its old address on with the whole query, every value of a repeated parameter too", () => {
+    expect(hrefWithQuery("/dashboard/gerencia/pagos", { page: "2" })).toBe("/dashboard/gerencia/pagos?page=2");
+    expect(hrefWithQuery("/x", { tag: ["a", "b"], q: "piedra y cal", gone: undefined })).toBe("/x?tag=a&tag=b&q=piedra+y+cal");
+    expect(hrefWithQuery("/x", {})).toBe("/x");
   });
 });
 

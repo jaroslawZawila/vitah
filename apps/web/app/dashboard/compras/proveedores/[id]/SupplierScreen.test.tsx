@@ -15,6 +15,7 @@ describe("SupplierScreen", () => {
     );
     expect(screen.getByRole("heading", { level: 1, name: "Montajes Steel Norte S.L." })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ficha en Subcontratas" })).toHaveAttribute("href", "/dashboard/subcontratas/empresas/sup-msn");
+    expect(screen.getByText(/PRV001 ·/)).toBeInTheDocument();
     const figures = within(screen.getByRole("region", { name: "Resumen" }));
     expect(figures.getByText("3 pedidos en 2 obras")).toBeInTheDocument();
     // Two groups, each under its VAT basis: what is compared with the cost, and what Administration pays.

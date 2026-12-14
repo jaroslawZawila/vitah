@@ -139,7 +139,9 @@ mockups don't cover, extend the same visual language. Concept B on the canvas wa
 - Test at 320px, 480px, 768px, 1024px breakpoints
 - The grafito sidebar is a sticky column from `lg`; below that it is a top bar of at most two rows: the brand mark,
   the sections scrolling sideways and the avatar's menu; then a project's tabs (led by the arrow back to the project
-  list) or Subcontratas' / Compras' pages, also scrolling sideways. A section with pages of its own renders that
+  list) or Subcontratas' / Compras' / Gerencia's pages, also scrolling sideways. The rail's sections, in order:
+  Proyectos · Compras · Ventas · Gerencia · Clientes · Usuarios (the last two admins only), then the "Red" group
+  (Subcontratas); Compras and Gerencia list their pages under them (`PagedSection` in `Sidebar.tsx`). A section with pages of its own renders that
   second row marked `data-sub-row` (`SubList subRow`), and the bar makes room for it. The place strip (`Topbar`) and
   the project layout's "Volver a proyectos" show from `lg` only. A strip that scrolls sideways brings its current item
   into view (`useActiveInView`)
@@ -448,7 +450,8 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   (`has_invoices`). Every change goes to `purchase_order_events` (`detail.invoiceId`)
 - Quote requests and offers (Solicitudes de oferta, `packages/core/src/supplier-quotes.ts`, `supplierQuotesService`):
   Administración (and admins) ask one supplier for an offer on a subject of an obra (`supplier_quotes`, with its PDFs and
-  e-mails), register the offers received (`supplier_offers`, coded SUBJECT-PRVnnn-NNN, split across budget lines); the
+  e-mails), register the offers received (`supplier_offers`, coded SUBJECT-PRVnnn-NNN, split across budget lines; PRVnnn
+  is the supplier's code, below); the
   técnico's «Aprobar oferta» (admins/managers, on the obra's `compras?vista=ofertas`, offers compared by chapter) makes
   the pending order («Pedido en tramitación») in the same transaction; cancelling that order gives the offer back and
   reactivating it takes it back (`relinkOfferOf`; 409 `offer_unavailable`, the order stays cancelled, if it moved on)
@@ -508,28 +511,43 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
 - Suppliers (Compras › Proveedores, `packages/core/src/purchase-suppliers.ts`, `purchaseSuppliersService`): every
   Subcontratas company as a supplier, read-only: its orders across the obras, contracted, invoiced and paid (without VAT,
   as compared with the cost), owed and past due (with VAT: what Administration pays), retention held, those owed first. Data and CAE stay on its Subcontratas ficha.
-  Portal `dashboard/compras/proveedores/` (+ `[id]`: its orders, invoices and payments); API `/api/v1/purchases/suppliers`
+  Each has its **supplier code** (`supplierCode`, "PRV025" = `subcontractors.supplier_number` 25): one numbering per
+  tenant, never reused, given when the company is created (`createSubcontractor`, `nextSupplierNumber` in
+  `supplier-number.ts`, under the tenant's advisory lock); a company from before that, or written past the service,
+  gets it at its first offer. Prod SQL (numbers the existing ones; before or after the code):
+  `packages/db/sql/2026-12-14-1100-supplier-number-backfill.sql`.
+  Portal `dashboard/compras/proveedores/` (the list, no tiles of figures: code, type, orders and money per supplier,
+  searched by name or code; + `[id]`: its figures, orders, invoices and payments); API `/api/v1/purchases/suppliers`
   (GET) and `…/suppliers/:subcontractorId` (GET)
 - The obra's Compras by budget line (`getProjectPurchaseLines`) gives each line one of four states
   (`PURCHASE_PROGRESS`): to_contract → contracted → invoiced → paid (closed, all invoiced, nothing owed; retention
-  aside), with its orders, their milestones and invoices; money there is without VAT (`settle`'s `base`)
+  aside), with its orders, their milestones and invoices; money there is without VAT (`settle`'s `base`). The portal
+  no longer lists the lines (2026-12-14: what each line cost and was contracted for is on Obra › Costes); it shows only
+  this answer's `summary` (three tiles: contracted, deviation, invoiced) and `dueAlerts` over the project's list, read
+  alone by `getProjectPurchaseFigures` (the same arithmetic, `purchaseFigures`; the budget's lines, the orders and the
+  invoices only; `GET /api/v1/projects/:id/purchases/figures`). The by-line API (`…/purchases/lines`) is unchanged
 - The project's Compras list views open with an obra picker at the top (`compras/page.tsx` › `ComprasObraBar`,
-  `projects/components/ObraPicker` + `obra-options.ts`), and choosing another obra keeps the view (`?vista=`). Its data
+  `projects/components/ObraPicker` + `obra-options.ts`), and choosing another obra keeps the view (`?vista=ofertas`). Its data
   is the project list (`GET /api/v1/projects`). The rail's old Proyectos › "Compras de obra"
   (`dashboard/projects/compras`) now redirects to the project list
-- Portal: the project tab opens by budget line (`compras`, `PurchaseLinesScreen`) beside «Ofertas y pedidos»
-  (`?vista=compras`: the one list on that obra); `?vista=ofertas` is the técnico's approval page, reached from a row at
-  «Oferta recibida» («Aprobar oferta») and from a request's page. The rail's Compras has «Ofertas y pedidos» (the one list,
-  `dashboard/compras/`: `?etapa=solicitada|oferta|tramitacion|pedido|cancelada&obra=&proveedor=&tipo=&retraso=1&q=&page=`,
-  the company's figures on top, CSV export) · Facturas · Pagos · Remesas · Proveedores, with a badge for invoices due
-  within a week. Both lists share `compras/ComprasScreen` (views `components/purchasing/FlowViews`: a table from `md`,
-  cards below) and start a request (`compras/ofertas/nueva?obra=`, Administración/admins) or an order by hand
-  (`projects/[id]/compras/nuevo`, admins/managers). A row opens its request (`compras/ofertas/[quoteId]`) or its order.
+- Portal: the project tab (`projects/[id]/compras`) is the one list on that obra, under its three tiles
+  (`ProjectFigures` + `DueBanner` in `components/purchasing/ProjectKpis`): read there, nothing is created or exported
+  (`?vista=compras`, its old address, redirects to it with its filters); `?vista=ofertas` is the técnico's approval page, reached from a
+  row at «Oferta recibida» («Aprobar oferta») and from a request's page. The rail's Compras has «Ofertas y pedidos» (the
+  one list, `dashboard/compras/`: `?etapa=solicitada|oferta|tramitacion|pedido|cancelada&obra=&proveedor=&tipo=&retraso=1&q=&page=`,
+  CSV export, no tiles of figures) · Facturas · Proveedores, with a badge for invoices due within a week. Both lists
+  share `compras/ComprasScreen` (views `components/purchasing/FlowViews`: a table from `md`, cards below); only the
+  rail's starts a request (`compras/ofertas/nueva?obra=`, Administración/admins). **No list starts an order by hand**
+  (2026-12-14: «Nuevo pedido» left both lists; the form `projects/[id]/compras/nuevo` and the API stay, still linked
+  per chapter from Obra › Costes and a chapter's page). A row opens its request (`compras/ofertas/[quoteId]`) or its order.
   Old addresses redirect: `compras/ofertas?obra=` and `compras/solicitudes` to the list, `compras?estado=…` to its stage
   (`oldOrdersRedirect`; `?vista=proveedores` to Proveedores), the project's `?vista=pedidos|solicitudes` and
-  `compras/solicitudes/**` to `?vista=compras`; `nuevo?solicitud=` is gone. An order's page shows its milestones
+  `compras/solicitudes/**` to the project's list; `nuevo?solicitud=` is gone. An order's page shows its milestones
   (editable) and invoices. Compras' other pages: `facturas/` list, `facturas/nueva` form with `?pedido=` and `?abono=`
-  for a credit note, `facturas/[invoiceId]` + `editar`, `pagos/` forecast and payments.
+  for a credit note, `facturas/[invoiceId]` + `editar`.
+  **Gerencia** (rail section, `dashboard/gerencia/`, opens on Pagos; same roles as Compras for now): `pagos/` (the
+  forecast and the payments made) and `remesas/` (+ `nueva`, `[remittanceId]`), moved from Compras on 2026-12-14; their
+  old addresses `compras/pagos` and `compras/remesas/**` redirect there (`hrefWithQuery` keeps `?page=`).
   Actions `app/actions/purchase-invoices.ts`; API `/api/v1/purchases/invoices` (GET), `/api/v1/purchases/:orderId/invoices`
   (POST JSON, or multipart with the fields as JSON in `data` and the PDF in `file`), `…/invoices/form`, `…/invoices/:invoiceId` (GET, PATCH, DELETE), `…/file` (GET `?fileId`, POST a version),
   `…/payments` (POST), `/api/v1/purchases/payments` (GET), `…/payments/:paymentId` (DELETE) and `…/file`,
@@ -537,7 +555,7 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   The one list: actions `app/actions/purchase-flow.ts`. Old requests (deprecated, API only): `/api/v1/purchases/requests`
   (GET `?projectId`), `…/requests/:requestId` (GET, PATCH), `…/decision` (POST), `…/cancel` (POST),
   `/api/v1/projects/:id/purchases/requests` (POST); an order still takes `requestId` on POST `/api/v1/projects/:id/purchases`
-- Portal: project tab Compras (`dashboard/projects/[id]/compras/`: by line, the list, `nuevo`, `[orderId]`,
+- Portal: project tab Compras (`dashboard/projects/[id]/compras/`: the list, `nuevo`, `[orderId]`,
   `[orderId]/editar`) and the rail's company-wide Compras (`dashboard/compras/`). API: `/api/v1/purchases`
   (`?projectId`, `?subcontractorId`), `/api/v1/purchases/:orderId` (GET, PATCH), `…/status` (POST), `…/file`,
   `…/documents` (POST), `…/documents/:documentId` (GET `?versionId`, POST a version, DELETE);
