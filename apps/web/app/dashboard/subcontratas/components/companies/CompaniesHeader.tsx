@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Download, Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { NEW_COMPANY_HREF } from "../display";
 
 /** Presentational: the Empresas page heading and its actions. */
 export default function CompaniesHeader({ dossierHref, canManage }: { dossierHref: string; canManage: boolean }) {
@@ -23,7 +24,7 @@ export default function CompaniesHeader({ dossierHref, canManage }: { dossierHre
           </a>
         )}
         {canManage && (
-          <Link className={buttonVariants()} href="/dashboard/subcontratas/empresas/nueva">
+          <Link className={buttonVariants()} href={NEW_COMPANY_HREF}>
             <Plus aria-hidden />
             {t("register")}
           </Link>

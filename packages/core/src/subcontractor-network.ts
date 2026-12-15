@@ -243,20 +243,30 @@ export type Reader = typeof db | Tx;
  * Everything of the tenant's network, optionally only one company's, a few's
  * (`subcontractorId`: ids, or a subquery of them). Without `workers`, no
  * workers: a company's warnings (but for their names and how many workers an
- * expired document stops) and status don't need them. `exec` reads inside a
+ * expired document stops) and status don't need them. Without
+ * `workerDocuments`, not their documents either (most of the rows): for what
+ * reads only the companies' and their obras' documents. `exec` reads inside a
  * transaction.
  */
 export async function loadNetwork(
   tenantId: string,
   subcontractorId?: string | string[] | SQL,
-  { workers: withWorkers = true, exec = db }: { workers?: boolean; exec?: Reader } = {},
+  {
+    workers: withWorkers = true,
+    workerDocuments = true,
+    exec = db,
+  }: { workers?: boolean; workerDocuments?: boolean; exec?: Reader } = {},
 ) {
   const only = typeof subcontractorId === "string" ? [subcontractorId] : subcontractorId;
   const scoped = (tenantColumn: AnyColumn, subcontractorColumn: AnyColumn) =>
     and(eq(tenantColumn, tenantId), only ? inArray(subcontractorColumn, only) : undefined);
-  const docsWhere = and(scoped(subcontractorDocuments.tenantId, subcontractorDocuments.subcontractorId), liveDocument(tenantId));
-  // The versions are read beside the documents, by a subquery of theirs (without `only`, the tenant's every one).
-  const docIds = only ? documentIds(docsWhere) : undefined;
+  const docsWhere = and(
+    scoped(subcontractorDocuments.tenantId, subcontractorDocuments.subcontractorId),
+    liveDocument(tenantId),
+    workerDocuments ? undefined : isNull(subcontractorDocuments.workerId),
+  );
+  // The versions are read beside the documents, by a subquery of theirs (with neither filter, the tenant's every one).
+  const docIds = only || !workerDocuments ? documentIds(docsWhere) : undefined;
 
   const [companies, workers, docs, assignments, projectRows, versions, validated] = await Promise.all([
     exec

@@ -267,7 +267,7 @@ export async function loadBudget(tenantId: string, projectId: string) {
 }
 
 /** `loadBudget` for several projects at once, by project id. */
-async function loadBudgets(tenantId: string, projectIds: string[]) {
+export async function loadBudgets(tenantId: string, projectIds: string[]) {
   const revisions = await db
     .select()
     .from(budgetRevisions)

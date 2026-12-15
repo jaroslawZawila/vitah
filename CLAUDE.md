@@ -521,9 +521,23 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   `supplier-number.ts`, under the tenant's advisory lock); a company from before that, or written past the service,
   gets it at its first offer. Prod SQL (numbers the existing ones; before or after the code):
   `packages/db/sql/2026-12-14-1100-supplier-number-backfill.sql`.
-  Portal `dashboard/compras/proveedores/` (the list, no tiles of figures: code, type, orders and money per supplier,
-  searched by name or code; + `[id]`: its figures, orders, invoices and payments); API `/api/v1/purchases/suppliers`
-  (GET) and `…/suppliers/:subcontractorId` (GET)
+  Its CIF (`taxId`: whole for admins/managers, masked for viewers; the lists mask it with `maskIdNumber`) and its CAE
+  documents by availability (`docs`, `SupplierDocCounts`, `docAvailability` in `subcontractor-rules.ts`: available = a
+  file linked and not expired, never "reviewed"; pending; expired; null for a material supplier): its mandatory
+  documents, optional ones ever asked and each obra's adhesion, from the same network as Subcontratas (the list loads
+  it without workers or their documents). Workers are listed apart on its page, each by their own documents
+  (`workerAvailability`: uploaded counts as filed; the company's own documents are its rows, not theirs). Its
+  `deviation` counts only the closed lines it contracts alone (a shared line's is no one supplier's).
+  Design canvas https://claude.ai/artifact/3LwhzQcKRk76Th3NLQoGFB.
+  Portal `dashboard/compras/proveedores/` (the list, no tiles of figures: code, name with type and masked CIF, obras,
+  money per supplier and a documentation pill, with the shown ones' totals; groups incl. «Documentación caducada», a
+  type filter, searched by name, CIF or code; «Registrar proveedor» opens Subcontratas' wizard) and `[id]` (read-only:
+  four figures, its data and order terms with its bank accounts' panel, its placed orders by obra and budget line,
+  each folding open on its milestones, invoices, proofs and documents (`?abierto=`), its documentation filtered by
+  obra, state and text (`?obra=&estado=&buscar=`), then invoices and payments; «Editar datos» / «Subir documento» go
+  to the Subcontratas ficha). A worker counts on every obra of their company (no per-worker assignment). API
+  `/api/v1/purchases/suppliers` (GET) and `…/suppliers/:subcontractorId` (GET: also `profile`, `contracts`,
+  `deviation`, `documentation`, `canManage`)
 - The obra's Compras by budget line (`getProjectPurchaseLines`) gives each line one of four states
   (`PURCHASE_PROGRESS`): to_contract → contracted → invoiced → paid (closed, all invoiced, nothing owed; retention
   aside), with its orders, their milestones and invoices; money there is without VAT (`settle`'s `base`). The portal

@@ -86,9 +86,10 @@ import {
   loadMilestones,
   orderInvoicing,
   orderMilestones,
+  type LineInvoicing,
 } from "./purchase-invoice-data";
 import { todayInSpain } from "./obra-calc";
-import { fail, groupBy, loadBudget, loadObra, requireProject, userName } from "./obra-data";
+import { fail, groupBy, loadBudget, loadBudgets, loadObra, requireProject, userName } from "./obra-data";
 import { projectInTenant, projectNotDeleted, projectsInTenant, type Tx } from "./project-client";
 import { loadCompanyStatuses, requireCompany, type Network } from "./subcontractor-network";
 
@@ -230,8 +231,30 @@ export async function loadProjectOrders(tenantId: string, projectId: string) {
 }
 
 /** A line's state of contracting. */
-export const contractingOf = (contract: LineContract | undefined): LineContracting =>
+export const contractingOf = (contract: Pick<LineContract, "closed"> | undefined): LineContracting =>
   !contract ? "none" : contract.closed ? "closed" : "open";
+
+/**
+ * A budget line's contracting against its cost: its state, its deviation only once closed (an open line never shows
+ * as a saving) and, while open, the cost still to contract.
+ */
+export function lineContracting(costCents: number, contract: Pick<LineContract, "contractedCents" | "closed"> | undefined) {
+  const contractedCents = contract?.contractedCents ?? 0;
+  return {
+    contracting: contractingOf(contract),
+    ...deviation(costCents, contract?.closed ? contractedCents : null),
+    uncontractedCents: contract?.closed ? 0 : Math.max(0, costCents - contractedCents),
+  };
+}
+
+/** A line's invoicing (`invoicingByLine`'s), zeros when nothing was invoiced. */
+export const lineInvoicing = (invoicing: Omit<LineInvoicing, "settled"> | undefined) => ({
+  invoicedCents: invoicing?.invoicedCents ?? 0,
+  paidCents: invoicing?.paidCents ?? 0,
+  outstandingCents: invoicing?.outstandingCents ?? 0,
+  retainedCents: invoicing?.retainedCents ?? 0,
+  overdue: invoicing?.overdue ?? false,
+});
 
 /**
  * The project's contract at cost, chapter 20 aside, with each chapter's state
@@ -260,6 +283,12 @@ async function contractPlan(tenantId: string, projectId: string) {
 /** The contract's budget lines by lineage, for checking an order's lines. */
 export async function contractLines(tenantId: string, projectId: string) {
   return linesOfContract((await loadBudget(tenantId, projectId)).costChapters);
+}
+
+/** `contractLines` for several projects at once (two queries), by project id. */
+export async function contractLinesOf(tenantId: string, projectIds: string[]) {
+  const budgets = await loadBudgets(tenantId, projectIds);
+  return new Map([...budgets].map(([projectId, { costChapters }]) => [projectId, linesOfContract(costChapters)]));
 }
 
 /** `contractLines` of a contract's chapters already loaded (`loadBudget`'s `costChapters`). */
@@ -633,15 +662,9 @@ export async function getProjectPurchaseLines(ctx: Ctx, projectId: string): Prom
           description: line.description,
           costCents: line.amountCents,
           contractedCents,
-          contracting: contractingOf(contract),
-          ...deviation(line.amountCents, contract?.closed ? contractedCents : null),
-          uncontractedCents: contract?.closed ? 0 : Math.max(0, line.amountCents - contractedCents),
+          ...lineContracting(line.amountCents, contract),
           progress,
-          overdue: invoicing?.overdue ?? false,
-          invoicedCents: invoicing?.invoicedCents ?? 0,
-          paidCents: invoicing?.paidCents ?? 0,
-          outstandingCents: invoicing?.outstandingCents ?? 0,
-          retainedCents: invoicing?.retainedCents ?? 0,
+          ...lineInvoicing(invoicing),
           orders: (contract?.orders ?? []).map((o) => lineOrder(o.id, line.lineageId)),
         };
       });

@@ -59,8 +59,14 @@ export const CLIENT_MESSAGES = {
     "subcontractors.fields.types",
     "subcontractors.wizard.documents",
   ],
-  // A supplier's bank account and an invoice's review: only on their pages.
-  "dashboard/compras/proveedores/[id]": ["remittances.bank"],
+  // A supplier's bank account, documents and workers, and an invoice's review: only on their pages.
+  "dashboard/compras/proveedores/[id]": [
+    "remittances.bank",
+    "subcontractors.accessReasons",
+    "subcontractors.categories",
+    "subcontractors.requirements",
+    "subcontractors.trades",
+  ],
   "dashboard/compras/facturas/[invoiceId]": ["obra", "remittances.review"],
   // The suppliers' payments, and the remittances on their own pages.
   "dashboard/gerencia": ["purchasing.errors", "purchasing.invoice.payments", "purchasing.method", "purchasing.payments"],

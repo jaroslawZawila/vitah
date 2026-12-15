@@ -8,6 +8,7 @@ import {
   type WorkerAccessStatus,
 } from "@repo/core/contract";
 import type { badgeVariants } from "@/components/ui/badge";
+import type { CompanyTab } from "./company/tabs";
 import { useFormat } from "@/lib/format";
 import type { VariantProps } from "class-variance-authority";
 
@@ -90,4 +91,9 @@ export function dossierUrl(options: { projectId?: string | null; subcontractorId
 }
 
 export const companyHref = (id: string) => `/dashboard/subcontratas/empresas/${id}`;
+/** A company's ficha on one of its tabs ("documentos"), and its edit form. */
+export const companyTabHref = (id: string, tab: CompanyTab) => `${companyHref(id)}?tab=${tab}`;
+export const editCompanyHref = (id: string) => `${companyHref(id)}/editar`;
+/** The new-company wizard: a subcontractor, a self-employed worker or a material supplier. */
+export const NEW_COMPANY_HREF = "/dashboard/subcontratas/empresas/nueva";
 export const workerHref = (id: string) => `/dashboard/subcontratas/trabajadores/${id}`;

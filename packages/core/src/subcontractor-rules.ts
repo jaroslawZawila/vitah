@@ -401,6 +401,48 @@ export function workerAccess(input: WorkerAccessInput): WorkerAccess {
   return { status, checks };
 }
 
+// ─── Availability (Compras) ──────────────────────────────────────────────────
+// The functional document's three words for a supplier's documentation:
+// available (a file linked and not expired, reviewed or not), pending, expired.
+
+export const DOC_AVAILABILITY = ["available", "pending", "expired"] as const;
+export type DocAvailability = (typeof DOC_AVAILABILITY)[number];
+
+/** A document's availability from its standing, or null when it does not apply ("No aplica"). */
+export function docAvailability(state: DocState): DocAvailability | null {
+  switch (state) {
+    case "validated":
+    case "expiring":
+    case "uploaded":
+      return "available";
+    case "expired":
+      return "expired";
+    case "not_applicable":
+      return null;
+    default:
+      return "pending";
+  }
+}
+
+/**
+ * A worker's documentation by availability: `workerAccess` on their own documents, each one uploaded counted as filed
+ * (validated or not, as `docAvailability` counts it), the company's status and any obra's apart. Its reasons say what
+ * is missing or expired.
+ */
+export function workerAvailability(input: Pick<WorkerAccessInput, "docs" | "roles" | "today">): {
+  availability: DocAvailability;
+  reasons: AccessReason[];
+} {
+  const filed = new Map(
+    [...input.docs].map(([id, facts]) => [id, facts.status === "uploaded" ? { ...facts, status: "validated" as const } : facts]),
+  );
+  const access = workerAccess({ company: "apta", docs: filed, roles: input.roles, today: input.today });
+  return {
+    availability: access.status === "ok" ? "available" : access.status === "blocked" ? "expired" : "pending",
+    reasons: access.checks.flatMap((check) => check.reasons),
+  };
+}
+
 // ─── Identity numbers ────────────────────────────────────────────────────────
 // DNI, NIE and CIF with their check characters. Stored upper case without
 // separators; lists show them masked.

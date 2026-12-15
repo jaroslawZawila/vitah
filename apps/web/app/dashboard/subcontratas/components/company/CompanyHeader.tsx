@@ -7,7 +7,7 @@ import { companyType, type SubcontractorDetail } from "@repo/core/contract";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { CompanyStatusBadge } from "../Badges";
-import { companyHref, dossierUrl } from "../display";
+import { dossierUrl, editCompanyHref } from "../display";
 import { cn } from "@/lib/utils";
 import { touchLink } from "../../../components/touch";
 
@@ -65,7 +65,7 @@ export default function CompanyHeader({ company }: { company: SubcontractorDetai
           </a>
         )}
         {company.canManage && (
-          <Link className={buttonVariants({ variant: "outline" })} href={`${companyHref(company.id)}/editar`}>
+          <Link className={buttonVariants({ variant: "outline" })} href={editCompanyHref(company.id)}>
             <Pencil aria-hidden />
             {t("edit")}
           </Link>

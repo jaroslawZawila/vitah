@@ -9,7 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { DocStateBadge } from "../Badges";
-import { DOC_STATE_VARIANT, companyHref, useDates, useRequirementName } from "../display";
+import { DOC_STATE_VARIANT, companyTabHref, useDates, useRequirementName } from "../display";
 
 const ICON_TONE: Record<string, string> = {
   destructive: "bg-bad-soft text-bad",
@@ -104,7 +104,7 @@ export default function AttentionList({
                   (action === "validate" ? (
                     <Link
                       className={buttonVariants({ variant: "outline", size: "sm" })}
-                      href={`${companyHref(item.subcontractorId)}?tab=documentos`}
+                      href={companyTabHref(item.subcontractorId, "documentos")}
                     >
                       {t("validate")}
                     </Link>

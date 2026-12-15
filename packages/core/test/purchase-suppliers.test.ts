@@ -7,6 +7,7 @@ import {
   purchaseSuppliersService as svc,
   purchasingService,
   subcontractorsService,
+  subcontractorWorkersService,
   type Ctx,
 } from "../src";
 import { files } from "../src/testing";
@@ -117,9 +118,13 @@ describe("Compras › Proveedores", () => {
       id: s.supplierId,
       legalName: "Piedra de Liébana S.L.",
       supplierCode: "PRV002",
+      // A manager sees the CIF in full (to search it); the lists show it masked.
+      taxId: "B39654322",
       kind: "company",
       suppliesOnly: true,
       caeStatus: "apta",
+      // A material supplier has no CAE documentation.
+      docs: null,
       orders: 2,
       projects: 1,
       contractedCents: 145_000,
@@ -142,6 +147,8 @@ describe("Compras › Proveedores", () => {
       overdueCents: 0,
       retainedCents: 2_450,
       lastOrderOn: "2026-06-18",
+      // Its seven mandatory documents, none uploaded yet.
+      docs: { available: 0, pending: 7, expired: 0 },
     });
     expect(suppliers[2]).toMatchObject({ orders: 0, contractedCents: 0, outstandingCents: 0, lastOrderOn: null });
     expect(summary).toEqual({
@@ -153,6 +160,21 @@ describe("Compras › Proveedores", () => {
       retainedCents: 2_450,
     });
     expect((await purchaseInvoicesService.getPurchasingCounts(s.ctx)).suppliers).toBe(3);
+    expect((await svc.listSuppliers(s.ctx)).canManage).toBe(true);
+  });
+
+  it("masks the CIF for viewers, who manage nothing", async () => {
+    const s = await setup("viewer");
+    const list = await svc.listSuppliers(s.ctx);
+    expect(list.canManage).toBe(false);
+    expect(list.suppliers.find((x) => x.id === s.subcontractorId)).toMatchObject({ taxId: "B39•••450" });
+    const view = await svc.getSupplierPurchasing(s.ctx, s.subcontractorId);
+    // Its closed line, contracted to it alone: 980 € against 1.000 € of cost.
+    expect(view).toMatchObject({
+      canManage: false,
+      supplier: { taxId: "B39•••450" },
+      deviation: { closedLines: 1, deviationCents: -2_000, deviationBp: -200 },
+    });
   });
 
   it("shows one supplier's orders, invoices (owed first) and payments", async () => {
@@ -195,7 +217,121 @@ describe("Compras › Proveedores", () => {
       expect(supplier).toMatchObject({ orders: 0, projects: 0, contractedCents: 0, invoicedCents: 0, paidCents: 0, outstandingCents: 0, overdueCents: 0, retainedCents: 0, lastOrderOn: null });
     }
     expect(summary).toEqual({ active: 0, contractedCents: 0, outstandingCents: 0, overdueCents: 0, overdueSuppliers: 0, retainedCents: 0 });
-    expect(await svc.getSupplierPurchasing(s.ctx, s.supplierId)).toMatchObject({ orders: [], invoices: [], payments: [] });
+    expect(await svc.getSupplierPurchasing(s.ctx, s.supplierId)).toMatchObject({ orders: [], contracts: [], invoices: [], payments: [] });
+  });
+
+  it("shows its data and its placed orders by obra and budget line, with each order's milestones, invoices and proofs", async () => {
+    const s = await setup();
+    // Another supplier also contracts a little of line 03: the line's deviation counts both, the progress only its own.
+    await purchasingService.createPurchase(s.admin, s.project.id, {
+      kind: "material",
+      subcontractorId: s.supplierId,
+      description: "Tornillería",
+      status: "ordered",
+      orderedOn: "2026-06-20",
+      lines: [{ lineageId: s.lineage("03"), amountCents: 2_000, closesLine: false }],
+    });
+    // A pending order is no contract yet.
+    await purchasingService.createPurchase(s.admin, s.project.id, {
+      kind: "subcontract",
+      subcontractorId: s.subcontractorId,
+      description: "Remates",
+      lines: [{ lineageId: s.lineage("01"), amountCents: 3_000, closesLine: false }],
+    });
+    await purchaseInvoicesService.setOrderMilestones(s.admin, s.subId, {
+      milestones: [
+        { concept: "Estructura fabricada", amountCents: 49_000 },
+        { concept: "Fin de montaje", amountCents: 49_000 },
+      ],
+    });
+    const form = await purchaseInvoicesService.getInvoiceForm(s.admin, { orderId: s.subId });
+    const first = form.order!.milestones[0]!;
+    const { invoiceId } = await purchaseInvoicesService.createInvoice(s.admin, s.subId, invoice({ milestoneId: first.id }));
+    await purchaseInvoicesService.createPayment(s.admin, invoiceId, {
+      amountCents: 46_550,
+      paidOn: "2026-10-01",
+      file: new File(["%PDF-1.7 justificante"], "justificante.pdf", { type: "application/pdf" }),
+    });
+
+    const view = await svc.getSupplierPurchasing(s.ctx, s.subcontractorId);
+    expect(view.supplier).toMatchObject({ legalName: "Montajes Steel Norte S.L.", taxId: "B39123450" });
+    expect(view.profile).toMatchObject({
+      address: "Polígono Raos 4",
+      postalCode: "39600",
+      city: "Maliaño",
+      terms: { retentionBp: [500] },
+    });
+    expect(view.contracts).toHaveLength(1);
+    const obra = view.contracts[0]!;
+    expect(obra).toMatchObject({ projectId: s.project.id, projectRef: s.project.ref });
+    expect(obra.lines).toHaveLength(1);
+    const line = obra.lines[0]!;
+    expect(line).toMatchObject({
+      chapterCode: "03",
+      costCents: 100_000,
+      contractedCents: 98_000,
+      othersCents: 2_000,
+      contracting: "closed",
+      // 980 € + 20 € against 1.000 €.
+      deviationCents: 0,
+      progress: "invoiced",
+      invoicedCents: 49_000,
+      overdue: false,
+    });
+    // The line is shared with another supplier: its deviation is not this one's to answer for.
+    expect(view.deviation).toEqual({ closedLines: 0, deviationCents: null, deviationBp: null });
+    expect(line.orders).toHaveLength(1);
+    const order = line.orders[0]!;
+    expect(order).toMatchObject({ id: s.subId, kind: "subcontract", status: "contracted" });
+    expect(order.milestones.map((m) => [m.concept, m.amountCents, m.progress])).toEqual([
+      ["Estructura fabricada", 49_000, "paid"],
+      ["Fin de montaje", 49_000, "contracted"],
+    ]);
+    expect(order.invoices).toEqual([
+      expect.objectContaining({ id: invoiceId, number: "MSN-2026/112", baseCents: 49_000, state: "paid" }),
+    ]);
+    expect(order.payments).toEqual([expect.objectContaining({ invoiceId, paidOn: "2026-10-01", amountCents: 46_550, hasProof: true })]);
+  });
+
+  it("shows its documents (its own and each obra's) and its workers by availability", async () => {
+    const s = await setup();
+    const pdf = () => new File(["%PDF-1.7 certificado"], "certificado.pdf", { type: "application/pdf" });
+    await subcontractorsService.uploadDocument(s.admin, s.subcontractorId, { requirementId: "cert_aeat_contratistas", issuedAt: "2026-10-01", file: pdf() });
+    // Valid for a month: expired on 1 September.
+    await subcontractorsService.uploadDocument(s.admin, s.subcontractorId, { requirementId: "cert_tgss", issuedAt: "2026-08-01", file: pdf() });
+    await subcontractorsService.assignToProject(s.admin, s.subcontractorId, s.project.id, { chapterCodes: ["03"] });
+    const { id: workerId } = await subcontractorWorkersService.createWorker(s.admin, {
+      subcontractorId: s.subcontractorId,
+      firstName: "Iván",
+      surnames: "Gómez Ruiz",
+      idDocument: "72145836b",
+    });
+    // Uploaded, not validated yet: it counts as filed.
+    await subcontractorsService.uploadDocument(s.admin, s.subcontractorId, { requirementId: "alta_ss", issuedAt: "2026-10-01", file: pdf(), workerId });
+
+    const { documentation, supplier } = await svc.getSupplierPurchasing(s.ctx, s.subcontractorId);
+    expect(documentation!.obras).toEqual([{ projectId: s.project.id, projectRef: s.project.ref, projectAddress: s.project.address }]);
+    const byRequirement = new Map(documentation!.documents.map((d) => [`${d.requirementId}|${d.projectRef ?? ""}`, d]));
+    expect(byRequirement.get("cert_aeat_contratistas|")).toMatchObject({ availability: "available", state: "uploaded", versions: 1, versionId: expect.any(String) });
+    expect(byRequirement.get("cert_tgss|")).toMatchObject({ availability: "expired", state: "expired", expiresAt: "2026-09-01" });
+    expect(byRequirement.get("evaluacion_riesgos|")).toMatchObject({ availability: "pending", state: "missing", documentId: null, versionId: null, versions: 0 });
+    expect(byRequirement.get(`adhesion_pss|${s.project.ref}`)).toMatchObject({ availability: "pending", projectId: s.project.id });
+    // Optional documents never asked for aren't listed.
+    expect(byRequirement.has("escrituras_036|")).toBe(false);
+    expect(documentation!.documents).toHaveLength(8);
+    // A worker goes by their own documents (the company's expired certificate is its own row): their Social Security
+    // registration is filed, the rest missing.
+    expect(documentation!.workers).toEqual([
+      expect.objectContaining({ id: workerId, name: "Iván Gómez Ruiz", idDocumentMasked: "72•••836B", availability: "pending", docsAvailable: 1 }),
+    ]);
+    const { reasons } = documentation!.workers[0]!;
+    expect(reasons).toContainEqual({ code: "missing", requirementId: "aptitud_medica" });
+    expect(reasons).not.toContainEqual({ code: "company_blocked" });
+    expect(reasons).not.toContainEqual(expect.objectContaining({ requirementId: "alta_ss" }));
+    // The documents only, the same on its page and in the list (which loads no worker).
+    expect(supplier.docs).toEqual({ available: 1, pending: 6, expired: 1 });
+    expect((await svc.listSuppliers(s.ctx)).suppliers.find((x) => x.id === s.subcontractorId)!.docs).toEqual(supplier.docs);
+    expect((await svc.getSupplierPurchasing(s.ctx, s.supplierId)).documentation).toBeNull();
   });
 
   it("stays within its tenant", async () => {

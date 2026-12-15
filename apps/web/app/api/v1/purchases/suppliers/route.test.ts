@@ -45,9 +45,33 @@ describe("/api/v1/purchases/suppliers", () => {
     const { token } = await staffToken(tenant.id, "viewer");
 
     const all = await (await list(apiRequest(token))).json();
-    expect(all.suppliers[0]).toMatchObject({ id, contractedCents: 100_000, invoicedCents: 100_000, paidCents: 17_355, outstandingCents: 100_000, overdueCents: 100_000 });
+    // Older clients keep every field they read; the new ones are added. A viewer sees the CIF masked.
+    expect(all.suppliers[0]).toMatchObject({
+      id,
+      contractedCents: 100_000,
+      invoicedCents: 100_000,
+      paidCents: 17_355,
+      outstandingCents: 100_000,
+      overdueCents: 100_000,
+      taxId: "B39•••322",
+      docs: null,
+    });
+    expect(all.canManage).toBe(false);
     const one = await (await getOne(apiRequest(token), routeParams({ subcontractorId: id }))).json();
     expect(one.orders.map((o: { id: string }) => o.id)).toEqual([orderId]);
+    expect(one).toMatchObject({
+      canManage: false,
+      documentation: null,
+      supplier: { legalName: "Piedra de Liébana S.L.", taxId: "B39•••322" },
+      profile: { createdAt: expect.any(String), terms: expect.any(Object) },
+      deviation: { closedLines: expect.any(Number) },
+    });
+    expect(one.contracts).toEqual([
+      expect.objectContaining({
+        projectId: project.id,
+        lines: [expect.objectContaining({ lineageId, contractedCents: 100_000, progress: "invoiced", orders: [expect.objectContaining({ id: orderId })] })],
+      }),
+    ]);
     expect(one.invoices.map((i: { number: string }) => i.number)).toEqual(["PL-1"]);
     expect(one.payments).toHaveLength(1);
   });

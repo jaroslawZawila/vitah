@@ -4,7 +4,7 @@ import { getBankAccounts } from "../../../../actions/remittances";
 import BankAccountsPanel from "./BankAccountsPanel";
 import SupplierScreen from "./SupplierScreen";
 
-/** Compras › a supplier: its figures, orders across the obras, invoices and payments, and its bank account. */
+/** Compras › a supplier: its figures and data, contracts by budget line, documentation, invoices and payments. */
 export default async function SupplierPage({
   params,
 }: {
@@ -17,8 +17,7 @@ export default async function SupplierPage({
   ]);
   if (!purchasing) notFound();
   return (
-    <div className="flex flex-col gap-[18px]">
-      <SupplierScreen purchasing={purchasing} />
+    <SupplierScreen purchasing={purchasing}>
       {bank && (
         <BankAccountsPanel
           subcontractorId={id}
@@ -26,6 +25,6 @@ export default async function SupplierPage({
           canWrite={bank.canWrite}
         />
       )}
-    </div>
+    </SupplierScreen>
   );
 }
