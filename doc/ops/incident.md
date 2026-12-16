@@ -35,6 +35,29 @@ npx vercel logs --project vitah-web --scope vitah-s-projects --query '<code>' --
 | A staff member is signed out everywhere | Their password was changed or reset, or the account was deactivated | Expected: sessions from before the change stop within a minute |
 | Something a user deleted must come back | Soft delete | [database.md](database.md), "Bringing back something a user deleted" |
 
+## Personal data reached someone it shouldn't (a data breach)
+
+A breach is any loss of personal data, or access to it by someone who shouldn't have it: a client seeing another
+client's home, a file or a database copy leaked, a repository or log made public with names, addresses, ID numbers
+or documents in it, a stolen laptop or password. Under the RGPD (art. 33 and 34) the clock starts when we **learn**
+of it.
+
+1. **Stop it** (first hour): take the data down, revoke the key or password (see [secrets.md](secrets.md)), make
+   the repository private, deactivate the account. Keep what shows what happened (logs, the commit, the screenshot).
+2. **Assess** (same day): whose data, which data (identity only, or ID numbers, health documents of workers,
+   money), how many people, who could see it and for how long, whether it is still out there.
+3. **Decide and write it down** (within 72 hours): notify the AEPD at https://sedeagpd.gob.es (form "Notificación de
+   brechas de datos personales") unless the breach is **unlikely to harm anyone**. If you don't notify, write down
+   why. If it is late, notify anyway and say why.
+4. **Tell the people affected** without delay when the risk to them is high (ID numbers, health data, financial
+   data, anything that could be used against them): what happened, what we did, what they can do, whom to contact.
+5. **Breach log**: every breach goes in it, notified or not: date found, what happened, data and people affected,
+   the decision and its reason, what was done. Keep it with the company's data-protection records, not in this
+   repository.
+
+When the data is another tenant's (a franchisee using the platform), tell that tenant without delay too: it decides
+and notifies as the controller, and we help.
+
 ## Afterwards
 
 Write down, in the issue or wherever the team keeps notes: when it started and ended, what users saw, the cause, what fixed it, and the one change that would have prevented it or shortened it. If a check should have caught it, add the check.

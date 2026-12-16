@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { budgetService, documentsService } from "@repo/core";
 import { files } from "@repo/core/testing";
+import { budgetGenerations, db, eq } from "@repo/db";
 import {
   createTestProject,
   createTestTenant,
@@ -47,6 +48,12 @@ vi.mock("workflow/api", () => ({
   start: vi.fn().mockResolvedValue({ runId: "run-1" }),
   getRun: vi.fn(() => ({ cancel: cancelRun })),
 }));
+// Claude's Files API: a cancel deletes the run's uploads.
+vi.mock("@repo/core/claude", async (importActual) => ({
+  ...(await importActual<typeof import("@repo/core/claude")>()),
+  deleteClaudeFile: vi.fn(async () => undefined),
+}));
+const claude = await import("@repo/core/claude");
 // The workflow itself is never run here.
 vi.mock("../../workflows/generate-budget", () => ({ generateBudget: vi.fn() }));
 const { revalidatePath } = await import("next/cache");
@@ -221,10 +228,14 @@ describe("budget actions", () => {
     expect(workflow.start).toHaveBeenCalledWith(expect.anything(), [generation!.id]);
     expect(await getGenerationAction(project.id, generation!.id)).toMatchObject({ status: "queued" });
     expect(await startGenerationAction(project.id, { documentIds: [plans!.id] })).toEqual({ error: "generation_running" });
+    // The run had uploaded the plans to Claude's Files API.
+    await db.update(budgetGenerations).set({ state: { uploads: { [plans!.id]: "file_plans" } } }).where(eq(budgetGenerations.id, generation!.id));
 
     expect(await cancelGenerationAction(project.id, generation!.id)).toEqual({ success: true });
     expect(workflow.getRun).toHaveBeenCalledWith("run-1");
     expect(cancelRun).toHaveBeenCalled();
+    // A cancelled run never reaches its last step: the cancel deletes its uploads.
+    expect(claude.deleteClaudeFile).toHaveBeenCalledWith("file_plans");
     expect(await getGenerationAction(project.id, generation!.id)).toMatchObject({ status: "cancelled" });
   });
 

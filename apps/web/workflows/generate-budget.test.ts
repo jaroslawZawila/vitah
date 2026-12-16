@@ -19,6 +19,7 @@ vi.mock("@repo/core/budget-pipeline", () => {
     generateGroup: vi.fn(),
     saveDraft: vi.fn(),
     failGeneration: vi.fn(),
+    forgetInputFiles: vi.fn(),
     isFinal: (error: unknown) => error instanceof GenerationStopped || error instanceof GenerationFailed,
     failureOf: (error: Error & { code?: string }) => ({ code: error.code ?? "unexpected", message: error.message }),
   };
@@ -37,6 +38,7 @@ describe("generateBudget", () => {
     expect(vi.mocked(pipeline.generateGroup).mock.calls.map(([, index]) => index)).toEqual([0, 1, 2, 3]);
     expect(pipeline.saveDraft).toHaveBeenCalledWith("gen-1");
     expect(pipeline.failGeneration).not.toHaveBeenCalled();
+    expect(pipeline.forgetInputFiles).toHaveBeenCalledWith("gen-1");
   });
 
   it("runs the four parts at once when they share no cached prefix (placing a read budget's lines)", async () => {
@@ -81,5 +83,15 @@ describe("generateBudget", () => {
     await generateBudget("gen-1");
 
     expect(pipeline.failGeneration).toHaveBeenCalledWith("gen-1", "unexpected", "connection reset");
+  });
+
+  it("deletes the uploaded files however the run ended, and a failure to delete ends nothing", async () => {
+    vi.mocked(pipeline.extractProject).mockRejectedValueOnce(new pipeline.GenerationFailed("too_many_pages"));
+    vi.mocked(pipeline.forgetInputFiles).mockRejectedValueOnce(new Error("Files API down"));
+
+    await expect(generateBudget("gen-1")).resolves.toBeUndefined();
+
+    expect(pipeline.forgetInputFiles).toHaveBeenCalledWith("gen-1");
+    expect(pipeline.failGeneration).toHaveBeenCalledWith("gen-1", "too_many_pages", "too_many_pages");
   });
 });

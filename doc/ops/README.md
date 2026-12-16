@@ -7,7 +7,7 @@ How ViTAH runs in production and what to do when it does not. Short on purpose: 
 | [deploy.md](deploy.md) | Shipping a change; what runs automatically and what to check |
 | [rollback.md](rollback.md) | A deploy made things worse |
 | [database.md](database.md) | A schema change, a drift check, a restore, bringing back a deleted record |
-| [incident.md](incident.md) | Something is down or wrong right now |
+| [incident.md](incident.md) | Something is down or wrong right now, or personal data reached someone it shouldn't |
 | [secrets.md](secrets.md) | Where each secret lives and how to rotate it |
 | [capacity.md](capacity.md) | How the portal behaves at volume (measured) |
 | [mobile-release.md](mobile-release.md) | Building and releasing the client app |

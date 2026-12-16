@@ -1,6 +1,6 @@
 import { getRun, start } from "workflow/api";
 import { budgetGenerationsService as generations, type Ctx } from "@repo/core";
-import { failGeneration } from "@repo/core/budget-pipeline";
+import { failGeneration, forgetInputFiles } from "@repo/core/budget-pipeline";
 import { generateBudget } from "../workflows/generate-budget";
 
 // Starting and stopping the AI's budget run (a durable workflow), shared by
@@ -23,5 +23,7 @@ export async function cancelBudgetGeneration(ctx: Ctx, projectId: string, genera
   const { workflowRunId } = await generations.cancelGeneration(ctx, projectId, generationId);
   // The run also checks the row before each step, so a failed cancel only costs a step.
   if (workflowRunId) await getRun(workflowRunId).cancel().catch(() => {});
+  // A cancelled run never reaches its last step: its uploads are deleted here (the run's own end retries them).
+  await forgetInputFiles(generationId).catch(() => {});
   return { generationId };
 }

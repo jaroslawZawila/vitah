@@ -15,6 +15,7 @@ import type { CopyReview } from "../budget-review";
 import { markChanged } from "../changes";
 import { raiseStage } from "../obra-stage";
 import { CoreError } from "../errors";
+import { logWarn } from "../log";
 import {
   ACTIVE_GENERATION_STATUSES,
   DEFAULT_MARGINS,
@@ -22,10 +23,10 @@ import {
   type BudgetGenerationLogEntry,
   type BudgetInput,
 } from "../contract";
-import { budgetInputs, setClaudeFileId } from "../documents";
+import { budgetInputs } from "../documents";
 import { inLiveProject } from "../project-client";
 import { readStoredBytes } from "../project-files";
-import { ClaudeError, MODELS, structuredCall, uploadFile, type CallContext, type ContentBlock } from "./claude";
+import { ClaudeError, deleteClaudeFile, MODELS, structuredCall, uploadFile, type CallContext, type ContentBlock } from "./claude";
 import { COPY_PARTS, copyPart, documentCents, placedRows, readLines, statedTotal, toCopyDraftLines } from "./copy";
 import { measurementText, parseBc3, parseBc3Budget, parseXlsx, parseXlsxBudget, type BudgetRow } from "./measurements";
 import { chapterNotes, toDraftLines, toTexts, type DraftLine } from "./postprocess";
@@ -61,6 +62,11 @@ type PipelineState = {
   groups?: Record<string, ChapterLines>;
   /** Copy mode's steps 2–5, by index: placements of read rows, or the lines the AI read. */
   copied?: Record<string, CopyPlacement | CopiedLines>;
+  /**
+   * This run's uploads to Claude's Files API still there, by document id. Each run uploads its own (plans name the
+   * client) and deletes them when it ends (`forgetInputFiles`); a retried step 0 reuses them.
+   */
+  uploads?: Record<string, string>;
 };
 
 /** The generation was cancelled: stop quietly. */
@@ -114,8 +120,8 @@ async function log(generationId: string, entry: Omit<BudgetGenerationLogEntry, "
     .where(eq(budgetGenerations.id, generationId));
 }
 
-/** Stores one of steps 2–5's answers under `state.<key>.<index>`, in one statement, so steps finishing at once don't overwrite each other. */
-async function storePart(generationId: string, key: "groups" | "copied", index: number, value: unknown) {
+/** Stores one of steps 2–5's answers (or step 0's upload) under `state.<key>.<index>`, in one statement, so steps finishing at once don't overwrite each other. */
+async function storePart(generationId: string, key: "groups" | "copied" | "uploads", index: number | string, value: unknown) {
   await db
     .update(budgetGenerations)
     .set({
@@ -190,14 +196,19 @@ export async function prepareInputs(generationId: string): Promise<{ sharedPrefi
     const extension = (doc.filename ?? doc.pathname).toLowerCase().split(".").pop();
     const pdf = doc.contentType === "application/pdf";
     if (pdf || doc.contentType.startsWith("image/")) {
-      // Uploaded once per document; a retry or a second run reuses the file.
-      let fileId = doc.claudeFileId;
+      // The run's own upload, kept as soon as it is made: a retry reuses it, the run's end deletes it.
+      let fileId = row.state.uploads?.[doc.id];
       if (!fileId) {
         const bytes = await readBytes(doc.pathname);
         fileId = pdf
           ? await uploadFile(`${doc.title}.pdf`, bytes, "application/pdf")
           : await uploadFile(`${doc.title}.jpg`, await planImage(bytes), "image/jpeg");
-        await setClaudeFileId(doc.id, fileId);
+        await storePart(generationId, "uploads", doc.id, fileId);
+        // Cancelled meanwhile: the cancel may have read the uploads before this one, so it goes now.
+        if (await cancelled(generationId)) {
+          await forgetInputFiles(generationId);
+          throw new GenerationStopped();
+        }
       }
       const file: InputFile = { documentId: doc.id, kind, title, fileId, type: pdf ? "document" : "image" };
       files.push(file);
@@ -411,6 +422,41 @@ export async function saveDraft(generationId: string) {
   await markChanged(row.tenantId, row.projectId, ["obra"]);
   await raiseStage(row.tenantId, row.projectId);
   return { revisionId };
+}
+
+/**
+ * However the run ended (its last step, or its cancel): deletes its uploads from Claude's Files API and forgets
+ * them. Also for a deleted project or document: nothing of them stays there. Retried, it deletes what is left.
+ */
+export async function forgetInputFiles(generationId: string) {
+  const [row] = await db
+    .select({ state: budgetGenerations.state })
+    .from(budgetGenerations)
+    .where(eq(budgetGenerations.id, generationId));
+  const uploads = Object.entries((row?.state as PipelineState | undefined)?.uploads ?? {});
+  const results = await Promise.allSettled(uploads.map(([, fileId]) => deleteClaudeFile(fileId)));
+  const deleted = uploads.filter((_, index) => results[index]!.status === "fulfilled").map(([documentId]) => documentId);
+  if (deleted.length > 0) {
+    await db
+      .update(budgetGenerations)
+      .set({
+        state: sql`jsonb_set(${budgetGenerations.state}, '{uploads}', coalesce(${budgetGenerations.state}->'uploads', '{}'::jsonb) - array(select jsonb_array_elements_text(${JSON.stringify(deleted)}::jsonb)))`,
+      })
+      .where(eq(budgetGenerations.id, generationId));
+  }
+  const failed = results.find((result) => result.status === "rejected");
+  if (failed) {
+    logWarn("budget.uploads_not_deleted", failed.reason, { generationId, left: uploads.length - deleted.length });
+    throw failed.reason;
+  }
+}
+
+async function cancelled(generationId: string) {
+  const [row] = await db
+    .select({ status: budgetGenerations.status })
+    .from(budgetGenerations)
+    .where(eq(budgetGenerations.id, generationId));
+  return row?.status === "cancelled";
 }
 
 /** Whether no retry can fix the error: the run ends there. */

@@ -665,7 +665,10 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   PDF/XLSX/BC3, and an existing budget as PDF/XLSX/BC3: `budget_input` `existing`), uploaded straight from the browser
   to the private Blob store (`documents/uploads`, ≤ 100 MB) and registered as staff-only project documents. A durable
   Vercel Workflow (`apps/web/workflows/generate-budget.ts`, started by `lib/budget-generation.ts`) runs: read the
-  project (`claude-opus-5-5`, Files API), then chapters in four groups (`claude-sonnet-5-5`), then saves Rev.0. The
+  project (`claude-opus-5-5`, Files API), then chapters in four groups (`claude-sonnet-5-5`), then saves Rev.0.
+  Each run uploads its own copies to the Files API (plans name the client), listed on the run (`state.uploads`, so a
+  retried step 0 reuses them), and deletes them however it ends (`forgetInputFiles`: its last step, and the cancel,
+  since a cancelled run never gets there). `project_documents.claude_file_id` is no longer read or written. The
   portal polls the run's log. `tenants.ai_monthly_limit_cents` caps spend (null = no limit). Tests mock
   `budget-ai/claude` — never call the real API in tests
 - Copying an existing budget (CV-06, `budget-ai/copy.ts`): with an `existing` input (one per run, else

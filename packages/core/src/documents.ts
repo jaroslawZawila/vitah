@@ -377,11 +377,6 @@ export async function budgetInputs(tenantId: string, projectId: string, ids: str
     );
 }
 
-/** Remembers a budget input's id in Claude's Files API, to reuse on a later generation. */
-export async function setClaudeFileId(documentId: string, claudeFileId: string) {
-  await db.update(projectDocuments).set({ claudeFileId }).where(eq(projectDocuments.id, documentId));
-}
-
 const fileColumns = {
   title: projectDocuments.title,
   sizeBytes: projectDocuments.sizeBytes,

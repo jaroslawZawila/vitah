@@ -521,7 +521,6 @@ describe("writes the client sees", () => {
     "registerBudgetInput",
     "markBudgetInput",
     "budgetInputs",
-    "setClaudeFileId",
     "startGeneration",
     "setWorkflowRun",
     "cancelGeneration",

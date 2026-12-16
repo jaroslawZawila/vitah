@@ -71,6 +71,15 @@ export async function uploadFile(name: string, bytes: Uint8Array, contentType: s
   return file.id;
 }
 
+/** Deletes a file from the Files API; one that is already gone counts as deleted. */
+export async function deleteClaudeFile(fileId: string): Promise<void> {
+  try {
+    await claude().files.delete(fileId);
+  } catch (error) {
+    if (!(error instanceof Anthropic.NotFoundError)) throw error;
+  }
+}
+
 export type ContentBlock = Anthropic.Beta.BetaContentBlockParam;
 
 /**

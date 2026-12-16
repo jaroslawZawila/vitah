@@ -3,6 +3,7 @@ import {
   extractProject,
   failGeneration,
   failureOf,
+  forgetInputFiles,
   generateGroup,
   GenerationStopped,
   isFinal,
@@ -55,6 +56,12 @@ async function save(generationId: string) {
   await attempt(generationId, () => saveDraft(generationId));
 }
 
+/** Deletes the copies Claude's Files API holds of the documents read (retried like any step). */
+async function forget(generationId: string) {
+  "use step";
+  await forgetInputFiles(generationId);
+}
+
 /** Whatever else ended the run (retries spent): unless it was already recorded or cancelled. */
 async function fail(generationId: string, message: string) {
   "use step";
@@ -75,5 +82,8 @@ export async function generateBudget(generationId: string) {
     await save(generationId);
   } catch (error) {
     await fail(generationId, error instanceof Error ? error.message : String(error));
+  } finally {
+    // However it ended. Should the Files API stay down past the retries, the run still lists them (`state.uploads`).
+    await forget(generationId).catch(() => undefined);
   }
 }

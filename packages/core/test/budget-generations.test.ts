@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { aiUsage, budgetGenerations, budgetRevisions, db, eq, projectDocuments, projects, tenants } from "@repo/db";
+import { aiUsage, budgetGenerations, budgetRevisions, db, eq, projectDocuments, projects, sql, tenants } from "@repo/db";
 import { createTestDocument, createTestProject, createTestTenant, createTestUser, resetDatabase } from "@repo/db/testing";
 import { budgetGenerationsService as svc, budgetService, obraService, projectsService, type Ctx } from "../src";
 import * as claude from "../src/budget-ai/claude";
@@ -9,6 +9,7 @@ import {
   extractProject,
   failGeneration,
   failureOf,
+  forgetInputFiles,
   generateGroup,
   GenerationStopped,
   isFinal,
@@ -23,6 +24,7 @@ vi.mock("../src/storage", () => import("../src/testing"));
 vi.mock("../src/budget-ai/claude", async (importActual) => ({
   ...(await importActual<typeof import("../src/budget-ai/claude")>()),
   uploadFile: vi.fn(async (name: string) => `file_${name}`),
+  deleteClaudeFile: vi.fn(async () => undefined),
   structuredCall: vi.fn(),
 }));
 
@@ -100,6 +102,7 @@ beforeEach(async () => {
   files.clear();
   vi.mocked(claude.structuredCall).mockReset();
   vi.mocked(claude.uploadFile).mockClear();
+  vi.mocked(claude.deleteClaudeFile).mockReset();
 });
 
 describe("startGeneration", () => {
@@ -144,6 +147,12 @@ describe("startGeneration", () => {
     await expect(svc.cancelGeneration(other.ctx, project.id, generationId)).rejects.toMatchObject({ code: "project_not_found" });
   });
 });
+
+/** The uploads a run still holds on Claude's Files API. */
+async function uploadsOf(generationId: string) {
+  const [row] = await db.select({ state: budgetGenerations.state }).from(budgetGenerations).where(eq(budgetGenerations.id, generationId));
+  return (row!.state as { uploads?: Record<string, string> }).uploads ?? {};
+}
 
 describe("pipeline", () => {
   async function run(generationId: string) {
@@ -212,9 +221,78 @@ describe("pipeline", () => {
     expect(options.content[0]).toMatchObject({ type: "document", source: { type: "file", file_id: "file_Planos.pdf" }, title: "Planos · Planos" });
     expect(options.content.map((b) => ("text" in b ? b.text : "")).join("\n")).toContain("01.01 | Excavación en zanjas | m3 | 3.1");
     expect(options.model).toBe("claude-opus-5-5");
-    // The file id is kept for the next generation.
+    // The upload is the run's own, kept on it until the run ends; nothing on the document.
+    expect(await uploadsOf(generationId)).toEqual({ [documentIds[0]!]: "file_Planos.pdf" });
     const [plans] = await db.select().from(projectDocuments).where(eq(projectDocuments.id, documentIds[0]!));
-    expect(plans!.claudeFileId).toBe("file_Planos.pdf");
+    expect(plans!.claudeFileId).toBeNull();
+  });
+
+  it("deletes the run's uploads when it ends, once, and a second run uploads its own", async () => {
+    fakeClaude();
+    const { project, ctx, documentIds } = await setup();
+    const { generationId } = await svc.startGeneration(ctx, project.id, { documentIds });
+    await prepareInputs(generationId);
+    await extractProject(generationId);
+    await failGeneration(generationId, "refused", "Declined");
+
+    await forgetInputFiles(generationId);
+    await forgetInputFiles(generationId);
+
+    expect(claude.deleteClaudeFile).toHaveBeenCalledExactlyOnceWith("file_Planos.pdf");
+    expect(await uploadsOf(generationId)).toEqual({});
+    const { generationId: next } = await svc.startGeneration(ctx, project.id, { documentIds });
+    await prepareInputs(next);
+    expect(claude.uploadFile).toHaveBeenCalledTimes(2);
+  });
+
+  it("reuses its own uploads when step 0 is retried", async () => {
+    fakeClaude();
+    const { project, ctx, documentIds } = await setup();
+    const { generationId } = await svc.startGeneration(ctx, project.id, { documentIds });
+    await prepareInputs(generationId);
+    // Step 0 cut off after its uploads, before it stored the inputs.
+    await db
+      .update(budgetGenerations)
+      .set({ state: sql`${budgetGenerations.state} - 'inputs'` })
+      .where(eq(budgetGenerations.id, generationId));
+
+    await prepareInputs(generationId);
+
+    expect(claude.uploadFile).toHaveBeenCalledTimes(1);
+    expect(await uploadsOf(generationId)).toEqual({ [documentIds[0]!]: "file_Planos.pdf" });
+  });
+
+  it("deletes an upload that lands after the run was cancelled", async () => {
+    fakeClaude();
+    const { project, ctx, documentIds } = await setup();
+    const { generationId } = await svc.startGeneration(ctx, project.id, { documentIds });
+    // The cancel comes while step 0 is uploading (its own forget found nothing yet).
+    vi.mocked(claude.uploadFile).mockImplementationOnce(async (name: string) => {
+      await svc.cancelGeneration(ctx, project.id, generationId);
+      await forgetInputFiles(generationId);
+      return `file_${name}`;
+    });
+
+    await expect(prepareInputs(generationId)).rejects.toBeInstanceOf(GenerationStopped);
+
+    expect(claude.deleteClaudeFile).toHaveBeenCalledExactlyOnceWith("file_Planos.pdf");
+    expect(await uploadsOf(generationId)).toEqual({});
+  });
+
+  it("deletes the uploads of a deleted project too; one that fails to delete is kept for the retry", async () => {
+    fakeClaude();
+    const { project, ctx, documentIds } = await setup();
+    const { generationId } = await svc.startGeneration(ctx, project.id, { documentIds });
+    await prepareInputs(generationId);
+    await projectsService.deleteProject(ctx, project.id);
+    vi.mocked(claude.deleteClaudeFile).mockRejectedValueOnce(new Error("Files API down"));
+
+    await expect(forgetInputFiles(generationId)).rejects.toThrow("Files API down");
+    expect(await uploadsOf(generationId)).toEqual({ [documentIds[0]!]: "file_Planos.pdf" });
+
+    await forgetInputFiles(generationId);
+    expect(claude.deleteClaudeFile).toHaveBeenLastCalledWith("file_Planos.pdf");
+    expect(await uploadsOf(generationId)).toEqual({});
   });
 
   it("retries a step without calling Claude again for work already done", async () => {
