@@ -6,10 +6,10 @@ project to the keys and the warranty. It is built **only** from the material in 
 | Source | What it is | Used for |
 |--------|------------|----------|
 | `description` (WhatsApp with Ruben, 26/09/2026) | How the team works, and what the client and the staff should each see | The order of the stages; who sees what |
-| `MEMORIA.pdf` | The architect's *Proyecto Básico y de Ejecución* (Castrillón, Asturias, march 2024): data, surfaces, construction system, CTE compliance | Stage 1: what the client delivers |
-| `PreFRAMER_Castrillon_Asturias.pdf` | FRAMER budget **036/2026 Rev.3** for that project (a real case): revisions, chapter summary, detailed partidas, H0–H9 payment plan, exclusions, LOE warranties, handover documents, contract | Stages 2–9, the chapters, the partidas, the hitos |
-| Image `…11.39.04` | §2 of that budget: *Resumen por capítulos* | **What the client sees in the app** |
-| Image `…11.43.36` | §4 of that budget: *Plan de pagos por hitos H0–H9* | The payment milestones |
+| `MEMORIA.pdf` (kept outside the repository: it names the client) | The architect's *Proyecto Básico y de Ejecución* (Castrillón, Asturias, march 2024): data, surfaces, construction system, CTE compliance | Stage 1: what the client delivers |
+| `PreFRAMER_Castrillon_Asturias.pdf` (kept outside the repository: it names the client) | FRAMER budget **036/2026 Rev.3** for that project (a real case): revisions, chapter summary, detailed partidas, H0–H9 payment plan, exclusions, LOE warranties, handover documents, contract | Stages 2–9, the chapters, the partidas, the hitos |
+| Image `…11.39.04` (kept outside the repository) | §2 of that budget: *Resumen por capítulos* | **What the client sees in the app** |
+| Image `…11.43.36` (kept outside the repository) | §4 of that budget: *Plan de pagos por hitos H0–H9* | The payment milestones |
 | Artifact [5R7E2WX8TmhF4HFDYx6iuG](https://claude.ai/artifact/5R7E2WX8TmhF4HFDYx6iuG) | Budget 36/2026 Rev.0, Zarzalejo (Madrid): the budget **model** Ruben called "el mejor que tengo" | The standard budget structure every project follows |
 
 Ruben, in short:
