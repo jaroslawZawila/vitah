@@ -240,6 +240,7 @@ export const en: Messages = {
   password: {
     title: "Change password",
     rule: "Use at least 10 characters, with an uppercase letter and a number.",
+    required: "Your ViTAH team created the password you signed in with. Choose your own to continue.",
     current: "CURRENT PASSWORD",
     new: "NEW PASSWORD",
     repeat: "REPEAT NEW PASSWORD",
@@ -256,6 +257,7 @@ export const en: Messages = {
       weak_password: "The new password doesn't meet the requirements.",
       mismatch: "The new passwords don't match.",
       wrong_password: "Your current password is incorrect.",
+      same_password: "The new password must be different from the current one.",
       too_many_attempts: "Too many failed attempts. Wait a few minutes and try again.",
       failed: "Couldn't change your password. Check your connection.",
     },
@@ -334,6 +336,7 @@ export const en: Messages = {
       wrong_password: "That password isn't right.",
       too_many_attempts: "Too many failed attempts. Wait a few minutes and try again.",
       approval_closed: "This change is no longer waiting: your team withdrew or replaced it.",
+      password_change_required: "Before approving, change the password your team gave you, in Profile.",
       failed: "Couldn't send your answer. Check your connection.",
     },
   },

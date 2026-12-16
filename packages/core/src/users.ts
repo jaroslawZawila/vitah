@@ -148,7 +148,10 @@ export async function resetUserPassword(ctx: Ctx, userId: string, input: Record<
   if (userId === ctx.userId) throw invalid("cannot_reset_own_password");
 
   const { password } = parse(passwordSchema, input);
-  const updated = await replacePassword(and(eq(users.id, userId), eq(users.tenantId, ctx.tenantId), isStaffUser), password);
+  // Not flagged: the portal doesn't ask staff for their own yet (the app's clients only).
+  const updated = await replacePassword(and(eq(users.id, userId), eq(users.tenantId, ctx.tenantId), isStaffUser), password, {
+    mustChange: false,
+  });
   if (updated.length === 0) throw notFound();
   return { id: userId };
 }

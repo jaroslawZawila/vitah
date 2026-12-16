@@ -40,7 +40,10 @@ type AuthContextValue = AuthState & {
   /** Saves the current session for biometric sign-in (after the caller checked biometrics). */
   enableBiometrics: () => Promise<void>;
   disableBiometrics: () => Promise<void>;
-  /** Swaps in a fresh token for the same client (after a password change revoked the old one). */
+  /**
+   * Swaps in a fresh token for the same client after they changed their password (which revoked the old one);
+   * it is theirs now, so the app no longer asks for a new one (`mustChangePassword`).
+   */
   replaceToken: (token: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -164,11 +167,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const replaceToken = useCallback(
     async (token: string) => {
       if (!state.user) return;
-      const session: Session = { token, user: state.user };
+      const session: Session = { token, user: { ...state.user, mustChangePassword: false } };
       await saveSession(session);
       // The saved biometric session had the old token, which no longer works.
       if (state.biometric) await saveBiometricSession(session);
-      setState((s) => ({ ...s, token }));
+      setState((s) => ({ ...s, token, user: session.user }));
     },
     [state.user, state.biometric],
   );

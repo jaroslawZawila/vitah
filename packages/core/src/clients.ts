@@ -107,6 +107,8 @@ export async function createClient(ctx: Ctx, input: Record<string, unknown>) {
           name: `${firstName} ${surnames}`,
           passwordHash,
           role: "client",
+          // Staff chose it and know it: the client picks their own first (../accounts › replacePassword).
+          mustChangePassword: true,
         })
         .returning({ id: users.id });
       await tx.insert(clientProfiles).values({ userId: user!.id, tenantId: ctx.tenantId, ...profile });
@@ -133,7 +135,10 @@ export async function setClientPassword(
 
   // A reset also signs the client out of the app on every phone.
   const { password } = parse(passwordSchema, input);
-  const updated = await replacePassword(and(eq(users.id, clientId), eq(users.tenantId, ctx.tenantId), isClientUser), password);
+  // Staff chose it: the client is asked for their own.
+  const updated = await replacePassword(and(eq(users.id, clientId), eq(users.tenantId, ctx.tenantId), isClientUser), password, {
+    mustChange: true,
+  });
   if (updated.length === 0) fail("not_found");
 
   return { id: clientId };

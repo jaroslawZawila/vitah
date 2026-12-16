@@ -86,4 +86,6 @@ export type ApprovalError =
   | "already_approved"
   | "approval_closed"
   | "not_a_change"
-  | "links_frozen";
+  | "links_frozen"
+  /** The client's password was set by staff, who know it: they choose their own before approving. */
+  | "password_change_required";

@@ -45,6 +45,8 @@ describe("createClient", () => {
 
     const user = await findUser("ana@example.com");
     expect(user).toMatchObject({ id, tenantId: tenant.id, role: "client", name: "Ana García López" });
+    // Staff chose the password: the app asks the client for their own first.
+    expect(user!.mustChangePassword).toBe(true);
     expect(await bcrypt.compare(validInput.password, user!.passwordHash!)).toBe(true);
     expect(await findProfile(id)).toMatchObject({
       tenantId: tenant.id,
@@ -245,6 +247,8 @@ describe("setClientPassword", () => {
     expect(await bcrypt.compare("Brand-new-pass1", user!.passwordHash!)).toBe(true);
     // Signs the client out of the app on every phone, pushes included.
     expect(user!.passwordChangedAt).toBeInstanceOf(Date);
+    // One staff chose again: the client must choose their own.
+    expect(user!.mustChangePassword).toBe(true);
     expect(await db.select().from(pushTokens).where(eq(pushTokens.userId, id))).toEqual([]);
   });
 

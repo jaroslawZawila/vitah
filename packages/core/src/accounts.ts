@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { db, inArray, pushTokens, users, type SQL } from "@repo/db";
+import { and, db, eq, inArray, pushTokens, users, type SQL } from "@repo/db";
 import { CoreError, invalid, notFound } from "./errors";
 import { mobileSignInSchema, passwordChangeSchema, portalSignInSchema } from "./inputs/accounts";
 import { parse } from "./inputs/fields";
@@ -57,15 +57,18 @@ export function hashPassword(password: string): Promise<string> {
  * everywhere: `passwordChangedAt` revokes the portal sessions and the tokens
  * issued before it (see @repo/auth: `revokedByPasswordChange`) and their
  * phones stop getting pushes. Whoever made the change for themselves signs in
- * again (the portal) or gets a fresh token (the app). Returns the users changed.
+ * again (the portal) or gets a fresh token (the app). `mustChange`: the
+ * password was chosen by someone who knows it (staff resetting a client's),
+ * so the user is asked for their own; false clears that (their own change).
+ * Returns the users changed.
  */
-export async function replacePassword(where: SQL | undefined, password: string) {
+export async function replacePassword(where: SQL | undefined, password: string, { mustChange }: { mustChange: boolean }) {
   const passwordHash = await hashPassword(password);
   const now = new Date();
   return db.transaction(async (tx) => {
     const changed = await tx
       .update(users)
-      .set({ passwordHash, passwordChangedAt: now, updatedAt: now })
+      .set({ passwordHash, passwordChangedAt: now, mustChangePassword: mustChange, updatedAt: now })
       .where(where)
       .returning({ id: users.id });
     if (changed.length > 0) {
@@ -103,23 +106,42 @@ export async function changeOwnPassword(
   await checkOwnPassword(where, userId, currentPassword);
   if (refuseSame && next === currentPassword) throw invalid("same_password");
 
-  await replacePassword(where, next);
+  await replacePassword(where, next, { mustChange: false });
+}
+
+/** Whether the tenant's user must still choose their own password (see `replacePassword`). */
+export async function mustChangePassword(tenantId: string, userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ must: users.mustChangePassword })
+    .from(users)
+    .where(and(eq(users.id, userId), eq(users.tenantId, tenantId)));
+  return row?.must ?? false;
 }
 
 /**
  * The signed-in user matching `where` proves it is them with their password:
  * `wrong_password` (400) otherwise, and past PASSWORD_ATTEMPTS wrong ones per
  * window `too_many_attempts` (429), on the same counter as changing it.
+ * Says whether that password is still one staff chose (`mustChangePassword`).
  */
-export async function checkOwnPassword(where: SQL | undefined, userId: string, password: string) {
+export async function checkOwnPassword(
+  where: SQL | undefined,
+  userId: string,
+  password: string,
+): Promise<{ mustChangePassword: boolean }> {
   const throttle = [passwordThrottle(userId)];
   if (await overLimit(throttle)) throw new CoreError("too_many_attempts", 429);
 
-  const [user] = await db.select({ passwordHash: users.passwordHash }).from(users).where(where).limit(1);
+  const [user] = await db
+    .select({ passwordHash: users.passwordHash, mustChangePassword: users.mustChangePassword })
+    .from(users)
+    .where(where)
+    .limit(1);
   if (!user) throw notFound();
   if (!user.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
     // Not 401: the app treats 401 as "signed out".
     throw invalid("wrong_password");
   }
   await clearAttempts(throttle);
+  return { mustChangePassword: user.mustChangePassword };
 }

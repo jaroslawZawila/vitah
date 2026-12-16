@@ -1,5 +1,5 @@
 import Feather from "@react-native-vector-icons/feather";
-import { Redirect, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Alert,
@@ -23,13 +23,16 @@ import type { Messages } from "../messages/es";
 import { passwordStrength } from "../lib/password-strength";
 
 // Pushed from Perfil — doc/mobile-app-design/A-Password.dc.html. No tab bar;
-// the primary action sits at the bottom.
+// the primary action sits at the bottom. With `?required=1` it is where the
+// app opens while the password is still the one staff set: no way back, and
+// once saved the app opens as usual.
 
 type FormError = keyof Messages["password"]["errors"];
 
 export default function PasswordScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const required = useLocalSearchParams<{ required?: string }>().required === "1";
   const { token, signOut, replaceToken } = useAuth();
   const { t } = useI18n();
   const [current, setCurrent] = useState("");
@@ -57,13 +60,15 @@ export default function PasswordScreen() {
     const result = await api.changePassword(token, current, next);
     setSaving(false);
     if (result.ok) {
-      if (result.data.token) await replaceToken(result.data.token);
+      await replaceToken(result.data.token ?? token);
       Alert.alert(t("password.saved"));
-      router.back();
+      if (required) router.replace("/");
+      else router.back();
     } else if (result.error === "unauthorized") {
       await signOut();
     } else if (
       result.error === "wrong_password" ||
+      result.error === "same_password" ||
       result.error === "weak_password" ||
       result.error === "too_many_attempts"
     ) {
@@ -88,20 +93,23 @@ export default function PasswordScreen() {
         }}
         keyboardShouldPersistTaps="handled"
       >
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel={t("common.back")}
-          hitSlop={8}
-          style={styles.back}
-        >
-          <Feather name="chevron-left" size={24} color={colors.blancoCalido} />
-        </Pressable>
+        {!required && (
+          <Pressable
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.back")}
+            hitSlop={8}
+            style={styles.back}
+          >
+            <Feather name="chevron-left" size={24} color={colors.blancoCalido} />
+          </Pressable>
+        )}
 
         <View style={{ gap: spacing.sm }}>
           <Text accessibilityRole="header" style={type.display}>
             {t("password.title")}
           </Text>
+          {required && <Text style={[type.subhead, { lineHeight: 22 }]}>{t("password.required")}</Text>}
           <Text style={[type.subhead, { lineHeight: 22 }]}>{t("password.rule")}</Text>
         </View>
 

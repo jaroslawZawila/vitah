@@ -32,6 +32,11 @@ export const users = pgTable(
     phone: text("phone"),
     // Mobile tokens issued before this are revoked (password changed or reset).
     passwordChangedAt: timestamp("password_changed_at", { mode: "date" }),
+    // The password was chosen by staff creating a client's account or resetting
+    // it, so they know it: the app asks the client for a new one before
+    // anything else, and an approval is refused until then. Cleared when they
+    // change it themselves (core accounts › replacePassword). Staff: not yet.
+    mustChangePassword: boolean("must_change_password").default(false).notNull(),
     // When a client asked, in the app's Perfil, for their account to be
     // deleted (null: never asked, or withdrawn). Only a request: the builder
     // handles it by hand; nothing is deleted or deactivated because of it.

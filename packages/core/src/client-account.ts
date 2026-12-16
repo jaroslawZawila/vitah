@@ -29,6 +29,7 @@ const STATUS: Record<AccountError, number> = {
   missing_fields: 400,
   // Not 401: the app treats 401 as "signed out".
   wrong_password: 400,
+  same_password: 400,
   too_many_attempts: 429,
   weak_password: 400,
   invalid_settings: 400,
@@ -55,7 +56,8 @@ export async function changePassword(
   clientUserId: string,
   input: Record<string, unknown>,
 ) {
-  await changeOwnPassword(clientUser(tenantId, clientUserId), clientUserId, input);
+  // The same one again would keep a password staff chose (and know) as "theirs".
+  await changeOwnPassword(clientUser(tenantId, clientUserId), clientUserId, input, { refuseSame: true });
   return { success: true };
 }
 

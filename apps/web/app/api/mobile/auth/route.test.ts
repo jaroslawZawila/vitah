@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { db, eq, users } from "@repo/db";
 import { createTestTenant, createTestUser, resetDatabase } from "@repo/db/testing";
 import { verifyMobileToken } from "@repo/auth/mobile";
 import { POST } from "./route";
@@ -39,12 +40,24 @@ describe("POST /api/mobile/auth", () => {
       name: "Ana",
       role: "client",
       tenantId: tenant.id,
+      mustChangePassword: false,
     });
     expect(await verifyMobileToken(body.token)).toMatchObject({
       sub: client.id,
       tenantId: tenant.id,
       role: "client",
     });
+  });
+
+  it("says when the password is still the one staff set", async () => {
+    const tenant = await createTestTenant();
+    const client = await createTestUser(tenant.id, { email: "ana@example.com", role: "client", password: "client-pass" });
+    await db.update(users).set({ mustChangePassword: true }).where(eq(users.id, client.id));
+
+    const res = await post({ email: "ana@example.com", password: "client-pass" });
+
+    expect(res.status).toBe(200);
+    expect((await res.json()).user).toMatchObject({ id: client.id, mustChangePassword: true });
   });
 
   it("rejects staff credentials", async () => {

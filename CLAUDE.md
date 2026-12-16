@@ -240,7 +240,14 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   resets another staff user's on Usuarios (`resetUserPassword`, `PUT /api/v1/users/:id/password`). A change, a reset or
   a deactivation sets `password_changed_at`: sessions from before it (their `authAt` claim; `iat` for Bearer tokens)
   stop at the next 60 s re-check (cookie sessions) or request (Bearer), after a 30 s grace so the browser that
-  just changed it is not thrown out (`revokedByPasswordChange` in `@repo/auth`, the one rule for all three)
+  just changed it is not thrown out (`revokedByPasswordChange` in `@repo/auth`, the one rule for all three).
+  A client password staff chose (creating the account or resetting it) sets `users.must_change_password`
+  (`replacePassword`'s `mustChange`, said at every call): the app opens on Cambiar contraseña until the client picks
+  their own (`user.mustChangePassword` in `POST /api/mobile/auth`, `password?required=1`; the same one again is
+  `same_password`), and an approval is refused meanwhile (409 `password_change_required`; an answer already recorded
+  is still given back); changing it oneself clears it. Staff are not flagged: the portal doesn't ask them yet.
+  Existing accounts start at false. Prod SQL (before the code):
+  `packages/db/sql/2026-12-16-2100-user-must-change-password.sql`
 - Two-step sign-in for staff (TOTP, optional, self-enrolled in the rail's settings; `packages/core/src/{totp,mfa,
   mfa-secret}.ts`, table `user_mfa`): the secret is AES-256-GCM encrypted with a key derived from `NEXTAUTH_SECRET`
   (rotating it means re-enrolling), ten single-use recovery codes, a replayed code is refused. `authorize` asks for the

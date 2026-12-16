@@ -447,6 +447,25 @@ describe("the client's answer", () => {
     await expect(svc.askApproval(s.staff, s.project.id, s.rev1, {})).resolves.toBeTruthy();
   });
 
+  it("refuses an approval while the password is still the one staff set, and takes it once the client chose theirs", async () => {
+    const s = await setup();
+    const { approvalId } = await asked(s);
+    await db.update(users).set({ mustChangePassword: true }).where(eq(users.id, s.client.id));
+
+    // Staff know that password: it proves nothing.
+    await expect(approve(s, approvalId)).rejects.toMatchObject({ code: "password_change_required", status: 409 });
+    expect((await row(approvalId)).status).toBe("pending");
+    // A wrong one is still just wrong, and counted.
+    await expect(approve(s, approvalId, "wrong-password")).rejects.toMatchObject({ code: "wrong_password" });
+
+    await db.update(users).set({ mustChangePassword: false }).where(eq(users.id, s.client.id));
+    const first = await approve(s, approvalId);
+    expect(first).toMatchObject({ approval: { status: "approved" } });
+    // Staff reset the password later: the same answer sent again still gets what was recorded.
+    await db.update(users).set({ mustChangePassword: true }).where(eq(users.id, s.client.id));
+    await expect(approve(s, approvalId)).resolves.toEqual(first);
+  });
+
   it("counts wrong passwords in the client's password throttle", async () => {
     const s = await setup();
     const { approvalId } = await asked(s);

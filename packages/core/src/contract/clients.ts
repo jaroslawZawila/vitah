@@ -78,7 +78,14 @@ export type ClientError =
 /** Response of POST /api/mobile/auth. */
 export type MobileSession = {
   token: string;
-  user: { id: string; email: string; name: string | null; tenantId: string };
+  user: {
+    id: string;
+    email: string;
+    name: string | null;
+    tenantId: string;
+    /** The password was set by staff: the app asks for a new one before anything else. Absent from older servers. */
+    mustChangePassword?: boolean;
+  };
 };
 
 // ─── Client account (app Perfil tab) ─────────────────────────────────────────
@@ -117,6 +124,8 @@ export type DeletionRequest = { deletionRequestedAt: string | null };
 export type AccountError =
   | "missing_fields"
   | "wrong_password"
+  /** A password change to the one already set (it may be the one staff chose). */
+  | "same_password"
   | "too_many_attempts"
   | "weak_password"
   | "invalid_settings"

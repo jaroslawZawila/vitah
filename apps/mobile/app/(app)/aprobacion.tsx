@@ -30,7 +30,7 @@ type Step = "review" | "approve" | "reject";
 type Done = Extract<BudgetApprovalStatus, "approved" | "rejected">;
 
 /** The error codes the screen words; anything else is "failed". */
-const ERRORS = ["wrong_password", "too_many_attempts", "approval_closed", "missing_fields"] as const;
+const ERRORS = ["wrong_password", "too_many_attempts", "approval_closed", "password_change_required", "missing_fields"] as const;
 type FormError = (typeof ERRORS)[number] | "failed";
 const formError = (error: ApiError): FormError =>
   (ERRORS as readonly string[]).includes(error) ? (error as FormError) : "failed";

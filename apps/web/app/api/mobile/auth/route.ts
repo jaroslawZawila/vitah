@@ -1,12 +1,13 @@
 import { attemptSignIn, clientIp } from "@repo/auth/credentials";
 import { createMobileToken } from "@repo/auth/mobile";
-import { mobileCredentials } from "@repo/core";
+import { mobileCredentials, mustChangePassword } from "@repo/core";
 import type { MobileSession } from "@repo/core/contract";
 import { apiJson } from "../../../../lib/responses";
 
 // ─── POST /api/mobile/auth ────────────────────────────────────────────────────
 // Credentials auth for the mobile app (client users only). Returns a signed
-// JWT (30d) + user data. Throttled like the portal's sign-in (the scheme is in
+// JWT (30d) + user data, with `mustChangePassword` when staff set the password
+// (the app then asks for a new one first). Throttled like the portal's sign-in (the scheme is in
 // @repo/core/throttle): too many failures from the caller's IP, for the email
 // or altogether, answer 429 { error: "too_many_attempts" } for a while;
 // failures from elsewhere never refuse the right password.
@@ -47,5 +48,5 @@ export async function POST(request: Request) {
     tenantId: user.tenantId,
   });
 
-  return apiJson({ token, user } satisfies MobileSession);
+  return apiJson({ token, user: { ...user, mustChangePassword: await mustChangePassword(user.tenantId, user.id) } } satisfies MobileSession);
 }

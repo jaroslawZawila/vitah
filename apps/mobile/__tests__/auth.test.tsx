@@ -280,6 +280,18 @@ describe("biometric sign-in", () => {
     expect(JSON.parse(store.get("vitah_biometric_session")!).token).toBe("fresh-token");
   });
 
+  it("stops asking for a new password once the client changed it", async () => {
+    store.set("vitah_token", "old-token");
+    store.set("vitah_user", JSON.stringify({ ...user, mustChangePassword: true }));
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.user?.mustChangePassword).toBe(true));
+
+    await act(() => result.current.replaceToken("fresh-token"));
+
+    expect(result.current.user?.mustChangePassword).toBe(false);
+    expect(JSON.parse(store.get("vitah_user")!).mustChangePassword).toBe(false);
+  });
+
   it("doesn't turn biometric sign-in on when swapping the token", async () => {
     store.set("vitah_token", "old-token");
     store.set("vitah_user", JSON.stringify(user));

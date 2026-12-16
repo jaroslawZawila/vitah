@@ -82,7 +82,8 @@ describe("usersService and clients", () => {
     });
 
     const created = await db.query.users.findFirst({ where: eq(users.email, "new@example.com") });
-    expect(created).toMatchObject({ tenantId: tenant.id, role: "manager" });
+    // The portal doesn't ask staff for their own password yet: not flagged.
+    expect(created).toMatchObject({ tenantId: tenant.id, role: "manager", mustChangePassword: false });
     expect(created?.passwordHash).toMatch(/^\$2[aby]\$/);
   });
 
@@ -270,6 +271,7 @@ describe("changeMyPassword", () => {
     // What revokes the sessions and tokens issued before it.
     expect(row!.passwordChangedAt!.getTime()).toBeGreaterThanOrEqual(before);
     expect((await reload(admin.id))?.passwordChangedAt).toBeNull();
+    expect(row!.mustChangePassword).toBe(false);
   });
 
   it.each([
@@ -348,6 +350,7 @@ describe("resetUserPassword", () => {
 
     const row = await reload(viewer.id);
     expect(await bcrypt.compare(NEXT, row!.passwordHash!)).toBe(true);
+    expect(row!.mustChangePassword).toBe(false);
     expect(row!.passwordChangedAt!.getTime()).toBeGreaterThanOrEqual(before);
     // The admin's own sessions carry on.
     expect((await reload(admin.id))?.passwordChangedAt).toBeNull();

@@ -4,12 +4,18 @@ import PasswordScreen from "../app/password";
 import { api } from "../lib/api";
 
 const mockBack = jest.fn();
+const mockReplace = jest.fn();
+let mockParams: { required?: string } = {};
 const mockSignOut = jest.fn();
 const mockReplaceToken = jest.fn();
 jest.mock("../lib/auth", () => ({
   useAuth: () => ({ token: "tok", signOut: mockSignOut, replaceToken: mockReplaceToken }),
 }));
-jest.mock("expo-router", () => ({ useRouter: () => ({ back: mockBack }), Redirect: () => null }));
+jest.mock("expo-router", () => ({
+  useRouter: () => ({ back: mockBack, replace: mockReplace }),
+  useLocalSearchParams: () => mockParams,
+  Redirect: () => null,
+}));
 jest.mock("../lib/api", () => ({ api: { changePassword: jest.fn() } }));
 
 function fill(current: string, next: string, repeat = next) {
@@ -19,7 +25,10 @@ function fill(current: string, next: string, repeat = next) {
 }
 const save = () => fireEvent.press(screen.getByRole("button", { name: "GUARDAR" }));
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockParams = {};
+});
 
 describe("PasswordScreen", () => {
   it("rates the new password as it's typed", () => {
@@ -110,5 +119,21 @@ describe("PasswordScreen", () => {
     save();
 
     await waitFor(() => expect(mockSignOut).toHaveBeenCalled());
+  });
+
+  it("is the first screen while the password is the one staff set: no way back, and the app opens once saved", async () => {
+    mockParams = { required: "1" };
+    jest.mocked(api.changePassword).mockResolvedValue({ ok: true, data: { success: true, token: "fresh" } });
+    jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    render(<PasswordScreen />);
+
+    expect(screen.getByText(/Tu equipo de ViTAH creó la contraseña/)).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Volver" })).toBeNull();
+    fill("vitah2026", "CasaNordica26");
+    save();
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
+    expect(mockReplaceToken).toHaveBeenCalledWith("fresh");
+    expect(mockBack).not.toHaveBeenCalled();
   });
 });

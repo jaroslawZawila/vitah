@@ -81,6 +81,7 @@ const STATUS: Record<ApprovalError, number> = {
   approval_closed: 409,
   not_a_change: 400,
   links_frozen: 409,
+  password_change_required: 409,
 };
 
 function fail(code: ApprovalError): never {
@@ -533,7 +534,10 @@ export async function decideApproval(
   const { decision, password, reason } = parse(approvalDecisionSchema, input);
   if (decision === "approve") {
     if (!password) throw new CoreError("missing_fields", 400);
-    await checkOwnPassword(clientUser(tenantId, clientUserId), clientUserId, password);
+    const own = await checkOwnPassword(clientUser(tenantId, clientUserId), clientUserId, password);
+    // A password staff set is one they know: it proves nothing until the client has chosen their own
+    // (an answer already recorded is still given back).
+    if (own.mustChangePassword && found.status === "pending") fail("password_change_required");
   } else if (!reason) {
     throw new CoreError("missing_fields", 400);
   }

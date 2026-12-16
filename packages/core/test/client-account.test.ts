@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db, eq, pushTokens, users } from "@repo/db";
 import { createTestTenant, createTestUser, resetDatabase } from "@repo/db/testing";
-import { clientAccountService as svc, isStrongPassword } from "../src";
+import { clientAccountService as svc, hashPassword, isStrongPassword } from "../src";
 
 async function setup() {
   const tenant = await createTestTenant();
@@ -30,6 +30,7 @@ describe("changePassword", () => {
   it("changes the password when the current one is right", async () => {
     const { tenant, client } = await setup();
     await svc.registerPushToken(tenant.id, client.id, { token: TOKEN });
+    await db.update(users).set({ mustChangePassword: true }).where(eq(users.id, client.id));
 
     await svc.changePassword(tenant.id, client.id, {
       currentPassword: "vitah2026",
@@ -41,6 +42,23 @@ describe("changePassword", () => {
     // Revokes the phones' existing tokens, and their pushes.
     expect(row!.passwordChangedAt).toBeInstanceOf(Date);
     expect(await db.select().from(pushTokens)).toEqual([]);
+    // Their own now: nobody else knows it.
+    expect(row!.mustChangePassword).toBe(false);
+  });
+
+  it("refuses the same password again, which would keep the one staff chose", async () => {
+    const { tenant, client } = await setup();
+    // Staff chose a strong one.
+    await db
+      .update(users)
+      .set({ passwordHash: await hashPassword("CasaNordica26"), mustChangePassword: true })
+      .where(eq(users.id, client.id));
+
+    await expect(
+      svc.changePassword(tenant.id, client.id, { currentPassword: "CasaNordica26", newPassword: "CasaNordica26" }),
+    ).rejects.toMatchObject({ code: "same_password", status: 400 });
+    const row = await db.query.users.findFirst({ where: eq(users.id, client.id) });
+    expect(row!.mustChangePassword).toBe(true);
   });
 
   it("refuses more guesses after 10 wrong current passwords", async () => {

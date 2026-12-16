@@ -241,6 +241,7 @@ export const es = {
   password: {
     title: "Cambiar contraseña",
     rule: "Usa al menos 10 caracteres, con una mayúscula y un número.",
+    required: "Tu equipo de ViTAH creó la contraseña con la que has entrado. Elige una tuya para continuar.",
     current: "CONTRASEÑA ACTUAL",
     new: "NUEVA CONTRASEÑA",
     repeat: "REPETIR NUEVA CONTRASEÑA",
@@ -257,6 +258,7 @@ export const es = {
       weak_password: "La nueva contraseña no cumple los requisitos.",
       mismatch: "Las nuevas contraseñas no coinciden.",
       wrong_password: "La contraseña actual no es correcta.",
+      same_password: "La nueva contraseña tiene que ser distinta de la actual.",
       too_many_attempts: "Demasiados intentos fallidos. Espera unos minutos e inténtalo de nuevo.",
       failed: "No se ha podido cambiar la contraseña. Comprueba tu conexión.",
     },
@@ -337,6 +339,7 @@ export const es = {
       wrong_password: "La contraseña no es correcta.",
       too_many_attempts: "Demasiados intentos fallidos. Espera unos minutos e inténtalo de nuevo.",
       approval_closed: "Este cambio ya no está pendiente: tu equipo lo ha retirado o sustituido.",
+      password_change_required: "Antes de aprobar, cambia en Perfil la contraseña que te dio tu equipo.",
       failed: "No se ha podido enviar tu respuesta. Comprueba tu conexión.",
     },
   },

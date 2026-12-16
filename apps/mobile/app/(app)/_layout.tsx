@@ -15,7 +15,7 @@ import { ObraProvider } from "../../lib/use-obra";
 export const unstable_settings = { initialRouteName: "(tabs)" };
 
 export default function AppLayout() {
-  const { token, isLoading } = useAuth();
+  const { token, user, isLoading } = useAuth();
 
   if (isLoading) {
     return (
@@ -27,6 +27,11 @@ export default function AppLayout() {
 
   if (!token) {
     return <Redirect href="/sign-in" />;
+  }
+
+  // Staff set the password, so they know it: the client chooses their own before anything else.
+  if (user?.mustChangePassword) {
+    return <Redirect href={{ pathname: "/password", params: { required: "1" } }} />;
   }
 
   return (
