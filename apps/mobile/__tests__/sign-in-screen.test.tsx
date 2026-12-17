@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { Linking } from "react-native";
 import SignInScreen from "../app/sign-in";
 
 const mockAuth = {
@@ -11,13 +12,33 @@ const mockAuth = {
 };
 jest.mock("../lib/auth", () => ({ useAuth: () => mockAuth }));
 jest.mock("expo-router", () => ({ Redirect: () => null }));
+const mockLinks = { PRIVACY_URL: null as string | null };
+jest.mock("../constants/links", () => ({
+  get PRIVACY_URL() {
+    return mockLinks.PRIVACY_URL;
+  },
+}));
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockLinks.PRIVACY_URL = null;
   Object.assign(mockAuth, { token: null, biometric: false, signedOut: false });
 });
 
 describe("SignInScreen", () => {
+  it("links to the privacy policy when the build sets it, and not otherwise", () => {
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    const { unmount } = render(<SignInScreen />);
+    expect(screen.queryByRole("link", { name: "Privacidad y datos" })).toBeNull();
+    unmount();
+
+    mockLinks.PRIVACY_URL = "https://vitah.es/privacidad";
+    render(<SignInScreen />);
+    fireEvent.press(screen.getByRole("link", { name: "Privacidad y datos" }));
+
+    expect(open).toHaveBeenCalledWith("https://vitah.es/privacidad");
+  });
+
   it("signs in with email and password", async () => {
     render(<SignInScreen />);
 

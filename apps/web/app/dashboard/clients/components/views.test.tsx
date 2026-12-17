@@ -67,7 +67,7 @@ describe("ClientForm", () => {
 
 describe("ClientList", () => {
   it("shows the client's details in the table and, for phones, in a card", () => {
-    wrap(<ClientList clients={[ana]} onSetPassword={() => {}} onClearDeletionRequest={() => {}} />);
+    wrap(<ClientList clients={[ana]} onSetPassword={() => {}} onClearDeletionRequest={() => {}} onSetActive={() => {}} />);
 
     for (const view of [within(screen.getByRole("table")), within(screen.getByRole("list"))]) {
       expect(view.getByText("Ana García López")).toBeInTheDocument();
@@ -81,7 +81,7 @@ describe("ClientList", () => {
 
   it("asks to set the password of the chosen client", async () => {
     const onSetPassword = vi.fn();
-    wrap(<ClientList clients={[ana]} onSetPassword={onSetPassword} onClearDeletionRequest={() => {}} />);
+    wrap(<ClientList clients={[ana]} onSetPassword={onSetPassword} onClearDeletionRequest={() => {}} onSetActive={() => {}} />);
 
     await userEvent.click(
       within(screen.getByRole("table")).getByRole("button", { name: "Cambiar contraseña de Ana García López" }),
@@ -97,7 +97,7 @@ describe("ClientList", () => {
   it("marks a client who asked for their account to be deleted, with the date, and offers to mark it handled", async () => {
     const onClear = vi.fn();
     const luis = { ...ana, id: "client-2", firstName: "Luis", deletionRequestedAt: "2026-11-12T09:30:00.000Z" };
-    wrap(<ClientList clients={[ana, luis]} onSetPassword={() => {}} onClearDeletionRequest={onClear} />);
+    wrap(<ClientList clients={[ana, luis]} onSetPassword={() => {}} onClearDeletionRequest={onClear} onSetActive={() => {}} />);
 
     for (const view of [within(screen.getByRole("table")), within(screen.getByRole("list"))]) {
       expect(view.getAllByText(/^Baja solicitada · /)).toHaveLength(1);
@@ -112,8 +112,29 @@ describe("ClientList", () => {
     expect(onClear).toHaveBeenCalledWith(luis);
   });
 
+  it("offers to close an active account, and to reopen a closed one (whose password can't be set)", async () => {
+    const onSetActive = vi.fn();
+    const luis = { ...ana, id: "client-2", firstName: "Luis", active: false };
+    wrap(<ClientList clients={[ana, luis]} onSetPassword={() => {}} onClearDeletionRequest={() => {}} onSetActive={onSetActive} />);
+
+    for (const view of [within(screen.getByRole("table")), within(screen.getByRole("list"))]) {
+      expect(view.getByText("Inactivo")).toBeInTheDocument();
+      expect(view.queryByRole("button", { name: "Cambiar contraseña de Luis García López" })).toBeNull();
+      expect(view.queryByRole("button", { name: "Reactivar la cuenta de Ana García López" })).toBeNull();
+      expect(view.queryByRole("button", { name: "Cerrar la cuenta de Luis García López" })).toBeNull();
+    }
+
+    await userEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Cerrar la cuenta de Ana García López" }));
+    await userEvent.click(within(screen.getByRole("list")).getByRole("button", { name: "Reactivar la cuenta de Luis García López" }));
+
+    expect(onSetActive.mock.calls).toEqual([
+      [ana, false],
+      [luis, true],
+    ]);
+  });
+
   it("shows an empty state", () => {
-    wrap(<ClientList clients={[]} onSetPassword={() => {}} onClearDeletionRequest={() => {}} />);
+    wrap(<ClientList clients={[]} onSetPassword={() => {}} onClearDeletionRequest={() => {}} onSetActive={() => {}} />);
 
     expect(screen.getByText("Todavía no hay clientes.")).toBeInTheDocument();
   });

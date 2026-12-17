@@ -22,7 +22,10 @@
       "submitting": "Verificando…",
       "back": "Volver"
     },
-    "footer": "© {year} ViTAH. Todos los derechos reservados."
+    "footer": "© {year} ViTAH. Todos los derechos reservados.",
+    "legal": "Información legal",
+    "legalNotice": "Aviso legal",
+    "privacy": "Privacidad"
   },
   "dashboard": {
     "welcome": "Bienvenido a ViTAH Control 360",
@@ -513,6 +516,20 @@
       "description": "La solicitud deja de mostrarse. Esto no borra ni desactiva la cuenta.",
       "confirm": "Marcar como atendida"
     },
+    "close": {
+      "button": "Cerrar cuenta",
+      "buttonFor": "Cerrar la cuenta de {name}",
+      "title": "¿Cerrar la cuenta de {name}?",
+      "description": "La app se cierra en todos sus teléfonos y ya no puede iniciar sesión ni recibir avisos. No se borra nada: sus datos, proyectos y documentos se conservan, y puedes reactivarla.",
+      "confirm": "Cerrar cuenta"
+    },
+    "reopen": {
+      "button": "Reactivar",
+      "buttonFor": "Reactivar la cuenta de {name}",
+      "title": "¿Reactivar la cuenta de {name}?",
+      "description": "Podrá volver a iniciar sesión en la app con la contraseña que tenía.",
+      "confirm": "Reactivar cuenta"
+    },
     "form": {
       "title": "Nuevo cliente",
       "firstName": "Nombre",
@@ -540,6 +557,7 @@
       "invalid_date_of_birth": "Introduce una fecha de nacimiento válida.",
       "invalid_phone": "Introduce un teléfono válido.",
       "weak_password": "La contraseña no cumple los requisitos: longitud mínima, una mayúscula y un número.",
+      "invalid_active": "No se ha podido cambiar el estado de la cuenta.",
       "email_exists": "Este email ya está en uso.",
       "not_found": "Cliente no encontrado.",
       "forbidden": "Solo los administradores pueden gestionar clientes."

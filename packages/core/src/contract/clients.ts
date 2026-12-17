@@ -71,6 +71,8 @@ export type ClientError =
   | "invalid_date_of_birth"
   | "invalid_phone"
   | "weak_password"
+  /** `active` sent to close or reopen an account is not a boolean. */
+  | "invalid_active"
   | "email_exists"
   | "not_found"
   | "forbidden";

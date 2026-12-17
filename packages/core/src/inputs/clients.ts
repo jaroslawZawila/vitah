@@ -38,6 +38,9 @@ export const clientSchema = z.object({
   password: strongPassword,
 });
 
+/** A client's account closed (false) or opened again (true); anything else is `invalid_active`. */
+export const clientActiveSchema = z.object({ active: z.boolean({ error: "invalid_active" }) });
+
 /** A client attached to a project: one of the tenant's clients (trimmed); missing or blank: `missing_fields`. */
 export const projectClientSchema = z.object({
   clientId: z.string({ error: "missing_fields" }).trim().min(1, { error: "missing_fields" }),

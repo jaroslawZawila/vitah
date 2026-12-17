@@ -233,6 +233,77 @@ describe("clearDeletionRequest", () => {
   });
 });
 
+describe("setClientActive", () => {
+  let warn: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+  afterEach(() => warn.mockRestore());
+  const logged = (): Record<string, unknown>[] => warn.mock.calls.map((call: unknown[]) => JSON.parse(String(call[0])));
+
+  it("closes the account: no sign-in, the app signed out, no pushes; nothing deleted", async () => {
+    const { tenant, ctx } = await setup();
+    const { id } = await svc.createClient(ctx, validInput);
+    await clientAccountService.requestDeletion(tenant.id, id);
+    await db.insert(pushTokens).values({ token: "ExpoPushToken[phone]", userId: id, tenantId: ctx.tenantId });
+
+    expect(await svc.setClientActive(ctx, id, { active: false })).toEqual({ id });
+
+    const user = await findUser(validInput.email);
+    expect(user).toMatchObject({ active: false, deletionRequestedAt: expect.any(Date) });
+    expect(user!.passwordChangedAt).toBeInstanceOf(Date);
+    expect(await bcrypt.compare(validInput.password, user!.passwordHash!)).toBe(true);
+    expect(await findProfile(id)).toMatchObject({ firstName: "Ana" });
+    expect(await db.select().from(pushTokens).where(eq(pushTokens.userId, id))).toEqual([]);
+    expect(logged().at(-1)).toMatchObject({ event: "client.account", action: "closed", userId: id, byUserId: ctx.userId });
+  });
+
+  it("opens it again with the same password, and logs only a change", async () => {
+    const { ctx } = await setup();
+    const { id } = await svc.createClient(ctx, validInput);
+    await svc.setClientActive(ctx, id, { active: false });
+    const closedAt = (await findUser(validInput.email))!.passwordChangedAt;
+
+    expect(await svc.setClientActive(ctx, id, { active: true })).toEqual({ id });
+    const user = await findUser(validInput.email);
+    expect(user).toMatchObject({ active: true, passwordChangedAt: closedAt });
+    expect(await bcrypt.compare(validInput.password, user!.passwordHash!)).toBe(true);
+
+    // Already open: nothing changes, nothing logged.
+    expect(await svc.setClientActive(ctx, id, { active: true })).toEqual({ id });
+    expect(logged().map((line) => line.action)).toEqual(["closed", "reopened"]);
+  });
+
+  it.each([undefined, "false", 0, null])("refuses active %j", async (active) => {
+    const { ctx } = await setup();
+    const { id } = await svc.createClient(ctx, validInput);
+
+    await expect(svc.setClientActive(ctx, id, { active })).rejects.toMatchObject({ code: "invalid_active", status: 400 });
+    expect((await findUser(validInput.email))!.active).toBe(true);
+  });
+
+  it("does not touch staff or other tenants' clients", async () => {
+    const a = await setup();
+    const b = await setup();
+    const { id } = await svc.createClient(a.ctx, validInput);
+
+    await expect(svc.setClientActive(b.ctx, id, { active: false })).rejects.toMatchObject({ code: "not_found", status: 404 });
+    await expect(svc.setClientActive(a.ctx, a.admin.id, { active: false })).rejects.toMatchObject({ code: "not_found" });
+    expect((await findUser(validInput.email))!.active).toBe(true);
+    expect((await db.query.users.findFirst({ where: eq(users.id, a.admin.id) }))!.active).toBe(true);
+  });
+
+  it("is admin only", async () => {
+    const { ctx } = await setup();
+    const { id } = await svc.createClient(ctx, validInput);
+
+    await expect(svc.setClientActive({ ...ctx, role: "manager" }, id, { active: false })).rejects.toMatchObject({
+      code: "forbidden",
+    });
+    expect((await findUser(validInput.email))!.active).toBe(true);
+  });
+});
+
 describe("setClientPassword", () => {
   it("replaces the client's password", async () => {
     const { ctx } = await setup();

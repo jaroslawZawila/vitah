@@ -7,12 +7,14 @@ import {
   Platform,
   Pressable,
   ActivityIndicator,
+  Linking,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useEffect, useRef, useState } from "react";
 import { Redirect } from "expo-router";
 import { useAuth } from "../lib/auth";
 import { useI18n, type MessageKey } from "../lib/i18n";
+import { PRIVACY_URL } from "../constants/links";
 import { colors, type } from "../constants/theme";
 import { Button } from "../components/button";
 
@@ -44,6 +46,7 @@ export default function SignInScreen() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
+  const privacyUrl = PRIVACY_URL;
 
   // With biometric sign-in on, ask straight away (once) when the app opens
   // signed out, but not right after the client signs out themselves.
@@ -162,6 +165,17 @@ export default function SignInScreen() {
             )}
           </View>
         </View>
+
+        {/* The privacy policy, before the client gives their details (the stores ask for it); only when the build sets it. */}
+        {privacyUrl && (
+          <Pressable
+            onPress={() => void Linking.openURL(privacyUrl).catch(() => {})}
+            accessibilityRole="link"
+            style={({ pressed }) => [styles.privacy, pressed && { opacity: 0.6 }]}
+          >
+            <Text style={styles.privacyText}>{t("account.privacy")}</Text>
+          </Pressable>
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -233,5 +247,15 @@ const styles = StyleSheet.create({
   forgotHelp: {
     ...type.meta,
     textAlign: "center",
+  },
+  privacy: {
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
+  },
+  privacyText: {
+    ...type.meta,
+    textDecorationLine: "underline",
   },
 });

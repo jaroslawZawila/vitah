@@ -3,7 +3,13 @@ import { createTestTenant, createTestUser, resetDatabase } from "@repo/db/testin
 import { signInAs } from "../../test/session";
 import { TO_FORBIDDEN, TO_LOGIN } from "../../test/navigation";
 import { clientAccountService } from "@repo/core";
-import { clearDeletionRequestAction, createClientAction, getClients, setClientPasswordAction } from "./clients";
+import {
+  clearDeletionRequestAction,
+  createClientAction,
+  getClients,
+  setClientActiveAction,
+  setClientPasswordAction,
+} from "./clients";
 
 // The service itself is covered in packages/core; these tests cover the
 // adapter: session → core → `{ error }` / revalidation.
@@ -84,12 +90,28 @@ describe("client actions", () => {
     expect(await clearDeletionRequestAction("no-such-client")).toEqual({ error: "not_found" });
   });
 
+  it("closes a client's account and opens it again", async () => {
+    await setup();
+    await createClientAction(null, clientForm());
+    const [client] = await getClients();
+    vi.mocked(revalidatePath).mockClear();
+
+    expect(await setClientActiveAction(client!.id, false)).toEqual({ success: true });
+    expect((await getClients())[0]!.active).toBe(false);
+    expect(revalidatePath).toHaveBeenCalledWith("/dashboard/clients");
+
+    expect(await setClientActiveAction(client!.id, true)).toEqual({ success: true });
+    expect((await getClients())[0]!.active).toBe(true);
+    expect(await setClientActiveAction("no-such-client", false)).toEqual({ error: "not_found" });
+  });
+
   it("returns forbidden for non-admins, and shows them the no-permission page instead of the list", async () => {
     const { tenant, admin } = await setup();
     signInAs({ tenantId: tenant.id, userId: admin.id, role: "manager" });
 
     expect(await createClientAction(null, clientForm())).toEqual({ error: "forbidden" });
     expect(await clearDeletionRequestAction(admin.id)).toEqual({ error: "forbidden" });
+    expect(await setClientActiveAction(admin.id, false)).toEqual({ error: "forbidden" });
     await expect(getClients()).rejects.toEqual(TO_FORBIDDEN);
   });
 
@@ -98,6 +120,7 @@ describe("client actions", () => {
 
     await expect(createClientAction(null, clientForm())).rejects.toEqual(TO_LOGIN);
     await expect(clearDeletionRequestAction("x")).rejects.toEqual(TO_LOGIN);
+    await expect(setClientActiveAction("x", false)).rejects.toEqual(TO_LOGIN);
     await expect(getClients()).rejects.toEqual(TO_LOGIN);
   });
 });

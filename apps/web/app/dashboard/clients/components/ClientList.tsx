@@ -19,15 +19,18 @@ import { displayName } from "./display";
 /**
  * Presentational: the clients table. A client who asked in the app for their
  * account to be deleted carries a pill with the date, and a way to mark it handled.
+ * Each client's account can be closed (signed out, no more sign-ins) or opened again.
  */
 export default function ClientList({
   clients,
   onSetPassword,
   onClearDeletionRequest,
+  onSetActive,
 }: {
   clients: ClientListItem[];
   onSetPassword: (client: ClientListItem) => void;
   onClearDeletionRequest: (client: ClientListItem) => void;
+  onSetActive: (client: ClientListItem, active: boolean) => void;
 }) {
   const t = useTranslations("clientsPage");
   const format = useFormat();
@@ -60,17 +63,34 @@ export default function ClientList({
         </Button>
       </>
     );
-  const setPassword = (client: ClientListItem) => (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      onClick={() => onSetPassword(client)}
-      aria-label={t("setPasswordFor", { name: displayName(client) })}
-    >
-      {t("setPassword")}
-    </Button>
-  );
+  const actions = (client: ClientListItem) => {
+    const name = displayName(client);
+    const key = client.active ? "close" : "reopen";
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        {client.active && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onSetPassword(client)}
+            aria-label={t("setPasswordFor", { name })}
+          >
+            {t("setPassword")}
+          </Button>
+        )}
+        <Button
+          type="button"
+          variant={client.active ? "ghost-destructive" : "outline"}
+          size="sm"
+          onClick={() => onSetActive(client, !client.active)}
+          aria-label={t(`${key}.buttonFor`, { name })}
+        >
+          {t(`${key}.button`)}
+        </Button>
+      </div>
+    );
+  };
 
   return (
     <Card size="list">
@@ -98,7 +118,7 @@ export default function ClientList({
               ))}
             </dl>
             {client.deletionRequestedAt && <div className="flex flex-wrap items-center gap-2">{deletion(client)}</div>}
-            <div>{setPassword(client)}</div>
+            {actions(client)}
           </li>
         ))}
       </ul>
@@ -132,7 +152,7 @@ export default function ClientList({
                   {deletion(client)}
                 </div>
               </TableCell>
-              <TableCell>{setPassword(client)}</TableCell>
+              <TableCell>{actions(client)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

@@ -1,12 +1,13 @@
-import { and, asc, clientProfiles, db, eq, isClientUser, isNotNull, users } from "@repo/db";
+import { and, asc, clientProfiles, db, eq, isClientUser, isNotNull, pushTokens, users } from "@repo/db";
 import { EMAIL_PATTERN, hashPassword, isUniqueViolation, replacePassword } from "./accounts";
-import { logDeletionRequest } from "./client-account";
+import { clientUser, logDeletionRequest } from "./client-account";
 import { requireAdmin, type Ctx } from "./context";
 import type { ClientError, ClientListItem } from "./contract";
 import { CoreError } from "./errors";
+import { logWarn } from "./log";
 import { MAX_TEXT } from "./input";
 import { passwordSchema } from "./inputs/accounts";
-import { clientAccountSchema, clientSchema } from "./inputs/clients";
+import { clientAccountSchema, clientActiveSchema, clientSchema } from "./inputs/clients";
 import { parse } from "./inputs/fields";
 
 // ─── Clients ──────────────────────────────────────────────────────────────────
@@ -21,6 +22,7 @@ const STATUS: Record<ClientError, number> = {
   invalid_date_of_birth: 400,
   invalid_phone: 400,
   weak_password: 400,
+  invalid_active: 400,
   email_exists: 409,
   not_found: 404,
   forbidden: 403,
@@ -67,7 +69,7 @@ export async function listClients(ctx: Ctx): Promise<ClientListItem[]> {
 export async function clearDeletionRequest(ctx: Ctx, clientId: string) {
   requireAdmin(ctx);
 
-  const client = and(eq(users.id, clientId), eq(users.tenantId, ctx.tenantId), isClientUser);
+  const client = clientUser(ctx.tenantId, clientId);
   const [cleared] = await db
     .update(users)
     .set({ deletionRequestedAt: null })
@@ -75,6 +77,44 @@ export async function clearDeletionRequest(ctx: Ctx, clientId: string) {
     .returning({ id: users.id });
   if (cleared) {
     logDeletionRequest("cleared", ctx.tenantId, clientId);
+  } else if (!(await db.query.users.findFirst({ where: client, columns: { id: true } }))) {
+    fail("not_found");
+  }
+  return { id: clientId };
+}
+
+/**
+ * Closes a client's account (`active: false`) or opens it again (`true`).
+ * Body: { active }. Closing signs the app out on every phone at once (the
+ * next request is 401) and forgets the phones for pushes; the client can no
+ * longer sign in. Nothing is deleted or anonymised: their profile, projects,
+ * documents and approvals stay, and a request for deletion stays listed until
+ * it is marked handled. Opening again lets them sign in with the password they
+ * had; the sessions closing ended stay ended. Asking for the state it already
+ * has changes nothing. One `client.account` warn line per change (ids only).
+ */
+export async function setClientActive(ctx: Ctx, clientId: string, input: Record<string, unknown>) {
+  requireAdmin(ctx);
+
+  const { active } = parse(clientActiveSchema, input);
+  const client = clientUser(ctx.tenantId, clientId);
+  const now = new Date();
+  const changed = await db.transaction(async (tx) => {
+    const rows = await tx
+      .update(users)
+      .set(active ? { active, updatedAt: now } : { active, passwordChangedAt: now, updatedAt: now })
+      .where(and(client, eq(users.active, !active)))
+      .returning({ id: users.id });
+    if (rows.length > 0 && !active) await tx.delete(pushTokens).where(eq(pushTokens.userId, clientId));
+    return rows.length > 0;
+  });
+  if (changed) {
+    logWarn("client.account", undefined, {
+      action: active ? "reopened" : "closed",
+      tenantId: ctx.tenantId,
+      userId: clientId,
+      byUserId: ctx.userId,
+    });
   } else if (!(await db.query.users.findFirst({ where: client, columns: { id: true } }))) {
     fail("not_found");
   }

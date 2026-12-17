@@ -836,8 +836,11 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   `app/account-deletion.tsx`; once asked, Perfil says since when and offers to withdraw. Portal: Clientes shows a
   "Baja solicitada · date" pill (`GET /api/v1/clients` › `deletionRequestedAt`); "Marcar como atendida"
   (`clientsService.clearDeletionRequest`, admin, `DELETE /api/v1/clients/:id/deletion-request`) only clears it.
-  Nothing is deleted or deactivated automatically (the portal has no client deactivation yet). One
-  `client.deletion_request` warn line (`action` requested | withdrawn | cleared, ids only). Prod SQL (before the
+  Nothing is deleted or deactivated automatically. An admin closes the account by hand with "Cerrar cuenta" on
+  Clientes (`clientsService.setClientActive`, `PATCH /api/v1/clients/:id` `{ active }`): `active` false, the app
+  signed out on every phone (`password_changed_at`), its push tokens deleted; nothing is deleted or anonymised and the
+  request stays listed until marked handled; "Reactivar" opens it again with the same password (one
+  `client.account` warn line, closed | reopened). One `client.deletion_request` warn line (`action` requested | withdrawn | cleared, ids only). Prod SQL (before the
   code): `packages/db/sql/2026-11-15-1400-client-deletion-request.sql`
 
 ### Live updates (app open)

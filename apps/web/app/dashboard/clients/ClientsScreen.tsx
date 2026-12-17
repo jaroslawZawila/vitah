@@ -10,6 +10,7 @@ import type { ClientListItem } from "@repo/core/contract";
 import {
   clearDeletionRequestAction,
   createClientAction,
+  setClientActiveAction,
   setClientPasswordAction,
   type ClientFormState,
 } from "../../actions/clients";
@@ -25,7 +26,7 @@ export default function ClientsScreen({ clients }: { clients: ClientListItem[] }
   const [passwordFor, setPasswordFor] = useState<ClientListItem | null>(null);
   const [created, setCreated] = useState(false);
   const t = useTranslations("clientsPage");
-  const clear = useConfirm("clientsPage.errors");
+  const confirm = useConfirm("clientsPage.errors");
 
   function openCreate() {
     setPasswordFor(null);
@@ -61,16 +62,25 @@ export default function ClientsScreen({ clients }: { clients: ClientListItem[] }
         />
       )}
 
-      {clear.dialog}
+      {confirm.dialog}
       <ClientList
         clients={clients}
         onSetPassword={openSetPassword}
         onClearDeletionRequest={(client) =>
-          clear.ask({
+          confirm.ask({
             t,
             key: "clearDeletion",
             values: { name: displayName(client) },
             action: () => clearDeletionRequestAction(client.id),
+          })
+        }
+        onSetActive={(client, active) =>
+          confirm.ask({
+            t,
+            key: active ? "reopen" : "close",
+            values: { name: displayName(client) },
+            destructive: !active,
+            action: () => setClientActiveAction(client.id, active),
           })
         }
       />

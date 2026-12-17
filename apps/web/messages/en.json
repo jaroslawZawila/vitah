@@ -22,7 +22,10 @@
       "submitting": "Verifying…",
       "back": "Back"
     },
-    "footer": "© {year} ViTAH. All rights reserved."
+    "footer": "© {year} ViTAH. All rights reserved.",
+    "legal": "Legal information",
+    "legalNotice": "Legal notice",
+    "privacy": "Privacy"
   },
   "dashboard": {
     "welcome": "Welcome to ViTAH Control 360",
@@ -513,6 +516,20 @@
       "description": "The request stops showing. This does not delete or deactivate the account.",
       "confirm": "Mark as handled"
     },
+    "close": {
+      "button": "Close account",
+      "buttonFor": "Close {name}'s account",
+      "title": "Close {name}'s account?",
+      "description": "The app signs out on all their phones and they can no longer sign in or get notifications. Nothing is deleted: their details, projects and documents are kept, and you can reopen it.",
+      "confirm": "Close account"
+    },
+    "reopen": {
+      "button": "Reopen",
+      "buttonFor": "Reopen {name}'s account",
+      "title": "Reopen {name}'s account?",
+      "description": "They can sign in to the app again with the password they had.",
+      "confirm": "Reopen account"
+    },
     "form": {
       "title": "New client",
       "firstName": "First name",
@@ -540,6 +557,7 @@
       "invalid_date_of_birth": "Enter a valid date of birth.",
       "invalid_phone": "Enter a valid phone number.",
       "weak_password": "The password doesn't meet the requirements: minimum length, an uppercase letter and a number.",
+      "invalid_active": "The account's status couldn't be changed.",
       "email_exists": "This email is already in use.",
       "not_found": "Client not found.",
       "forbidden": "Only admins can manage clients."

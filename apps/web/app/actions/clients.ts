@@ -46,3 +46,8 @@ export async function setClientPasswordAction(
 export async function clearDeletionRequestAction(clientId: string): Promise<ClientFormState> {
   return mutate((ctx) => svc.clearDeletionRequest(ctx, clientId));
 }
+
+/** Closes the client's account (`active: false`) or opens it again. */
+export async function setClientActiveAction(clientId: string, active: boolean): Promise<ClientFormState> {
+  return mutate((ctx) => svc.setClientActive(ctx, clientId, { active }));
+}
