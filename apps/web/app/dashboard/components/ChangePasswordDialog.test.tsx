@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import messages from "../../../messages/es.json";
-import ChangePasswordDialog, { type PasswordChangeResult } from "./ChangePasswordDialog";
+import ChangePasswordDialog from "./ChangePasswordDialog";
+import type { PasswordChangeResult } from "./ChangePasswordForm";
 
 // Pure: it takes the outcome of the change as a callback's answer.
 

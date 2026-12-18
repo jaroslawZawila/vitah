@@ -69,7 +69,7 @@ describe("the Users page: resetting a password", () => {
     expect(userId).toBe(marcos.id);
     expect(Object.fromEntries(form)).toEqual({ password: "CasaNordica26" });
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "Contraseña de Marcos restablecida. Sus sesiones se han cerrado.",
+      "Contraseña de Marcos restablecida. Sus sesiones se han cerrado y, al entrar, tendrá que elegir una propia.",
     );
     // Closed, and the password is nowhere on the page.
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

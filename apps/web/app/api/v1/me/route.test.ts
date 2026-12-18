@@ -16,7 +16,7 @@ describe("/api/v1/me", () => {
 
     const before = await GET(apiRequest(token));
     expect(before.status).toBe(200);
-    expect(await before.json()).toMatchObject({ id: user.id, role: "viewer", language: null });
+    expect(await before.json()).toMatchObject({ id: user.id, role: "viewer", language: null, mustChangePassword: false });
 
     const after = await PATCH(apiRequest(token, { method: "PATCH", body: { language: "en" } }));
     expect(after.status).toBe(200);

@@ -71,6 +71,19 @@ describe("refreshSessionToken", () => {
   it("ends a session without a user", async () => {
     expect(await refreshSessionToken({})).toBeNull();
   });
+
+  it("notes a password an admin chose, set or cleared since sign-in, only while it is so", async () => {
+    const { user, token } = await staff();
+    await db.update(users).set({ mustChangePassword: true }).where(eq(users.id, user.id));
+
+    const flagged = await refreshSessionToken(token, 1000);
+    expect(flagged).toEqual({ ...token, mustChangePassword: true, checkedAt: 1000 });
+    await db.update(users).set({ mustChangePassword: false }).where(eq(users.id, user.id));
+    expect(await refreshSessionToken(flagged!, 1000 + SESSION_RECHECK_MS)).toEqual({
+      ...token,
+      checkedAt: 1000 + SESSION_RECHECK_MS,
+    });
+  });
 });
 
 describe("signedInToken", () => {
@@ -82,6 +95,15 @@ describe("signedInToken", () => {
       checkedAt: 5000,
       authAt: 5000,
     });
+  });
+
+  it("carries a password an admin chose, and never a flag the old token had", () => {
+    expect(
+      signedInToken({ sub: "u-1" }, { role: "viewer", tenantId: "t-1", mustChangePassword: true }, 5000),
+    ).toMatchObject({ mustChangePassword: true });
+    expect(
+      signedInToken({ sub: "u-1", mustChangePassword: true }, { role: "viewer", tenantId: "t-1", mustChangePassword: false }, 5000),
+    ).not.toHaveProperty("mustChangePassword");
   });
 });
 

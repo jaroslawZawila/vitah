@@ -117,6 +117,13 @@
         "generic": "No se ha podido cambiar la contraseña. Inténtalo de nuevo."
       }
     },
+    "choosePassword": {
+      "title": "Elige tu contraseña",
+      "description": "Tu contraseña la ha puesto un administrador. Antes de seguir, elige una que solo conozcas tú.",
+      "current": "Contraseña temporal",
+      "continue": "Continuar",
+      "signOut": "Cerrar sesión"
+    },
     "twoStep": {
       "title": "Verificación en dos pasos",
       "description": "Al iniciar sesión, además de la contraseña, se pide un código de tu aplicación de autenticación.",
@@ -455,7 +462,7 @@
     },
     "success": {
       "created": "Usuario creado correctamente.",
-      "passwordReset": "Contraseña de {name} restablecida. Sus sesiones se han cerrado.",
+      "passwordReset": "Contraseña de {name} restablecida. Sus sesiones se han cerrado y, al entrar, tendrá que elegir una propia.",
       "twoStepRemoved": "Verificación en dos pasos de {name} quitada. Sus sesiones se han cerrado.",
       "phoneSaved": "Teléfono de {name} guardado."
     },

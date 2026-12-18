@@ -32,6 +32,7 @@ describe("verifyCredentials", () => {
       name: "Admin",
       role: "admin",
       tenantId: tenant.id,
+      mustChangePassword: false,
     });
   });
 

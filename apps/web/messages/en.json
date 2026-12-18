@@ -117,6 +117,13 @@
         "generic": "The password could not be changed. Try again."
       }
     },
+    "choosePassword": {
+      "title": "Choose your password",
+      "description": "An administrator set your password. Before going on, choose one only you know.",
+      "current": "Temporary password",
+      "continue": "Continue",
+      "signOut": "Sign out"
+    },
     "twoStep": {
       "title": "Two-step verification",
       "description": "When you sign in, a code from your authenticator app is asked for as well as your password.",
@@ -455,7 +462,7 @@
     },
     "success": {
       "created": "User created successfully.",
-      "passwordReset": "Password of {name} reset. Their sessions were closed.",
+      "passwordReset": "Password of {name} reset. Their sessions were closed and, when they sign in, they will have to choose their own.",
       "twoStepRemoved": "Two-step verification of {name} removed. Their sessions were closed.",
       "phoneSaved": "{name}'s phone saved."
     },

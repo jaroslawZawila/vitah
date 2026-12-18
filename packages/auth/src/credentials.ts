@@ -22,6 +22,8 @@ export type AuthenticatedUser = {
   name: string | null;
   role: UserRole;
   tenantId: string;
+  /** The password is one someone else chose (staff for a client, an admin for staff): they must choose their own. */
+  mustChangePassword: boolean;
 };
 
 /** The first user matching `where` who is active and whose tenant is active. */
@@ -35,6 +37,7 @@ export async function findActiveUser(where: SQL | undefined) {
       tenantId: users.tenantId,
       passwordHash: users.passwordHash,
       passwordChangedAt: users.passwordChangedAt,
+      mustChangePassword: users.mustChangePassword,
     })
     .from(users)
     .innerJoin(tenants, eq(tenants.id, users.tenantId))

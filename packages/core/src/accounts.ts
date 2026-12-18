@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { and, db, eq, inArray, pushTokens, users, type SQL } from "@repo/db";
+import { db, inArray, pushTokens, users, type SQL } from "@repo/db";
 import { CoreError, invalid, notFound } from "./errors";
 import { mobileSignInSchema, passwordChangeSchema, portalSignInSchema } from "./inputs/accounts";
 import { parse } from "./inputs/fields";
@@ -58,8 +58,9 @@ export function hashPassword(password: string): Promise<string> {
  * issued before it (see @repo/auth: `revokedByPasswordChange`) and their
  * phones stop getting pushes. Whoever made the change for themselves signs in
  * again (the portal) or gets a fresh token (the app). `mustChange`: the
- * password was chosen by someone who knows it (staff resetting a client's),
- * so the user is asked for their own; false clears that (their own change).
+ * password was chosen by someone who knows it (staff setting a client's, an
+ * admin another staff user's), so the user is asked for their own; false
+ * clears that (their own change).
  * Returns the users changed.
  */
 export async function replacePassword(where: SQL | undefined, password: string, { mustChange }: { mustChange: boolean }) {
@@ -107,15 +108,6 @@ export async function changeOwnPassword(
   if (refuseSame && next === currentPassword) throw invalid("same_password");
 
   await replacePassword(where, next, { mustChange: false });
-}
-
-/** Whether the tenant's user must still choose their own password (see `replacePassword`). */
-export async function mustChangePassword(tenantId: string, userId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ must: users.mustChangePassword })
-    .from(users)
-    .where(and(eq(users.id, userId), eq(users.tenantId, tenantId)));
-  return row?.must ?? false;
 }
 
 /**

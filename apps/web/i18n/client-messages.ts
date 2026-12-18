@@ -23,6 +23,8 @@ export const CLIENT_MESSAGES = {
   "": ["errorPages", "login"],
   // The portal's frame (rail, top bar, settings) and what several sections share.
   dashboard: ["account", "confirmDialog", "navigation", "pager", "sidebar", "topbar", "vatBasis", "wizard"],
+  // Choosing one's own password before the portal (an admin set it): app/password.
+  password: ["account"],
   "dashboard/clients": ["clientsPage"],
   "dashboard/users": ["usersPage"],
   "dashboard/eliminados": ["deletedPage"],

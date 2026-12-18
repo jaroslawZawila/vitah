@@ -1,6 +1,6 @@
 import { attemptSignIn, clientIp } from "@repo/auth/credentials";
 import { createMobileToken } from "@repo/auth/mobile";
-import { mobileCredentials, mustChangePassword } from "@repo/core";
+import { mobileCredentials } from "@repo/core";
 import type { MobileSession } from "@repo/core/contract";
 import { apiJson } from "../../../../lib/responses";
 
@@ -48,5 +48,5 @@ export async function POST(request: Request) {
     tenantId: user.tenantId,
   });
 
-  return apiJson({ token, user: { ...user, mustChangePassword: await mustChangePassword(user.tenantId, user.id) } } satisfies MobileSession);
+  return apiJson({ token, user } satisfies MobileSession);
 }

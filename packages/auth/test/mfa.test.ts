@@ -68,6 +68,7 @@ describe("signing in to the portal: two-step verification off", () => {
       role: "manager",
       tenantId: user.tenantId,
       mfa: false,
+      mustChangePassword: false,
     });
   });
 
@@ -104,6 +105,7 @@ describe("signing in to the portal: two-step verification on", () => {
       role: "manager",
       tenantId: user.tenantId,
       mfa: true,
+      mustChangePassword: false,
     });
   });
 
@@ -227,7 +229,7 @@ describe("guessing codes", () => {
 });
 
 describe("the app's clients", () => {
-  it("sign in as before: no second step, no new field in what is answered", async () => {
+  it("sign in as before: no second step, nothing about one in what is answered", async () => {
     const tenant = await createTestTenant();
     const client = await createTestUser(tenant.id, { email: "ana@example.com", role: "client", password: PASSWORD });
 
@@ -237,6 +239,7 @@ describe("the app's clients", () => {
       name: client.name,
       role: "client",
       tenantId: tenant.id,
+      mustChangePassword: false,
     });
   });
 

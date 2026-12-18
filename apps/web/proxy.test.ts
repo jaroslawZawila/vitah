@@ -39,6 +39,28 @@ describe("proxy matcher", () => {
   });
 });
 
+describe("a password an admin chose", () => {
+  const run = proxy as unknown as (request: NextRequest & { auth: unknown }) => Response;
+  const visit = (path: string, mustChangePassword?: boolean, method = "GET") =>
+    run(Object.assign(new NextRequest(`http://localhost${path}`, { method }), { auth: { user: { mustChangePassword } } }));
+
+  it.each([
+    ["/dashboard", "%2Fdashboard"],
+    ["/dashboard/projects/abc?vista=ofertas", "%2Fdashboard%2Fprojects%2Fabc%3Fvista%3Dofertas"],
+  ])("sends %s to choose one's own first, then back there", (path, next) => {
+    const response = visit(path, true);
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(`http://localhost/password?next=${next}`);
+  });
+
+  it("lets the page to choose it, a server action and everyone else's pages through", () => {
+    expect(visit("/password", true).headers.get("location")).toBeNull();
+    expect(visit("/dashboard/projects", true, "POST").headers.get("location")).toBeNull();
+    expect(visit("/dashboard/projects", false).headers.get("location")).toBeNull();
+  });
+});
+
 /** What the proxy answers for a page: the response's policy, and the one it passes on to the render. */
 function page(url = "http://localhost/dashboard/projects", headers: Record<string, string> = {}) {
   const run = proxy as unknown as (request: NextRequest) => Response;

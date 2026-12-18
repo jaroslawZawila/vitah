@@ -27,7 +27,24 @@ function withScriptPolicy(request: NextRequest) {
   return response;
 }
 
-export default auth(withScriptPolicy);
+/**
+ * Every page gets its script policy; a dashboard page opened by someone whose
+ * password an admin chose (`mustChangePassword`, in the session) sends them to
+ * choose their own first (app/password, which then goes on to that page),
+ * before the page renders or loads anything. Only opening a page (GET): a
+ * server action posted from a tab already open answers as it would.
+ */
+function proxy(request: NextRequest & { auth?: { user?: { mustChangePassword?: boolean } } | null }) {
+  const { pathname, search } = request.nextUrl;
+  if (request.auth?.user?.mustChangePassword && request.method === "GET" && pathname.startsWith("/dashboard")) {
+    const to = new URL("/password", request.nextUrl);
+    to.searchParams.set("next", pathname + search);
+    return NextResponse.redirect(to);
+  }
+  return withScriptPolicy(request);
+}
+
+export default auth(proxy);
 
 export const config = {
   matcher: [

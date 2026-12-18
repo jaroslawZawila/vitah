@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { legalLinks } from "../lib/legal-links";
+import BrandMark, { BrandScreen } from "./components/BrandMark";
 import { LoginForm } from "./components/LoginForm";
 
 export default function LoginPage() {
@@ -8,11 +9,8 @@ export default function LoginPage() {
   const links = legalLinks();
 
   return (
-    <main className="dark relative flex min-h-svh flex-col items-center justify-center bg-grafito px-6 py-10 text-blanco-calido">
-      <div className="flex flex-col items-center text-center">
-        <h1 className="font-sans text-[40px] leading-none font-light tracking-[0.15em] sm:text-[56px]">ViTAH</h1>
-        <p className="mt-3 text-xs tracking-[0.25em] text-verde-oliva-light uppercase">{t("descriptor")}</p>
-      </div>
+    <BrandScreen className="relative">
+      <BrandMark as="h1" large descriptor={t("descriptor")} />
 
       <LoginForm />
 
@@ -33,6 +31,6 @@ export default function LoginPage() {
         )}
         <p>{t("footer", { year })}</p>
       </footer>
-    </main>
+    </BrandScreen>
   );
 }

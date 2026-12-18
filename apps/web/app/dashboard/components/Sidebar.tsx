@@ -18,7 +18,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import ChangePasswordDialog, { type PasswordChangeResult } from "./ChangePasswordDialog";
+import ChangePasswordDialog from "./ChangePasswordDialog";
+import type { PasswordChangeResult } from "./ChangePasswordForm";
 import { PROJECT_TABS } from "./place";
 import TwoStepDialog, { type TwoStepActions } from "./TwoStepDialog";
 import { useActiveInView } from "./useActiveInView";

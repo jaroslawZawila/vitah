@@ -36,7 +36,9 @@ export type UserListItem = Awaited<ReturnType<typeof listUsers>>[number];
 /**
  * Body: { email, name, password, role, phone? }. The portal login finds staff by
  * email alone, so a staff email is unique across tenants (any case). The
- * password must meet the policy (`weak_password` otherwise).
+ * password must meet the policy (`weak_password` otherwise). The admin chose
+ * it and knows it: the portal asks the new user for their own first
+ * (`mustChangePassword`, see ./accounts › replacePassword).
  */
 export async function createUser(ctx: Ctx, input: Record<string, unknown>) {
   requireAdmin(ctx);
@@ -60,6 +62,7 @@ export async function createUser(ctx: Ctx, input: Record<string, unknown>) {
         passwordHash: await hashPassword(password),
         role: userRole,
         phone,
+        mustChangePassword: true,
       })
       .returning({ id: users.id });
 
@@ -139,18 +142,18 @@ export async function updateUser(
 /**
  * An admin sets a new password for another staff user of the tenant, e.g. one
  * forgotten or leaked. Body: { password }, within the policy. Signs that user
- * out everywhere (`replacePassword`). Not for the admin's own: that needs the
- * current password (`changeMyPassword`). The password is only ever stored
- * hashed: it is never returned or logged.
+ * out everywhere (`replacePassword`) and, since the admin knows it, the portal
+ * asks them for their own before anything else (`mustChangePassword`). Not for
+ * the admin's own: that needs the current password (`changeMyPassword`). The
+ * password is only ever stored hashed: it is never returned or logged.
  */
 export async function resetUserPassword(ctx: Ctx, userId: string, input: Record<string, unknown>) {
   requireAdmin(ctx);
   if (userId === ctx.userId) throw invalid("cannot_reset_own_password");
 
   const { password } = parse(passwordSchema, input);
-  // Not flagged: the portal doesn't ask staff for their own yet (the app's clients only).
   const updated = await replacePassword(and(eq(users.id, userId), eq(users.tenantId, ctx.tenantId), isStaffUser), password, {
-    mustChange: false,
+    mustChange: true,
   });
   if (updated.length === 0) throw notFound();
   return { id: userId };
@@ -160,9 +163,20 @@ export async function resetUserPassword(ctx: Ctx, userId: string, input: Record<
 const self = (ctx: Ctx) =>
   and(eq(users.id, ctx.userId), eq(users.tenantId, ctx.tenantId), eq(users.active, true), isStaffUser);
 
-const ME = { id: users.id, name: users.name, email: users.email, role: users.role, language: users.language };
+const ME = {
+  id: users.id,
+  name: users.name,
+  email: users.email,
+  role: users.role,
+  language: users.language,
+  mustChangePassword: users.mustChangePassword,
+};
 
-/** The caller themselves, with their settings. */
+/**
+ * The caller themselves, with their settings. `mustChangePassword`: their
+ * password is one an admin chose (creating the account or resetting it); the
+ * portal shows nothing else until they choose their own (`changeMyPassword`).
+ */
 export async function getMe(ctx: Ctx) {
   const [me] = await db.select(ME).from(users).where(self(ctx));
   if (!me) throw notFound();

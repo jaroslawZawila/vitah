@@ -82,8 +82,8 @@ describe("usersService and clients", () => {
     });
 
     const created = await db.query.users.findFirst({ where: eq(users.email, "new@example.com") });
-    // The portal doesn't ask staff for their own password yet: not flagged.
-    expect(created).toMatchObject({ tenantId: tenant.id, role: "manager", mustChangePassword: false });
+    // The admin chose it: the portal asks the new user for their own first.
+    expect(created).toMatchObject({ tenantId: tenant.id, role: "manager", mustChangePassword: true });
     expect(created?.passwordHash).toMatch(/^\$2[aby]\$/);
   });
 
@@ -179,7 +179,7 @@ describe("usersService: the caller's own settings", () => {
     const ctx: Ctx = { tenantId: tenant.id, userId: viewer.id, role: "viewer" };
 
     // Not chosen yet: the portal follows their browser.
-    expect(await svc.getMe(ctx)).toMatchObject({ id: viewer.id, role: "viewer", language: null });
+    expect(await svc.getMe(ctx)).toMatchObject({ id: viewer.id, role: "viewer", language: null, mustChangePassword: false });
     expect(await svc.updateMe(ctx, { language: "en" })).toMatchObject({ id: viewer.id, language: "en" });
     expect((await reload(viewer.id))?.language).toBe("en");
     expect((await reload(admin.id))?.language).toBeNull();
@@ -293,6 +293,22 @@ describe("changeMyPassword", () => {
     expect(row!.passwordChangedAt).toBeNull();
   });
 
+  it("clears the flag of a password an admin chose, refusing that one again", async () => {
+    const { tenant, ctx: adminCtx } = await setup();
+    const user = await createTestUser(tenant.id, { role: "manager", password: CURRENT });
+    await svc.resetUserPassword(adminCtx, user.id, { password: NEXT });
+    const ctx: Ctx = { tenantId: tenant.id, userId: user.id, role: "manager" };
+    expect(await svc.getMe(ctx)).toMatchObject({ mustChangePassword: true });
+
+    await expect(svc.changeMyPassword(ctx, { currentPassword: NEXT, newPassword: NEXT })).rejects.toMatchObject({
+      code: "same_password",
+    });
+    expect((await reload(user.id))!.mustChangePassword).toBe(true);
+
+    await svc.changeMyPassword(ctx, { currentPassword: NEXT, newPassword: "OwnChoice2027" });
+    expect(await svc.getMe(ctx)).toMatchObject({ mustChangePassword: false });
+  });
+
   it("refuses the same password again", async () => {
     const { tenant } = await setup();
     const user = await createTestUser(tenant.id, { role: "manager", password: NEXT });
@@ -350,7 +366,8 @@ describe("resetUserPassword", () => {
 
     const row = await reload(viewer.id);
     expect(await bcrypt.compare(NEXT, row!.passwordHash!)).toBe(true);
-    expect(row!.mustChangePassword).toBe(false);
+    // The admin knows it: the portal asks the user for their own first.
+    expect(row!.mustChangePassword).toBe(true);
     expect(row!.passwordChangedAt!.getTime()).toBeGreaterThanOrEqual(before);
     // The admin's own sessions carry on.
     expect((await reload(admin.id))?.passwordChangedAt).toBeNull();

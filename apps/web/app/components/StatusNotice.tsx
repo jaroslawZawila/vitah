@@ -1,5 +1,6 @@
 import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import BrandMark, { BrandScreen } from "./BrandMark";
 
 /**
  * Presentational: what a page says when it can't show what was asked for (an
@@ -49,12 +50,9 @@ export default function StatusNotice({
     return <section className={cn(cardVariants(), "items-start gap-3 py-8 sm:px-8 sm:py-10")}>{notice}</section>;
   }
   return (
-    <main className="dark flex min-h-svh flex-col items-center justify-center gap-10 bg-grafito px-4 py-10 text-blanco-calido">
-      <div className="flex flex-col items-center text-center">
-        <p className="font-sans text-[32px] leading-none font-light tracking-[0.15em] sm:text-[40px]">ViTAH</p>
-        {descriptor && <p className="mt-3 text-xs tracking-[0.25em] text-verde-oliva-light uppercase">{descriptor}</p>}
-      </div>
+    <BrandScreen className="gap-10 px-4">
+      <BrandMark descriptor={descriptor} />
       <section className="flex w-full max-w-[480px] flex-col items-center gap-3 text-center">{notice}</section>
-    </main>
+    </BrandScreen>
   );
 }

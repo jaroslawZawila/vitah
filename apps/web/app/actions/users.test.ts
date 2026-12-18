@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db, eq, users } from "@repo/db";
 import { createTestTenant, createTestUser, resetDatabase } from "@repo/db/testing";
 import { signInAs } from "../../test/session";
-import { changePasswordAction, getUsers, resetUserPasswordAction, setLanguageAction, updateUserPhoneAction } from "./users";
+import {
+  changePasswordAction,
+  getUsers,
+  resetUserPasswordAction,
+  setLanguageAction,
+  updateUserPhoneAction,
+} from "./users";
 import { TO_FORBIDDEN, TO_LOGIN } from "../../test/navigation";
 
 vi.mock("@repo/auth/context", async () => (await import("../../test/session")).sessionMock);
@@ -221,6 +227,8 @@ describe("resetUserPasswordAction", () => {
 
     expect(await hasPassword(viewer.id, NEXT)).toBe(true);
     expect((await reload(viewer.id)).passwordChangedAt).toBeInstanceOf(Date);
+    // The admin knows it: the portal asks the user for their own first.
+    expect((await reload(viewer.id)).mustChangePassword).toBe(true);
     expect((await reload(admin.id)).passwordChangedAt).toBeNull();
     expect(revalidatePath).toHaveBeenCalledWith("/dashboard/users");
     // The admin's own session is not touched.

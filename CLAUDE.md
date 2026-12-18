@@ -220,7 +220,8 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
 - `NEXTAUTH_SECRET` + `POSTGRES_URL` required in each app's `.env.local`
 - Login page is `/`, authenticated users redirect to `/dashboard` (which redirects to `/dashboard/projects`)
 - `proxy.ts` runs for every route except `/api/auth/*`, `/api/mobile/*`, `/api/v1/*`, `/api/health`, `/api/csp-report` and static assets: it reads the
-  session (the 60 s re-check), sends a signed-in user from `/` to the dashboard and sets the page's script policy (see Operations). It does **not** turn a
+  session (the 60 s re-check), sends a signed-in user from `/` to the dashboard (and one whose password an admin chose
+  from the dashboard to `/password`) and sets the page's script policy (see Operations). It does **not** turn a
   signed-out visitor away: next-auth calls our handler even when `authorized` says no. The pages do that themselves (the dashboard layout, `read()` /
   `requireSession`, every server action via `getSessionContext()`), and the API routes authenticate per request: a new page or action must too
 - User roles: `admin`, `manager`, `viewer` (staff, portal only) and `client` (homeowner, mobile app only) — Postgres enum. Use `isStaffUser` / `isClientUser` / `STAFF_ROLES` from `@repo/db`. `Ctx` is staff-only: client tokens are rejected by `/api/v1`
@@ -245,8 +246,12 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   (`replacePassword`'s `mustChange`, said at every call): the app opens on Cambiar contraseña until the client picks
   their own (`user.mustChangePassword` in `POST /api/mobile/auth`, `password?required=1`; the same one again is
   `same_password`), and an approval is refused meanwhile (409 `password_change_required`; an answer already recorded
-  is still given back); changing it oneself clears it. Staff are not flagged: the portal doesn't ask them yet.
-  Existing accounts start at false. Prod SQL (before the code):
+  is still given back); changing it oneself clears it. Staff the same: an admin creating a staff account or resetting
+  its password flags it; the flag rides in the session (`JWT.mustChangePassword`, set at sign-in from the credentials
+  row and by the 60 s re-check) and `proxy.ts` sends every `/dashboard` page to `/password` ("Elige tu contraseña",
+  `app/password/`, the temporary one as the current; then on to the page asked for, `?next=`) until they choose their own, which signs the browser in again
+  without it (`mustChangePassword` also on `GET /api/v1/me`). The gate is the portal's: server actions and `/api/v1`
+  don't refuse meanwhile. Existing accounts start at false. Prod SQL (before the code):
   `packages/db/sql/2026-12-16-2100-user-must-change-password.sql`
 - Two-step sign-in for staff (TOTP, optional, self-enrolled in the rail's settings; `packages/core/src/{totp,mfa,
   mfa-secret}.ts`, table `user_mfa`): the secret is AES-256-GCM encrypted with a key derived from `NEXTAUTH_SECRET`

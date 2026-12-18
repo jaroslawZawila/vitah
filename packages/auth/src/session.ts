@@ -17,25 +17,29 @@ export const SESSION_RECHECK_MS = 60 * 1000;
  */
 export function signedInToken(
   token: JWT,
-  user: Pick<JWT, "role" | "tenantId" | "mfa">,
+  user: Pick<JWT, "role" | "tenantId" | "mfa"> & { mustChangePassword?: boolean },
   now = Date.now(),
 ): JWT {
-  const { mfa: _, ...rest } = token;
+  const { mfa: _, mustChangePassword: __, ...rest } = token;
   return {
     ...rest,
     role: user.role,
     tenantId: user.tenantId,
     ...(user.mfa === true ? { mfa: true } : {}),
+    ...passwordFlag(user.mustChangePassword),
     checkedAt: now,
     authAt: now,
   };
 }
 
+/** JWT.mustChangePassword: only there when true. */
+const passwordFlag = (must: boolean | undefined) => (must === true ? { mustChangePassword: true as const } : {});
+
 /**
  * A portal session token on a later use: re-reads the user when the last
  * check is older than SESSION_RECHECK_MS, so a deactivated user (or tenant),
  * or one whose password changed after this session signed in, is signed out
- * (null), and a changed role applies, within a minute.
+ * (null), and a changed role (or `mustChangePassword`) applies, within a minute.
  *
  * A session from before the change still passes for PASSWORD_CHANGE_GRACE_MS
  * after it (`revokedByPasswordChange`), but that is not noted as a check: it
@@ -51,5 +55,6 @@ export async function refreshSessionToken(token: JWT, now = Date.now()): Promise
   if (revokedAt(now)) return null;
   // Not yet, but it will be once the grace is over: passes as it is until then.
   if (revokedAt(Infinity)) return token;
-  return { ...token, role: current.role, checkedAt: now };
+  const { mustChangePassword: _, ...rest } = token;
+  return { ...rest, role: current.role, ...passwordFlag(current.mustChangePassword), checkedAt: now };
 }

@@ -76,6 +76,7 @@ const result = NextAuth({
         session.user.role = token.role;
         session.user.tenantId = token.tenantId;
         session.user.mfa = token.mfa === true;
+        session.user.mustChangePassword = token.mustChangePassword === true;
       }
       return session;
     },
