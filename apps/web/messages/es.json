@@ -25,7 +25,8 @@
     "footer": "© {year} ViTAH. Todos los derechos reservados.",
     "legal": "Información legal",
     "legalNotice": "Aviso legal",
-    "privacy": "Privacidad"
+    "privacy": "Privacidad",
+    "collection": "Ver la colección de viviendas"
   },
   "dashboard": {
     "welcome": "Bienvenido a ViTAH Control 360",
@@ -4718,6 +4719,27 @@
         "executed": "Ejecutada por el banco",
         "rejected": "Rechazada"
       }
+    }
+  },
+  "collection": {
+    "title": "Colección",
+    "intro": "Viviendas ViTAH que puedes recorrer en 3D desde el navegador, a cualquier hora del día y con cada colección de acabados.",
+    "enter": "Entrar en el recorrido",
+    "download": "Descarga de unos {size}",
+    "back": "Volver al acceso",
+    "homes": {
+      "unifamiliar": {
+        "name": "Vivienda unifamiliar de dos plantas",
+        "description": "Planta baja y primera, con jardín, porche y terrazas.",
+        "facts": "4 dormitorios · 2 baños · 4 colecciones de acabados"
+      }
+    },
+    "viewer": {
+      "title": "Recorrido 3D · {name} · ViTAH",
+      "back": "← Colección",
+      "downloading": "Descargando la vivienda… {percent} %",
+      "failed": "No se pudo descargar la vivienda. Comprueba la conexión y vuelve a cargar la página.",
+      "crashed": "No se pudo abrir el recorrido 3D ({reason}). Prueba con otro navegador o dispositivo."
     }
   }
 }

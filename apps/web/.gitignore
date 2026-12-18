@@ -35,3 +35,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 /.swc
+
+# The collection's 3D tours: the generator's exports and the files built from them (collection/README.md)
+/collection/source/
+/public/coleccion-assets/

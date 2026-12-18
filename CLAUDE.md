@@ -820,6 +820,29 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   `empresas/[id]` ficha + `editar`, `trabajadores`, `trabajadores/nuevo`, `trabajadores/[id]`); API `/api/v1/subcontractors/**`.
   `pnpm db:seed` adds eight fictional companies on VTH-26-001. Prod SQL: `packages/db/sql/2026-10-subcontractors.sql`
 
+### Colección (public 3D tours of homes)
+
+- The login page links to `/coleccion` ("Ver la colección de viviendas"), a translated list of homes
+  (`app/coleccion/page.tsx`, `HOMES` in `homes.ts`, text in `collection`), each opening its 3D tour at
+  `/coleccion/<slug>`. Both work signed out. Web-only. The houses are **anonymised**: no owner, address, town or plot
+  in a slug, a text or a file name (`route.test.ts` checks the tours)
+- A tour comes from the 3D generator as one self-contained HTML file (three.js + everything inlined, about 17 MB). It
+  is never served or committed (`collection/source/`, git-ignored). `node collection/build.mjs <html> <slug>` splits it
+  into files named by their content (the viewer, patched by `VIEWER_PATCHES` to read its data through the page's
+  loader, and each patch must match exactly once; the geometry; the textures in packs: shared + one per finish style's
+  lighting) under `public/coleccion-assets/<slug>/` (git-ignored), and writes the manifest
+  `app/coleccion/homes/<slug>.ts` (committed: the export's markup and CSS). `collection/upload.mjs` puts the files in
+  the collection's **public** Blob store (not the documents' private one), cached for a year. Steps in
+  `collection/README.md`
+- `/coleccion/<slug>` is a route handler serving a document of its own (`[slug]/document.ts`; not a React page: the
+  viewer's CSS would leak into the portal's), its style and scripts with the request's nonce. The inline loader
+  (`[slug]/boot.ts`, `window.__V`) starts every download the first view needs at once (the default style's lighting
+  only, or `?estilo=`'s; another style's when picked) and shows their progress on the export's bar. The tour is
+  Spanish only: its controls and rooms come from the export
+- Where the files are: `COLLECTION_ASSETS_URL` (https, read per request; `lib/collection-assets.ts`), its origin added
+  to the page policy's `connect-src` by `proxy.ts`; in development `public/coleccion-assets`. Unset elsewhere, the
+  collection is hidden (no login link, 404)
+
 ### App errors and releases (apps/mobile)
 
 - The app reports its own errors to `POST /api/mobile/client-error` (with or without a token; one `mobile.client_error`
@@ -1057,6 +1080,7 @@ NEXTAUTH_SECRET=<generated-secret>
 POSTGRES_URL=postgres://vitah:vitah_dev@localhost:4432/vitah   # local Docker default
 BLOB_READ_WRITE_TOKEN=<token of a private Blob store>           # apps/web only, for documents
 ANTHROPIC_API_KEY=<key>                                         # apps/web only, for the AI budget draft
+COLLECTION_ASSETS_URL=<public Blob store URL>/coleccion         # apps/web only, optional: the 3D tours (Colección)
 ```
 
 On Vercel, `POSTGRES_URL` is injected automatically from the linked Vercel Postgres store, and Blob

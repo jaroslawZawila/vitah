@@ -79,10 +79,13 @@ export const PAGE_HEADERS = [
  * React's debugging, inline <style> for the error overlay); production never
  * gets `'unsafe-eval'`.
  *
+ * `connect` adds an origin the pages fetch from: the collection's 3D tours'
+ * files (lib/collection-assets.ts), when they are in the public Blob store.
+ *
  * @param {string} nonce
- * @param {{ dev?: boolean }} [options]
+ * @param {{ dev?: boolean, connect?: string | null }} [options]
  */
-export function pagePolicy(nonce, { dev = false } = {}) {
+export function pagePolicy(nonce, { dev = false, connect = null } = {}) {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
@@ -92,13 +95,23 @@ export function pagePolicy(nonce, { dev = false } = {}) {
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    "connect-src 'self' https://vercel.com",
+    `connect-src 'self' https://vercel.com${connect ? ` ${connect}` : ""}`,
     "frame-src 'self'",
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     ...PAGE_RULES,
     `report-uri ${CSP_REPORT_PATH}`,
   ].join("; ");
+}
+
+/**
+ * The nonce proxy.ts put in a page request's policy (pagePolicy), for a route
+ * that writes its own page (the collection's tours); null without one.
+ *
+ * @param {Headers} headers
+ */
+export function nonceOf(headers) {
+  return /'nonce-([^']+)'/.exec(headers.get(SCRIPT_POLICY_HEADER) ?? "")?.[1] ?? null;
 }
 
 /**

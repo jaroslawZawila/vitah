@@ -1,5 +1,6 @@
 import { auth } from "./auth";
 import { NextResponse, type NextRequest } from "next/server";
+import { collectionAssetsOrigin } from "./lib/collection-assets";
 import { SCRIPT_POLICY_HEADER, pagePolicy } from "./lib/security-headers.js";
 
 /** 128 random bits, base64: a fresh one for every page request. */
@@ -15,9 +16,13 @@ function newNonce() {
  * this one.
  */
 function withScriptPolicy(request: NextRequest) {
-  // Set by Next itself (`next dev`), not a build input.
-  // eslint-disable-next-line turbo/no-undeclared-env-vars
-  const policy = pagePolicy(newNonce(), { dev: process.env.NODE_ENV === "development" });
+  const policy = pagePolicy(newNonce(), {
+    // Set by Next itself (`next dev`), not a build input.
+    // eslint-disable-next-line turbo/no-undeclared-env-vars
+    dev: process.env.NODE_ENV === "development",
+    // Only the collection's tours fetch from their store.
+    connect: request.nextUrl.pathname.startsWith("/coleccion/") ? collectionAssetsOrigin() : null,
+  });
   const headers = new Headers(request.headers);
   headers.delete("content-security-policy");
   headers.delete("content-security-policy-report-only");
