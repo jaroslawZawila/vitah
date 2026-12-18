@@ -25,8 +25,7 @@
     "footer": "© {year} ViTAH. All rights reserved.",
     "legal": "Legal information",
     "legalNotice": "Legal notice",
-    "privacy": "Privacy",
-    "collection": "See the collection of homes"
+    "privacy": "Privacy"
   },
   "dashboard": {
     "welcome": "Welcome to ViTAH Control 360",
@@ -4719,27 +4718,6 @@
         "executed": "Executed by the bank",
         "rejected": "Rejected"
       }
-    }
-  },
-  "collection": {
-    "title": "Collection",
-    "intro": "ViTAH homes you can walk through in 3D in your browser, at any time of day and with each collection of finishes.",
-    "enter": "Start the tour",
-    "download": "About {size} to download",
-    "back": "Back to sign-in",
-    "homes": {
-      "unifamiliar": {
-        "name": "Two-storey detached house",
-        "description": "Ground and first floor, with a garden, porch and terraces.",
-        "facts": "4 bedrooms · 2 bathrooms · 4 collections of finishes"
-      }
-    },
-    "viewer": {
-      "title": "3D tour · {name} · ViTAH",
-      "back": "← Collection",
-      "downloading": "Downloading the home… {percent} %",
-      "failed": "The home could not be downloaded. Check the connection and reload the page.",
-      "crashed": "The 3D tour could not open ({reason}). Try another browser or device."
     }
   }
 }

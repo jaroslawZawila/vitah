@@ -17,23 +17,6 @@ function renderPage() {
   );
 }
 
-describe("the login page's link to the collection", () => {
-  it("shows once the tours have somewhere to load from", () => {
-    vi.stubEnv("COLLECTION_ASSETS_URL", "https://abc123.public.blob.vercel-storage.com/coleccion");
-    renderPage();
-
-    expect(screen.getByRole("link", { name: "Ver la colección de viviendas" })).toHaveAttribute("href", "/coleccion");
-  });
-
-  it("is hidden until then", () => {
-    vi.stubEnv("COLLECTION_ASSETS_URL", "");
-    vi.stubEnv("NODE_ENV", "production");
-    renderPage();
-
-    expect(screen.queryByRole("link", { name: "Ver la colección de viviendas" })).toBeNull();
-  });
-});
-
 describe("the login page's legal links", () => {
   it("links to the legal notice and the privacy policy set for the deployment", () => {
     vi.stubEnv("LEGAL_NOTICE_URL", "https://vitah.es/aviso-legal");

@@ -119,18 +119,6 @@ describe("the pages' script policy", () => {
     expect(forwarded("content-security-policy-report-only")).not.toContain("attacker");
   });
 
-  it("lets a collection's tour fetch its files from their store, and no other page", () => {
-    vi.stubEnv("COLLECTION_ASSETS_URL", "https://abc123.public.blob.vercel-storage.com/coleccion");
-    expect(page("http://localhost/coleccion/vivienda-unifamiliar").policy).toContain(
-      "connect-src 'self' https://vercel.com https://abc123.public.blob.vercel-storage.com;",
-    );
-    expect(page().policy).toContain("connect-src 'self' https://vercel.com;");
-    expect(page("http://localhost/coleccion").policy).toContain("connect-src 'self' https://vercel.com;");
-
-    vi.stubEnv("COLLECTION_ASSETS_URL", "");
-    expect(page("http://localhost/coleccion/vivienda-unifamiliar").policy).toContain("connect-src 'self' https://vercel.com;");
-  });
-
   it("keeps the request's other headers for the render", () => {
     const { forwarded } = page(undefined, { "accept-language": "en" });
     expect(forwarded("accept-language")).toBe("en");
