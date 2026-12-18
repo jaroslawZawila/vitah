@@ -72,6 +72,8 @@ export type SubcontractorDoc = {
   current: SubcontractorDocVersion | null;
   /** Every version, newest first (only on a company's or worker's own page). */
   versions: SubcontractorDocVersion[];
+  /** Whether this user may open its files (`canOpenDocument`: health data only for admins and managers). */
+  canOpen: boolean;
 };
 
 /** The documents the Empresas table shows a column for. */

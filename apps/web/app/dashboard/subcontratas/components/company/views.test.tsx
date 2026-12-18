@@ -44,6 +44,7 @@ const doc = (overrides: Partial<SubcontractorDoc>): SubcontractorDoc => ({
   requestedAt: null,
   current: null,
   versions: [],
+  canOpen: true,
   ...overrides,
 });
 

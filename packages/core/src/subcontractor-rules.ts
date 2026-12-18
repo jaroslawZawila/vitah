@@ -78,6 +78,11 @@ export type DocumentRequirement = {
   validityMonths: number | null;
   /** Worker documents: the section of the worker's page they're listed in. */
   group?: WorkerDocGroup;
+  /**
+   * The file is health data (GDPR art. 9): only those who may see health data open it (`canOpenDocument`).
+   * Everyone else still sees its state and dates.
+   */
+  healthData?: true;
 };
 
 export const WORKER_DOC_GROUPS = ["hiring", "tpc", "training", "health", "ppe"] as const;
@@ -110,8 +115,15 @@ export const SUBCONTRACTOR_REQUIREMENTS = [
   { id: "formacion_pemp", scope: "worker", mandatory: false, validityMonths: 60, group: "training" },
   { id: "formacion_maquinaria", scope: "worker", mandatory: false, validityMonths: null, group: "training" },
   { id: "info_riesgos", scope: "worker", mandatory: true, validityMonths: null, group: "health" },
-  { id: "aptitud_medica", scope: "worker", mandatory: false, validityMonths: 12, group: "health" },
-  { id: "renuncia_vigilancia_salud", scope: "worker", mandatory: false, validityMonths: null, group: "health" },
+  { id: "aptitud_medica", scope: "worker", mandatory: false, validityMonths: 12, group: "health", healthData: true },
+  {
+    id: "renuncia_vigilancia_salud",
+    scope: "worker",
+    mandatory: false,
+    validityMonths: null,
+    group: "health",
+    healthData: true,
+  },
   { id: "entrega_epis", scope: "worker", mandatory: true, validityMonths: null, group: "ppe" },
 ] as const satisfies readonly DocumentRequirement[];
 
@@ -122,6 +134,16 @@ const BY_ID = new Map<string, DocumentRequirement>(SUBCONTRACTOR_REQUIREMENTS.ma
 export function requirement(id: string): DocumentRequirement | undefined {
   return BY_ID.get(id);
 }
+
+/**
+ * Who may see workers' health data (GDPR art. 9): admins and managers, the site managers who check a worker's
+ * fitness. Its own rule, not "may edit Subcontratas", so widening one never widens the other.
+ */
+export const canSeeHealthData = (role: string) => role === "admin" || role === "manager";
+
+/** Whether a role may open a document's files: any staff user, except health data (`canSeeHealthData`). */
+export const canOpenDocument = (requirementId: string, role: string) =>
+  canSeeHealthData(role) || !requirement(requirementId)?.healthData;
 
 export const requirementsFor = (scope: RequirementScope) =>
   SUBCONTRACTOR_REQUIREMENTS.filter((r) => r.scope === scope);

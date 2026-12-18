@@ -25,6 +25,7 @@ import {
   DOC_PILLARS,
   MANDATORY_COMPANY_REQUIREMENTS,
   MAX_CHAIN_LEVEL,
+  canOpenDocument,
   defaultExpiry,
   docState,
   isValid,
@@ -437,7 +438,7 @@ export async function getSubcontractor(ctx: Ctx, subcontractorId: string): Promi
   const names = await userNames(ctx.tenantId, [...versions.values()].flat());
   const docOf = (projectId: string | null, req: DocumentRequirement) => {
     const doc = net.doc(row.id, null, projectId, req.id);
-    return toDoc(req, { workerId: null, projectId }, doc, (doc && versions.get(doc.id)) ?? [], names, net.today);
+    return toDoc(req, { workerId: null, projectId }, doc, (doc && versions.get(doc.id)) ?? [], names, net.today, ctx.role);
   };
 
   const documents = requirementsFor("company").map((req) => docOf(null, req));
@@ -473,7 +474,7 @@ export async function getSubcontractor(ctx: Ctx, subcontractorId: string): Promi
     documents,
     assignments,
     workers: net.workersOf(row.id).map((w) => workerListItem(net, w, row)),
-    history: history(await audit, row.id, net, documents),
+    history: history(await audit, row.id, net, documents, ctx.role),
     canManage: manage,
   };
 }
@@ -505,6 +506,7 @@ function history(
   subcontractorId: string,
   net: Network,
   documents: SubcontractorDetail["documents"],
+  role: string,
 ): SubcontractorAuditEntry[] {
   const workerNames = new Map(net.workers.map((w) => [w.id, workerName(w)]));
   const entries: SubcontractorAuditEntry[] = rows.map((r) => ({
@@ -513,7 +515,7 @@ function history(
     action: r.action,
     userName: r.userName ?? r.userEmail,
     workerName: r.workerId ? (workerNames.get(r.workerId) ?? null) : null,
-    detail: r.detail,
+    detail: shownDetail(r.detail, role),
   }));
   for (const doc of documents) {
     const mandatory = requirement(doc.requirementId)?.mandatory;
@@ -528,6 +530,13 @@ function history(
     });
   }
   return entries.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** An entry's detail without the reason given on a health document, for those who may not open it. */
+function shownDetail(detail: Record<string, unknown>, role: string) {
+  const { requirementId } = detail;
+  if (typeof requirementId !== "string" || !("reason" in detail) || canOpenDocument(requirementId, role)) return detail;
+  return Object.fromEntries(Object.entries(detail).filter(([key]) => key !== "reason"));
 }
 
 // ─── Documents ───────────────────────────────────────────────────────────────
@@ -814,10 +823,11 @@ export async function requestDocuments(ctx: Ctx, subcontractorId: string, input:
   return { subcontractorId };
 }
 
-/** One version's PDF, for the tenant's staff. */
+/** One version's PDF, for the tenant's staff; health data only for those who may see it (`canOpenDocument`), else 403. */
 export async function openDocumentVersion(ctx: Ctx, subcontractorId: string, versionId: string): Promise<StoredFile> {
-  const [row] = await db
+  const [found] = await db
     .select({
+      requirementId: subcontractorDocuments.requirementId,
       pathname: subcontractorDocumentVersions.pathname,
       filename: subcontractorDocumentVersions.filename,
       sizeBytes: subcontractorDocumentVersions.sizeBytes,
@@ -832,7 +842,9 @@ export async function openDocumentVersion(ctx: Ctx, subcontractorId: string, ver
         liveDocument(ctx.tenantId),
       ),
     );
-  if (!row) fail("not_found");
+  if (!found) fail("not_found");
+  const { requirementId, ...row } = found;
+  if (!canOpenDocument(requirementId, ctx.role)) fail("forbidden");
   return openStoredFile({ ...row, contentType: "application/pdf" });
 }
 
@@ -949,7 +961,9 @@ export async function exportDossier(
       const worker = doc.workerId ? net.workersById.get(doc.workerId) : undefined;
       const workerName = worker ? `${worker.surnames}, ${worker.firstName}` : "";
       index.push([c.legalName, c.taxId, status, workerName, doc.requirementId, state, String(version?.version ?? ""), version?.expiresAt ?? ""]);
-      if (!version || !net.validVersion(doc)) continue;
+      // Listed in the index, but a health document's file only for those who may open it (today requireEditor
+      // admits no one else: this keeps it so if the dossier is ever opened to more roles).
+      if (!version || !net.validVersion(doc) || !canOpenDocument(doc.requirementId, ctx.role)) continue;
       // The DNI keeps namesakes apart.
       const sub = worker
         ? `trabajadores/${zipName(`${workerName} (${worker.idDocument})`)}`

@@ -27,6 +27,7 @@ import { TEMPLATE_CHAPTERS } from "./budget-template";
 import { todayInSpain } from "./obra-calc";
 import type { Ctx } from "./context";
 import {
+  canOpenDocument,
   companyStatus,
   docState,
   isValid,
@@ -465,12 +466,16 @@ export const hasBookEntry = (a: Pick<AssignmentRow, "bookOrder" | "bookDate">) =
 export const userNames = (tenantId: string, versions: VersionRow[]) =>
   userNamesById(tenantId, versions.flatMap((v) => [v.uploadedById, v.reviewedById]));
 
-export function toVersion(row: VersionRow, names: Map<string, string>): SubcontractorDocVersion {
+/**
+ * One version as the user sees it. One whose file they may not open (`canOpen` false: health data) comes without
+ * what may itself say something of the worker's health: its file's name and the reason it was rejected.
+ */
+export function toVersion(row: VersionRow, names: Map<string, string>, canOpen = true): SubcontractorDocVersion {
   const name = (id: string | null) => (id ? (names.get(id) ?? null) : null);
   return {
     id: row.id,
     version: row.version,
-    filename: row.filename,
+    filename: canOpen ? row.filename : `v${row.version}.pdf`,
     sizeBytes: row.sizeBytes,
     issuedAt: row.issuedAt,
     expiresAt: row.expiresAt,
@@ -479,7 +484,7 @@ export function toVersion(row: VersionRow, names: Map<string, string>): Subcontr
     outcome: row.reviewedAt ? (row.rejectReason ? "rejected" : "validated") : null,
     reviewedBy: name(row.reviewedById),
     reviewedAt: row.reviewedAt?.toISOString() ?? null,
-    rejectReason: row.rejectReason,
+    rejectReason: canOpen ? row.rejectReason : null,
   };
 }
 
@@ -490,8 +495,10 @@ export function toDoc(
   versions: VersionRow[],
   names: Map<string, string>,
   today: string,
+  role: string,
 ): SubcontractorDoc {
   const current = versions[0];
+  const canOpen = canOpenDocument(req.id, role);
   const { state, daysLeft } = docState(
     req.id,
     doc && { status: doc.status, expiresAt: current?.expiresAt ?? null },
@@ -507,10 +514,11 @@ export function toDoc(
     daysLeft,
     issuedAt: current?.issuedAt ?? null,
     expiresAt: current?.expiresAt ?? null,
-    notApplicableReason: doc?.notApplicableReason ?? null,
+    notApplicableReason: canOpen ? (doc?.notApplicableReason ?? null) : null,
     requestedAt: doc?.requestedAt?.toISOString() ?? null,
-    current: current ? toVersion(current, names) : null,
-    versions: versions.map((v) => toVersion(v, names)),
+    current: current ? toVersion(current, names, canOpen) : null,
+    versions: versions.map((v) => toVersion(v, names, canOpen)),
+    canOpen,
   };
 }
 

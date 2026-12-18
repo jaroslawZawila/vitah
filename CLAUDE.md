@@ -804,7 +804,11 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   code goes live (every read of those tables names the columns)
 - Documents are versioned: an upload adds an immutable version (private Blob store); validate / reject (with reason)
   act on the current one. Every write goes to `subcontractor_audit` (the ficha's Historial)
-- Admins and managers (contractor, jefe de obra) write; viewers read with masked CIF/DNI. No subcontractor portal login yet
+- Admins and managers (contractor, jefe de obra) write; viewers read with masked CIF/DNI. A worker's health documents
+  (`healthData` in the template: `aptitud_medica`, `renuncia_vigilancia_salud`; GDPR art. 9) open only for those who
+  may see health data, admins and managers (`canSeeHealthData`, its own rule, not `canEdit`; `canOpenDocument`,
+  `SubcontractorDoc.canOpen`): anyone else still sees their state and dates, the version download answers 403 and the
+  CAE dossier leaves their files out. A new way to serve a version's file must check it. No subcontractor portal login yet
 - A material supplier (`supplies_only`, for Compras) has no CAE: no documents, workers or obra assignments
   (`supplies_only` error), never in the attention list or the status counts
 - Portal: rail group "Red" › Subcontratas (`dashboard/subcontratas/`: `empresas`, `empresas/nueva` wizard,

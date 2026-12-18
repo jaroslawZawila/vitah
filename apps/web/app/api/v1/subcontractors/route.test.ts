@@ -269,6 +269,31 @@ describe("/api/v1/subcontractors", () => {
     expect((await listWorkers(apiRequest(null, { query: "?page=1" }))).status).toBe(401);
   });
 
+  it("serves a worker's medical document to admins and managers only", async () => {
+    const { tenant, token } = await setup();
+    const id = await createCompany(token);
+    const created = await createWorker(
+      apiRequest(token, {
+        method: "POST",
+        body: { subcontractorId: id, firstName: "Iván", surnames: "Gómez Ruiz", idDocument: "72145836B" },
+      }),
+    );
+    const { id: workerId } = (await created.json()) as { id: string };
+    const uploaded = await upload(
+      apiRequest(token, { method: "POST", body: pdfForm("aptitud_medica", { workerId }) }),
+      routeParams({ id }),
+    );
+    const { versionId } = (await uploaded.json()) as { versionId: string };
+    const { token: viewerToken } = await staffToken(tenant.id, "viewer");
+
+    const served = await version(apiRequest(token), routeParams({ id, versionId }));
+    expect(served.status).toBe(200);
+    expect(served.headers.get("cache-control")).toBe("private, no-store");
+    const refused = await version(apiRequest(viewerToken), routeParams({ id, versionId }));
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toEqual({ error: "forbidden" });
+  });
+
   it("keeps viewers to reading and tenants apart", async () => {
     const { token } = await setup();
     const id = await createCompany(token);

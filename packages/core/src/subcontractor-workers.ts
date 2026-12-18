@@ -155,7 +155,7 @@ export async function getWorker(ctx: Ctx, workerId: string): Promise<WorkerDetai
     companyStatus: net.status(company.id).status,
     documents: WORKER_REQUIREMENTS.map((req) => {
       const doc = net.doc(company.id, row.id, null, req.id);
-      return toDoc(req, { workerId: row.id, projectId: null }, doc, (doc && versions.get(doc.id)) ?? [], names, net.today);
+      return toDoc(req, { workerId: row.id, projectId: null }, doc, (doc && versions.get(doc.id)) ?? [], names, net.today, ctx.role);
     }),
     access: net.access(row),
     obras: net.assignmentsOf(company.id).map((a) => ({

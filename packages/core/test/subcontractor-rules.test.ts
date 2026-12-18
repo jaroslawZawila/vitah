@@ -4,6 +4,7 @@ import {
   SUBCONTRACTOR_REQUIREMENTS,
   addMonths,
   alertDays,
+  canOpenDocument,
   companyStatus,
   daysBetween,
   defaultExpiry,
@@ -335,5 +336,15 @@ describe("nextStateChange", () => {
         }
       }
     }
+  });
+});
+
+describe("canOpenDocument", () => {
+  it("keeps only the medical documents' files from anyone but admins and managers", () => {
+    const closedTo = (role: string) => SUBCONTRACTOR_REQUIREMENTS.filter((r) => !canOpenDocument(r.id, role)).map((r) => r.id);
+    expect(closedTo("admin")).toEqual([]);
+    expect(closedTo("manager")).toEqual([]);
+    expect(closedTo("viewer")).toEqual(["aptitud_medica", "renuncia_vigilancia_salud"]);
+    expect(closedTo("administration")).toEqual(["aptitud_medica", "renuncia_vigilancia_salud"]);
   });
 });

@@ -37,6 +37,7 @@ const pssAdhesion: SubcontractorDoc = {
   requestedAt: null,
   current: null,
   versions: [],
+  canOpen: true,
 };
 
 const projects: ProjectOption[] = [

@@ -38,6 +38,7 @@ const doc = (requirementId: string): SubcontractorDoc => {
     requestedAt: null,
     current: null,
     versions: [],
+    canOpen: true,
   };
 };
 

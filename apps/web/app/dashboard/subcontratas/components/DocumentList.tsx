@@ -2,8 +2,8 @@
 
 import { Fragment, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, Eye, Upload } from "lucide-react";
-import { requirement, type SubcontractorDoc, type SubcontractorKind } from "@repo/core/contract";
+import { ChevronDown, Eye, Lock, Upload } from "lucide-react";
+import { requirement, type SubcontractorDoc, type SubcontractorDocVersion, type SubcontractorKind } from "@repo/core/contract";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
@@ -60,6 +60,10 @@ export default function DocumentList({
   const name = useRequirementName();
   const basis = useRequirementBasis();
   const { date } = useDates();
+  const versionLine = (v: SubcontractorDocVersion) =>
+    v.uploadedBy
+      ? t("versionLine", { version: v.version, date: date(v.uploadedAt), user: v.uploadedBy })
+      : t("versionLineAnonymous", { version: v.version, date: date(v.uploadedAt) });
   const [open, setOpen] = useState<string | null>(null);
 
   return (
@@ -144,17 +148,23 @@ export default function DocumentList({
                     <TableCell className={phone.full}>
                       {/* Wraps onto a second line rather than run past the card. */}
                       <div className="flex flex-wrap gap-1.5 md:justify-end">
-                        {current && (
-                          <a
-                            className={buttonVariants({ variant: "ghost", size: "sm" })}
-                            href={versionUrl(subcontractorId, current.id)}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            <Eye aria-hidden />
-                            {t("view")}
-                          </a>
-                        )}
+                        {current &&
+                          (doc.canOpen ? (
+                            <a
+                              className={buttonVariants({ variant: "ghost", size: "sm" })}
+                              href={versionUrl(subcontractorId, current.id)}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              <Eye aria-hidden />
+                              {t("view")}
+                            </a>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 self-center text-meta text-muted-foreground">
+                              <Lock aria-hidden className="size-3.5" />
+                              {t("healthRestricted")}
+                            </span>
+                          ))}
                         {canManage && doc.status === "uploaded" && (
                           <>
                             <Button type="button" size="sm" disabled={busy} onClick={() => handlers.onValidate(doc)}>
@@ -191,15 +201,21 @@ export default function DocumentList({
                         <ul className="m-0 flex list-none flex-col gap-1 p-0 text-meta text-muted-foreground">
                           {doc.versions.map((v) => (
                             <li key={v.id}>
-                              <a className={cn("text-foreground underline-offset-2 hover:underline", touchLink)} href={versionUrl(subcontractorId, v.id)} target="_blank" rel="noreferrer">
-                                {v.uploadedBy
-                                  ? t("versionLine", { version: v.version, date: date(v.uploadedAt), user: v.uploadedBy })
-                                  : t("versionLineAnonymous", { version: v.version, date: date(v.uploadedAt) })}
-                              </a>
+                              {doc.canOpen ? (
+                                <a className={cn("text-foreground underline-offset-2 hover:underline", touchLink)} href={versionUrl(subcontractorId, v.id)} target="_blank" rel="noreferrer">
+                                  {versionLine(v)}
+                                </a>
+                              ) : (
+                                versionLine(v)
+                              )}
                               {v.outcome === "validated" &&
                                 ` · ${t("validatedLine", { date: date(v.reviewedAt), user: v.reviewedBy ?? "—" })}`}
                               {v.outcome === "rejected" &&
-                                ` · ${t("rejectedLine", { date: date(v.reviewedAt), user: v.reviewedBy ?? "—", reason: v.rejectReason ?? "" })}`}
+                                ` · ${
+                                  v.rejectReason
+                                    ? t("rejectedLine", { date: date(v.reviewedAt), user: v.reviewedBy ?? "—", reason: v.rejectReason })
+                                    : t("rejectedLineHidden", { date: date(v.reviewedAt), user: v.reviewedBy ?? "—" })
+                                }`}
                             </li>
                           ))}
                         </ul>

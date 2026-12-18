@@ -556,6 +556,68 @@ describe("workers", () => {
     expect(await workers.listWorkers(otherCtx)).toEqual([]);
     expect(await workers.checkAccess(otherCtx, { query: "72145836B" })).toEqual({ worker: null, access: null });
   });
+
+  it("opens a worker's health documents to admins and managers only (GDPR art. 9)", async () => {
+    const { ctx, id, tenant } = await setup();
+    const { id: workerId } = await workers.createWorker(ctx, workerInput(id));
+    for (const requirementId of ["aptitud_medica", "renuncia_vigilancia_salud", "alta_ss"]) {
+      await validDoc(ctx, id, requirementId, { workerId });
+    }
+    const as = async (role: "manager" | "viewer" | "administration"): Promise<Ctx> => ({
+      tenantId: tenant.id,
+      userId: (await createTestUser(tenant.id, { role })).id,
+      role,
+    });
+
+    for (const [role, health] of [["admin", true], ["manager", true], ["viewer", false], ["administration", false]] as const) {
+      const user = role === "admin" ? ctx : await as(role);
+      const docs = (await workers.getWorker(user, workerId)).documents;
+      for (const [requirementId, opens] of [["aptitud_medica", health], ["renuncia_vigilancia_salud", health], ["alta_ss", true]] as const) {
+        const doc = docs.find((d) => d.requirementId === requirementId)!;
+        expect({ role, requirementId, canOpen: doc.canOpen }).toEqual({ role, requirementId, canOpen: opens });
+        const opening = svc.openDocumentVersion(user, id, doc.current!.id);
+        if (opens) await expect(opening).resolves.toMatchObject({ filename: "certificado.pdf" });
+        else await expect(opening).rejects.toMatchObject({ code: "forbidden", status: 403 });
+      }
+    }
+    // A company's own documents are never health data.
+    expect((await svc.getSubcontractor(await as("viewer"), id)).documents.every((d) => d.canOpen)).toBe(true);
+  });
+
+  it("keeps what a health document's file name and reasons say from those who may not open it", async () => {
+    const { ctx, id, tenant } = await setup();
+    const { id: workerId } = await workers.createWorker(ctx, workerInput(id));
+    const reason = "Apto con restricciones: no cargas de más de 10 kg";
+    await svc.uploadDocument(ctx, id, {
+      requirementId: "aptitud_medica",
+      workerId,
+      issuedAt: inDays(-10),
+      file: new File(["%PDF-1.7"], "no_apto_gomez.pdf", { type: "application/pdf" }),
+    });
+    await svc.rejectDocument(ctx, id, (await findDoc(ctx, id, "aptitud_medica", { workerId })).id!, { reason });
+    const viewer: Ctx = { tenantId: tenant.id, userId: (await createTestUser(tenant.id, { role: "viewer" })).id, role: "viewer" };
+
+    const seen = async (user: Ctx) => {
+      const docs = (await workers.getWorker(user, workerId)).documents;
+      const medical = docs.find((d) => d.requirementId === "aptitud_medica")!;
+      const history = (await svc.getSubcontractor(user, id)).history.filter((e) => e.workerName);
+      return {
+        filename: medical.current!.filename,
+        rejectReason: medical.current!.rejectReason,
+        outcome: medical.current!.outcome,
+        reasons: history.map((e) => e.detail.reason ?? null),
+      };
+    };
+    expect(await seen(ctx)).toEqual({
+      filename: "no_apto_gomez.pdf",
+      rejectReason: reason,
+      outcome: "rejected",
+      reasons: expect.arrayContaining([reason]),
+    });
+    const hidden = await seen(viewer);
+    expect(hidden).toMatchObject({ filename: "v1.pdf", rejectReason: null, outcome: "rejected" });
+    expect(hidden.reasons.every((r) => r === null)).toBe(true);
+  });
 });
 
 describe("listWorkersPage", () => {
