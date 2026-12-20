@@ -45,7 +45,10 @@ export default function CustomersScreen({
         )}
       </header>
       <SalesTabs />
-      <SearchFilter label={t("search")} value={text} onChange={setText} className="w-full sm:max-w-[420px]" />
+      {/* A row: SearchFilter grows along it (its flex basis would be a height in this column). */}
+      <div className="flex">
+        <SearchFilter label={t("search")} value={text} onChange={setText} className="sm:max-w-[420px]" />
+      </div>
       <div
         aria-busy={list.pending}
         className={cn(list.pending && "opacity-60")}
