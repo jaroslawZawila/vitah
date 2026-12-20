@@ -10,6 +10,7 @@ import { NavigationTracker } from "./components/BackLink";
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
 import { getPurchasingCounts } from "../actions/purchase-invoices";
+import { getSalesCounts } from "../actions/sales";
 import { getSubcontractorCounts } from "../actions/subcontractors";
 import { signOutAction } from "../actions/auth";
 import { changePasswordAction, setLanguageAction } from "../actions/users";
@@ -40,9 +41,10 @@ export default async function DashboardLayout({
       logError("dashboard.badges_failed", error);
       return null;
     });
-  const [subcontractors, purchases, mfaStatus] = await Promise.all([
+  const [subcontractors, purchases, sales, mfaStatus] = await Promise.all([
     badges(getSubcontractorCounts()),
     badges(getPurchasingCounts()),
+    badges(getSalesCounts()),
     // Likewise: without it the settings menu just does not offer two-step verification.
     badges(getMfaStatus()),
   ]);
@@ -57,6 +59,7 @@ export default async function DashboardLayout({
           isAdmin={session.user.role === "admin"}
           subcontractors={subcontractors}
           purchases={purchases}
+          sales={sales}
           language={isAppLanguage(locale) ? locale : DEFAULT_LOCALE}
           onLanguageChange={setLanguageAction}
           onPasswordChange={changePasswordAction}

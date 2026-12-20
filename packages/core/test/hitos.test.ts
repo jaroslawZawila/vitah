@@ -6,8 +6,8 @@ import {
   createTestUser,
   resetDatabase,
 } from "@repo/db/testing";
-import { asc, db, eq, obraHitoEvents, users } from "@repo/db";
-import { budgetService, hitosService as svc, MAX_AMOUNT_CENTS, MAX_DOCUMENT_BYTES, photosService, type Ctx, type Hito } from "../src";
+import { asc, db, eq, obraHitoEvents, obraHitos, users } from "@repo/db";
+import { budgetService, hitosService as svc, MAX_AMOUNT_CENTS, MAX_DOCUMENT_BYTES, obraService, photosService, type Ctx, type Hito } from "../src";
 import { todayInSpain } from "../src/obra-calc";
 import { framerDraft } from "./budget-fixture";
 import { files } from "../src/testing";
@@ -334,21 +334,22 @@ describe("acta, invoice and payment", () => {
     const [registered, ...none] = await stored(h3.id);
     expect(none).toEqual([]);
     expect(registered).toMatchObject({ action: "payment_registered", userId: ctx.userId, tenantId: tenant.id, projectId: project.id });
-    expect(registered!.detail).toEqual({ paidOn: "2026-09-30", amountCents: 82_500, previous: null });
+    expect(registered!.detail).toEqual({ paymentId: expect.any(String), paidOn: "2026-09-30", amountCents: 82_500, previous: null });
 
-    // A correction keeps what it replaced.
+    // A correction keeps what it replaced; this old endpoint's one payment marks the hito paid, whatever its amount.
     await svc.registerPayment(actx, project.id, h3.id, { paidOn: "2026-10-02", amountCents: 80_000 });
-    expect(await find(ctx, project.id, "H3")).toMatchObject({ paidOn: "2026-10-02", paidAmountCents: 80_000 });
+    expect(await find(ctx, project.id, "H3")).toMatchObject({ paidOn: "2026-10-02", paidAmountCents: 80_000, collectedCents: 80_000 });
     const corrected = (await stored(h3.id))[1]!;
     expect(corrected).toMatchObject({ action: "payment_registered", userId: admin.id });
     expect(corrected.detail).toEqual({
+      paymentId: expect.any(String),
       paidOn: "2026-10-02",
       amountCents: 80_000,
       previous: { paidOn: "2026-09-30", amountCents: 82_500 },
     });
 
     await svc.cancelPayment(ctx, project.id, h3.id);
-    expect(await find(ctx, project.id, "H3")).toMatchObject({ paidOn: null, paidAmountCents: null });
+    expect(await find(ctx, project.id, "H3")).toMatchObject({ paidOn: null, paidAmountCents: null, collectedCents: 0 });
     const cancelled = (await stored(h3.id))[2]!;
     expect(cancelled).toMatchObject({ action: "payment_cancelled", userId: ctx.userId });
     expect(cancelled.detail).toEqual({ paidOn: "2026-10-02", amountCents: 80_000 });
@@ -445,12 +446,16 @@ describe("getHito's history", () => {
     // Another hito's history stays its own.
     await svc.registerPayment(ctx, project.id, byCode("H0").id, { paidOn: "2026-02-03" });
 
-    const { events, ...hito } = await svc.getHito(ctx, project.id, h3.id);
+    const { events, payments, ...hito } = await svc.getHito(ctx, project.id, h3.id);
     expect(hito).toMatchObject({ code: "H3", paidOn: null, actaSignedOn: null });
+    // The cancelled payment stays, with who cancelled it.
+    expect(payments).toEqual([
+      expect.objectContaining({ paidOn: "2026-09-30", amountCents: 82_500, createdBy: "Laura Gestora", cancelledBy: "Ana Admin", proof: null }),
+    ]);
     expect(events).toEqual([
       { id: expect.any(String), at: expect.any(String), userName: "Laura Gestora", action: "acta_removed", detail: { date: "2026-09-25", sizeBytes: 10 } },
       { id: expect.any(String), at: expect.any(String), userName: "Ana Admin", action: "payment_cancelled", detail: { paidOn: "2026-09-30", amountCents: 82_500 } },
-      { id: expect.any(String), at: expect.any(String), userName: "Laura Gestora", action: "payment_registered", detail: { paidOn: "2026-09-30", amountCents: 82_500, previous: null } },
+      { id: expect.any(String), at: expect.any(String), userName: "Laura Gestora", action: "payment_registered", detail: { paymentId: expect.any(String), paidOn: "2026-09-30", amountCents: 82_500, previous: null } },
       { id: expect.any(String), at: expect.any(String), userName: "Ana Admin", action: "acta_uploaded", detail: { date: "2026-09-25", sizeBytes: 10, previous: { date: "2026-09-24", sizeBytes: 6 } }, current: false },
       { id: expect.any(String), at: expect.any(String), userName: "Laura Gestora", action: "acta_uploaded", detail: { date: "2026-09-24", sizeBytes: 6, previous: null }, current: false },
     ]);
@@ -683,5 +688,151 @@ describe("input boundaries (schemas in src/inputs/hitos.ts)", () => {
     await svc.updateHito(ctx, project.id, h3.id, { name: "Estructura", code: "H99", projectId: "other", tenantId: "other" });
     await svc.uploadHitoFile(ctx, project.id, h3.id, "invoice", { file: pdf(), date: "", invoicePathname: "elsewhere" });
     expect(await find(ctx, project.id, "H3")).toMatchObject({ code: "H3", name: "Estructura", invoicedOn: todayInSpain() });
+  });
+});
+
+describe("payments that add up (Ventas)", () => {
+  it("keeps a hito «Factura emitida» while partly collected, then «Pago realizado» once in full", async () => {
+    const { project, ctx, byCode } = await setup();
+    const h3 = byCode("H3");
+    await svc.uploadHitoFile(ctx, project.id, h3.id, "invoice", { file: pdf("%PDF-f"), date: "2026-09-24" });
+
+    const { paymentId } = await svc.addPayment(ctx, project.id, h3.id, { paidOn: "2026-09-26", amountCents: 30_000, note: "Primer pago" });
+    expect(await find(ctx, project.id, "H3")).toMatchObject({
+      salesState: "invoiced",
+      status: "invoiced",
+      collectedCents: 30_000,
+      balanceCents: 52_500,
+      paidOn: null,
+    });
+    // More than is still owed is refused; blank takes what is still owed.
+    await expect(svc.addPayment(ctx, project.id, h3.id, { paidOn: "2026-09-30", amountCents: 52_501 })).rejects.toMatchObject({
+      code: "exceeds_amount",
+      status: 409,
+    });
+    await svc.addPayment(ctx, project.id, h3.id, { paidOn: "2026-10-02", amountCents: "" });
+    expect(await find(ctx, project.id, "H3")).toMatchObject({
+      salesState: "paid",
+      status: "paid",
+      collectedCents: 82_500,
+      balanceCents: 0,
+      paidOn: "2026-10-02",
+      paidAmountCents: 82_500,
+    });
+    // Nothing left to collect.
+    await expect(svc.addPayment(ctx, project.id, h3.id, { paidOn: "2026-10-02" })).rejects.toMatchObject({ code: "exceeds_amount" });
+
+    // Cancelling the first takes it back to «Factura emitida»; the row stays, with who and when.
+    await svc.cancelHitoPayment(ctx, project.id, h3.id, paymentId);
+    expect(await find(ctx, project.id, "H3")).toMatchObject({ salesState: "invoiced", collectedCents: 52_500, paidOn: null });
+    const { payments, events } = await svc.getHito(ctx, project.id, h3.id);
+    expect(payments.map((p) => [p.amountCents, p.note, p.cancelledAt !== null])).toEqual([
+      [30_000, "Primer pago", true],
+      [52_500, null, false],
+    ]);
+    expect(events.map((e) => e.action)).toEqual(["payment_cancelled", "payment_registered", "payment_registered", "invoice_uploaded"]);
+    // Cancelled twice: nothing more.
+    await svc.cancelHitoPayment(ctx, project.id, h3.id, paymentId);
+    expect((await svc.getHito(ctx, project.id, h3.id)).events).toHaveLength(4);
+  });
+
+  it("takes the project's totals from what is collected, partial payments too", async () => {
+    const { project, ctx, byCode } = await setup();
+    const h3 = byCode("H3");
+    await svc.uploadHitoFile(ctx, project.id, h3.id, "invoice", { file: pdf("%PDF-f"), date: "2026-09-24" });
+    // A third of 82.500 with VAT is a third of 75.000 without it.
+    await svc.addPayment(ctx, project.id, h3.id, { paidOn: "2026-09-26", amountCents: 27_500 });
+    const obra = await obraService.getObra(ctx, project.id);
+    expect(obra).toMatchObject({ paidCents: 25_000, invoicedUnpaidCents: 50_000 });
+  });
+
+  it("keeps a proof (PDF or image), refuses any other file, and serves it to staff", async () => {
+    const { tenant, project, ctx, byCode } = await setup();
+    const h3 = byCode("H3");
+    await expect(
+      svc.addPayment(ctx, project.id, h3.id, { paidOn: "2026-09-26", amountCents: 100, file: new File(["hola"], "nota.txt") }),
+    ).rejects.toMatchObject({ code: "invalid_file_type" });
+    await expect(
+      svc.addPayment(ctx, project.id, h3.id, {
+        paidOn: "2026-09-26",
+        amountCents: 100,
+        file: new File([new Uint8Array(MAX_DOCUMENT_BYTES + 1)], "big.pdf"),
+      }),
+    ).rejects.toMatchObject({ code: "file_too_large" });
+    expect(files.size).toBe(0);
+
+    const { paymentId } = await svc.addPayment(ctx, project.id, h3.id, {
+      paidOn: "2026-09-26",
+      amountCents: 100,
+      file: new File(["%PDF-1.7 transferencia"], "transferencia.pdf"),
+    });
+    const [payment] = (await svc.getHito(ctx, project.id, h3.id)).payments;
+    expect(payment!.proof).toEqual({ filename: "transferencia.pdf", sizeBytes: 22 });
+    const viewer: Ctx = { tenantId: tenant.id, userId: (await createTestUser(tenant.id, { role: "viewer" })).id, role: "viewer" };
+    const proof = await svc.openPaymentProof(viewer, project.id, h3.id, paymentId);
+    expect(proof).toMatchObject({ filename: "transferencia.pdf", contentType: "application/pdf" });
+    expect(await new Response(proof.body).text()).toBe("%PDF-1.7 transferencia");
+  });
+
+  it("is Administración's and the técnico's to record, never a viewer's, and the tenant's own", async () => {
+    const { tenant, project, ctx, byCode } = await setup();
+    const h3 = byCode("H3");
+    const role = async (r: Ctx["role"]): Promise<Ctx> => ({ tenantId: tenant.id, userId: (await createTestUser(tenant.id, { role: r })).id, role: r });
+    const office = await role("administration");
+    const viewer = await role("viewer");
+    const { paymentId } = await svc.addPayment(office, project.id, h3.id, { paidOn: "2026-09-26", amountCents: 100 });
+    await expect(svc.addPayment(viewer, project.id, h3.id, { paidOn: "2026-09-26", amountCents: 100 })).rejects.toMatchObject({ status: 403 });
+    await expect(svc.cancelHitoPayment(viewer, project.id, h3.id, paymentId)).rejects.toMatchObject({ status: 403 });
+
+    const other = await setup();
+    await expect(svc.addPayment(other.ctx, project.id, h3.id, { paidOn: "2026-09-26", amountCents: 100 })).rejects.toMatchObject({ status: 404 });
+    await expect(svc.cancelHitoPayment(other.ctx, project.id, h3.id, paymentId)).rejects.toMatchObject({ status: 404 });
+    await expect(svc.openPaymentProof(other.ctx, project.id, h3.id, paymentId)).rejects.toMatchObject({ status: 404 });
+    // A payment of another hito of the same project is not this one's.
+    await expect(svc.cancelHitoPayment(ctx, project.id, byCode("H4").id, paymentId)).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("payments the code from before them registered", () => {
+  it("take the hito's payment written on its row alone as its first, to cancel or top up", async () => {
+    const { project, ctx, byCode } = await setup();
+    const h3 = byCode("H3");
+    // As the older code left it: paid on the hito's row, no payment row.
+    await db.update(obraHitos).set({ paidOn: "2026-09-30", paidAmountCents: 40_000 }).where(eq(obraHitos.id, h3.id));
+    await svc.cancelPayment(ctx, project.id, h3.id);
+    expect(await find(ctx, project.id, "H3")).toMatchObject({ paidOn: null, collectedCents: 0 });
+    expect((await svc.getHito(ctx, project.id, h3.id)).payments).toMatchObject([{ amountCents: 40_000, cancelledAt: expect.any(String) }]);
+
+    await db.update(obraHitos).set({ paidOn: "2026-09-30", paidAmountCents: 40_000 }).where(eq(obraHitos.id, h3.id));
+    // What is still owed counts it: 82.500 − 40.000.
+    await expect(svc.addPayment(ctx, project.id, h3.id, { paidOn: "2026-10-01", amountCents: 42_501 })).rejects.toMatchObject({ code: "exceeds_amount" });
+    await svc.addPayment(ctx, project.id, h3.id, { paidOn: "2026-10-01" });
+    expect(await find(ctx, project.id, "H3")).toMatchObject({ paidOn: "2026-10-01", collectedCents: 82_500 });
+  });
+});
+
+describe("a payment sent twice", () => {
+  it("is recorded once under its idempotency key; another request under the same key is refused", async () => {
+    const { project, ctx, byCode } = await setup();
+    const h3 = byCode("H3");
+    const body = { paidOn: "2026-09-26", amountCents: 1_000, idempotencyKey: "pay-key-0000000001" };
+    const [first, second] = await Promise.all([svc.addPayment(ctx, project.id, h3.id, body), svc.addPayment(ctx, project.id, h3.id, body)]);
+    expect(second).toEqual(first);
+    expect((await find(ctx, project.id, "H3")).collectedCents).toBe(1_000);
+    await expect(svc.addPayment(ctx, project.id, h3.id, { ...body, amountCents: 2_000 })).rejects.toMatchObject({
+      code: "idempotency_key_reused",
+      status: 409,
+    });
+  });
+});
+
+describe("invoiced at signing", () => {
+  it("is H0's in the standard plan, and staff can change it", async () => {
+    const { project, ctx, byCode } = await setup();
+    expect(byCode("H0").invoiceOnSigning).toBe(true);
+    expect(byCode("H1").invoiceOnSigning).toBe(false);
+    await svc.updatePlan(ctx, project.id, { hitos: [{ id: byCode("H1").id, invoiceOnSigning: true }] });
+    expect((await find(ctx, project.id, "H1")).invoiceOnSigning).toBe(true);
+    await expect(svc.updateHito(ctx, project.id, byCode("H1").id, { invoiceOnSigning: "sí" })).rejects.toMatchObject({ code: "invalid_input" });
   });
 });

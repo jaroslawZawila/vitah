@@ -52,8 +52,6 @@ beforeEach(() => {
   router.push.mockReset();
   vi.mocked(planningActions.createPlanningDraftAction).mockReset().mockResolvedValue({ success: true });
   for (const action of Object.values(actions)) (action as Mock).mockReset().mockResolvedValue({ success: true });
-  // The finish asks for the hito's invoice when it was the last chapter.
-  vi.mocked(actions.finishChapterAction).mockResolvedValue({ success: true, invoiceRequested: "H4" });
 });
 
 describe("PlanningScreen with an approved plan", () => {
@@ -288,30 +286,20 @@ describe("PlanningScreen without a plan", () => {
     expect(table().getAllByRole("link")).toHaveLength(control.chapters.length);
   });
 
-  it("finishing the last chapter of a hito shows the invoice it will request", async () => {
+  it("finishing the last chapter of a hito says it is reached, for the técnico to mark it on Ventas", async () => {
     renderWithoutPlan();
     await userEvent.click(table().getByRole("button", { name: "Finalizar 06" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Finalizar Envolvente térmica Thermochip" }));
     expect(dialog.getByText("Con esto se cumple el hito H4 · Envolvente estanca")).toBeInTheDocument();
-    await userEvent.click(dialog.getByRole("button", { name: "Finalizar y pedir factura" }));
+    expect(dialog.getByText(/marca H4 «Hito alcanzado y facturar» en Proyectos › Ventas/)).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "Finalizar" }));
 
     expect(actions.finishChapterAction).toHaveBeenCalledWith("p-1", "06", "2026-10-17");
     const done = within(await screen.findByRole("status"));
     expect(done.getByText("Capítulo 06 finalizado")).toBeInTheDocument();
-    expect(done.getByText("Factura solicitada")).toBeInTheDocument();
+    expect(done.getByText("Hito alcanzado")).toBeInTheDocument();
     // Already on Planificación: no way "back" to it.
     expect(done.queryByRole("link", { name: "Volver a Planificación" })).not.toBeInTheDocument();
-  });
-
-  it("says what the server did: no request when someone else's finish already made it", async () => {
-    vi.mocked(actions.finishChapterAction).mockResolvedValue({ success: true, invoiceRequested: null });
-    renderWithoutPlan();
-    await userEvent.click(table().getByRole("button", { name: "Finalizar 06" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "Finalizar Envolvente térmica Thermochip" }));
-    await userEvent.click(dialog.getByRole("button", { name: "Finalizar y pedir factura" }));
-    const done = within(await screen.findByRole("status"));
-    expect(done.getByText("Capítulo 06 finalizado")).toBeInTheDocument();
-    expect(done.queryByText("Factura solicitada")).not.toBeInTheDocument();
   });
 
   it("corrects a finished chapter's dates, sending only what changed", async () => {

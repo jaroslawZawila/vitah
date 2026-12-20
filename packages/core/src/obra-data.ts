@@ -10,6 +10,7 @@ import {
   isNull,
   obraHitoChapters,
   obraHitoChecks,
+  obraHitoPayments,
   obraHitoPhotos,
   obraHitos,
   users,
@@ -33,6 +34,7 @@ import { CoreError } from "./errors";
 import {
   addTotals,
   allDone,
+  hitoSalesState,
   hitoStatus,
   NO_LINES,
   ofBp,
@@ -76,6 +78,7 @@ const STATUS: Record<ObraError, number> = {
   supplies_only: 409,
   has_invoices: 409,
   has_payments: 409,
+  already_invoiced: 409,
   duplicate_number: 409,
   milestones_mismatch: 400,
   milestones_cut: 409,
@@ -308,12 +311,12 @@ export function groupBy<T>(rows: T[], key: (row: T) => string): Map<string, T[]>
 
 /**
  * The projects' hito rows and everything hanging off them, grouped by hito
- * (hitos and requests by project). Without `acta`, no checks nor photos: the
- * project list reads neither.
+ * (hitos and requests by project). Without `acta`, no checks, photos nor
+ * payments' sums: the project list reads none of them.
  */
 async function loadHitoRows(tenantId: string, projectIds: string[], { acta = true } = {}) {
   const inProject = and(inArray(obraHitos.projectId, projectIds), eq(obraHitos.tenantId, tenantId));
-  const [rows, codes, checks, photos, requests] = await Promise.all([
+  const [rows, codes, checks, photos, requests, payments] = await Promise.all([
     db.select().from(obraHitos).where(inProject).orderBy(asc(obraHitos.position)),
     db
       .select()
@@ -342,7 +345,28 @@ async function loadHitoRows(tenantId: string, projectIds: string[], { acta = tru
       .select({ request: obraInvoiceRequests, by: users.name, byEmail: users.email })
       .from(obraInvoiceRequests)
       .leftJoin(users, eq(users.id, obraInvoiceRequests.requestedById))
-      .where(and(inArray(obraInvoiceRequests.projectId, projectIds), eq(obraInvoiceRequests.tenantId, tenantId))),
+      .where(
+        and(
+          inArray(obraInvoiceRequests.projectId, projectIds),
+          eq(obraInvoiceRequests.tenantId, tenantId),
+          // Withdrawn ones (back to «Pendiente») are history: Ventas shows them, the hito doesn't wait on them.
+          isNull(obraInvoiceRequests.withdrawnAt),
+        ),
+      ),
+    // What each hito has collected so far (cancelled payments aside). Not for the project list either.
+    acta
+      ? db
+      .select({ hitoId: obraHitoPayments.hitoId, cents: sql<number>`sum(${obraHitoPayments.amountCents})::bigint`.mapWith(Number) })
+      .from(obraHitoPayments)
+      .where(
+        and(
+          inArray(obraHitoPayments.projectId, projectIds),
+          eq(obraHitoPayments.tenantId, tenantId),
+          isNull(obraHitoPayments.cancelledAt),
+        ),
+      )
+      .groupBy(obraHitoPayments.hitoId)
+      : [],
   ]);
   return {
     requestsOf: groupBy(
@@ -356,6 +380,7 @@ async function loadHitoRows(tenantId: string, projectIds: string[], { acta = tru
       (c) => c.hitoId,
     ),
     photos: groupBy(photos, (p) => p.hitoId),
+    collected: new Map(payments.map((p) => [p.hitoId, p.cents])),
   };
 }
 
@@ -372,7 +397,7 @@ type HitoRows = ReturnType<typeof hitoRowsOf>;
 
 /** Hitos priced from `totalCents`, following their chapters' progress. */
 function toHitos(
-  { rows, codes, checks, photos, requests }: HitoRows,
+  { rows, codes, checks, photos, requests, collected }: HitoRows,
   chapters: LoadedChapter[],
   totalCents: number,
   vatRateBp: number,
@@ -386,6 +411,9 @@ function toHitos(
     const dueFrom = row.actaSignedOn ?? row.invoicedOn;
     const hitoAmount = ofBp(totalCents, row.pctBp);
     const vatCents = ofBp(hitoAmount, vatRateBp);
+    const request = requests.find((r) => r.hitoId === row.id);
+    // The payments' sum; a hito paid before they were rows reads its one payment.
+    const collectedCents = collected.get(row.id) ?? row.paidAmountCents ?? 0;
     return {
       id: row.id,
       code: row.code,
@@ -396,7 +424,9 @@ function toHitos(
       totalCents: hitoAmount + vatCents,
       scope: row.scope,
       billingMoment: row.billingMoment,
+      invoiceOnSigning: row.invoiceOnSigning,
       status: hitoStatus({ ...row, chapterCount: own.length, readyPct, checks: ownChecks }),
+      salesState: hitoSalesState({ requested: request !== undefined, invoicedOn: row.invoicedOn, paidOn: row.paidOn }),
       readyPct,
       chapters: own.map(({ code, name, totalCents: total, progressPct }) => ({
         code,
@@ -412,7 +442,9 @@ function toHitos(
       dueOn: dueFrom ? paymentDueOn(dueFrom) : null,
       paidOn: row.paidOn,
       paidAmountCents: row.paidAmountCents,
-      invoiceRequestedAt: requests.find((r) => r.hitoId === row.id)?.requestedAt.toISOString() ?? null,
+      collectedCents,
+      balanceCents: Math.max(0, hitoAmount + vatCents - collectedCents),
+      invoiceRequestedAt: request?.requestedAt.toISOString() ?? null,
     };
   });
 }

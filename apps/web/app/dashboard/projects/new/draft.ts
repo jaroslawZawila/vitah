@@ -1,4 +1,4 @@
-import type { ClientOption } from "@repo/core/contract";
+import type { CustomerOption } from "@repo/core/contract";
 import type { StepProps } from "../../components/wizard/types";
 
 // Everything the new-project flow collects. Future steps (style, finishes, …)
@@ -10,8 +10,8 @@ export type ProjectDraft = {
   startDate: string;
   /** YYYY-MM-DD, or "" when not set. */
   completionDate: string;
-  /** Existing client to attach, or "" for none. */
-  clientId: string;
+  /** Its customer (Ventas › Clientes), or "" for none: their app account, if any, sees the home. */
+  customerId: string;
 };
 
 export const EMPTY_PROJECT_DRAFT: ProjectDraft = {
@@ -19,15 +19,15 @@ export const EMPTY_PROJECT_DRAFT: ProjectDraft = {
   address: "",
   startDate: "",
   completionDate: "",
-  clientId: "",
+  customerId: "",
 };
 
 /** Data loaded on the server for the flow's steps. */
 export type ProjectFlowOptions = {
-  /** Admins only: whether the client step is shown. */
+  /** Admins and managers (Administración's roles): whether the customer step is shown. */
   canAssignClient: boolean;
-  /** Clients without a project, for the client step. */
-  clients: ClientOption[];
+  /** The tenant's customers, for the customer step. */
+  clients: CustomerOption[];
 };
 
 export type ProjectStepProps = StepProps<ProjectDraft, ProjectFlowOptions>;

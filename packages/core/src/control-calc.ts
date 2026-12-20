@@ -76,15 +76,11 @@ export function milestoneMet(states: ChapterState[]) {
 }
 
 /**
- * Whether finishing `code` now asks for its hito's invoice: it's the hito's
- * last chapter not finished, and none was asked for yet. The finish dialog
- * says so before it happens.
+ * Whether finishing `code` now completes its hito: it's the hito's last chapter not finished. The finish dialog
+ * says so before it happens (the técnico then marks the hito to invoice on Ventas).
  */
-export function finishRequestsInvoice(
-  hito: { chapters: { code: string; state: ChapterState }[]; requested: boolean },
-  code: string,
-) {
-  return !hito.requested && milestoneMet(hito.chapters.map((c) => (c.code === code ? "finished" : c.state)));
+export function finishCompletesMilestone(hito: { chapters: { code: string; state: ChapterState }[] }, code: string) {
+  return milestoneMet(hito.chapters.map((c) => (c.code === code ? "finished" : c.state))) && !milestoneMet(hito.chapters.map((c) => c.state));
 }
 
 // ─── Planning (simulated) ────────────────────────────────────────────────────

@@ -6,11 +6,13 @@
 import { Check, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import {
+import { type HitoSalesChoice,
   HITO_STATUSES,
   MAX_DOCUMENT_BYTES,
   type Hito,
   type HitoFileKind,
+  type HitoPayment,
+  type NewHitoPaymentInput,
   type ProjectPhoto,
 } from "@repo/core/contract";
 import { Button } from "@/components/ui/button";
@@ -20,11 +22,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import FormError from "../../../../components/FormError";
-import { cardHead, checkLabel, checkRow, codeChip, muted } from "./classes";
+import { cardHead, checkLabel, checkRow, codeChip, muted, textLink } from "./classes";
 import { useObraFormat } from "./format";
 import PhotoStrip from "./PhotoStrip";
 import Stepper from "./Stepper";
 import { touchLink } from "../../../../components/touch";
+import { useVatLabel } from "../../../../components/vat-basis";
+import { SalesStateControl } from "./SalesState";
 
 /** The steps shown: every status after "pending". */
 const STEPS = HITO_STATUSES.slice(1);
@@ -333,59 +337,170 @@ export function PhotoPicker({
 }
 
 /** Record the payment, or show it with an undo. */
-export function PaymentCard({
+export function PaymentsCard({
   hito,
+  payments,
   today,
-  onPay,
+  proofUrl,
+  onAdd,
   onCancel,
   pending,
 }: {
   hito: Hito;
+  /** Every payment registered, cancelled ones too, the oldest first. */
+  payments: HitoPayment[];
   /** Today in Spain: a payment is never dated after it. */
   today: string;
-  /** Omitted for read-only users. */
-  onPay?: (paidOn: string, amount: string) => void;
-  onCancel?: () => void;
+  proofUrl: (payment: HitoPayment) => string;
+  /** Omitted for read-only users: the payment's fields, its proof, and what to do once recorded. */
+  onAdd?: (fields: NewHitoPaymentInput, proof: File | null, done: () => void) => void;
+  onCancel?: (payment: HitoPayment) => void;
   pending: boolean;
 }) {
   const t = useTranslations("obra.hito");
   const f = useObraFormat();
+  const vat = useVatLabel();
+  const [formKey, setFormKey] = useState(0);
   return (
-    <section id="payment" className={cardVariants()}>
-      <span className="eyebrow">{t("paymentTitle")}</span>
-      {hito.paidOn ? (
-        <>
-          <span className="text-sm font-semibold text-good">
-            {t("paid", { date: f.date(hito.paidOn), amount: f.money(hito.paidAmountCents ?? 0) })}
-          </span>
-          {onCancel && (
-            <Button type="button" variant="ghost-destructive" className="w-fit" onClick={onCancel} disabled={pending}>
-              {t("cancelPayment")}
-            </Button>
-          )}
-        </>
-      ) : onPay ? (
+    <section id="payment" className={cn(cardVariants(), "gap-3")}>
+      <div className={cardHead}>
+        <span className="eyebrow">{t("paymentsTitle")}</span>
+        {hito.paidOn && <span className="text-sm font-semibold text-good">{t("paidInFull", { date: f.date(hito.paidOn) })}</span>}
+      </div>
+      <dl className="m-0 grid grid-cols-2 gap-2 text-sm">
+        <div className="flex flex-col">
+          <dt className={muted}>{vat(t("collected"))}</dt>
+          <dd className="num m-0 font-semibold">{f.money(hito.collectedCents)}</dd>
+        </div>
+        <div className="flex flex-col">
+          <dt className={muted}>{vat(t("balance"))}</dt>
+          <dd className={cn("num m-0 font-semibold", hito.balanceCents > 0 && hito.invoicedOn && "text-warn")}>
+            {f.money(hito.balanceCents)}
+          </dd>
+        </div>
+      </dl>
+      {payments.length === 0 ? (
+        <p className={muted}>{t("noPayments")}</p>
+      ) : (
+        <ul className="m-0 list-none p-0" aria-label={t("paymentsTitle")}>
+          {payments.map((payment) => (
+            <li key={payment.id} className="flex flex-col gap-1 border-b py-2.5 text-sm last:border-b-0">
+              <span className={cn("flex flex-wrap items-baseline justify-between gap-2", payment.cancelledAt && "text-muted-foreground line-through")}>
+                <span className="num">{f.date(payment.paidOn)}</span>
+                <span className="num font-semibold">{f.money(payment.amountCents)}</span>
+              </span>
+              {payment.note && <span className={muted}>{payment.note}</span>}
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                {payment.proof && (
+                  <a href={proofUrl(payment)} download className={cn(textLink, touchLink)}>
+                    {t("proof")}
+                  </a>
+                )}
+                {payment.cancelledAt ? (
+                  <span className={muted}>{t("paymentCancelledBy", { name: payment.cancelledBy ?? "—" })}</span>
+                ) : (
+                  onCancel && (
+                    <Button type="button" variant="ghost-destructive" size="sm" onClick={() => onCancel(payment)} disabled={pending}>
+                      {t("cancelPayment")}
+                    </Button>
+                  )
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {onAdd && hito.balanceCents > 0 && (
         <form
-          className="flex flex-col gap-3"
+          key={formKey}
+          className="flex flex-col gap-3 border-t pt-3"
           onSubmit={(event) => {
             event.preventDefault();
             const data = new FormData(event.currentTarget);
-            onPay(String(data.get("paidOn")), String(data.get("amount")));
+            const amount = String(data.get("amount") ?? "").trim();
+            // From the input itself: what a form's FormData holds of a file differs between browsers and jsdom.
+            const file = (event.currentTarget.elements.namedItem("file") as HTMLInputElement | null)?.files?.[0];
+            onAdd(
+              {
+                paidOn: String(data.get("paidOn")),
+                // Left empty: what is still to collect, which core defaults to. Not a number: -1, which core refuses
+                // (JSON would turn NaN into null, the default).
+                amountCents: amount ? (Number.isFinite(f.hundredths(amount)) ? f.hundredths(amount) : -1) : "",
+                note: String(data.get("note") ?? ""),
+              },
+              file && file.size > 0 ? file : null,
+              () => setFormKey((k) => k + 1),
+            );
           }}
         >
+          <span className="text-sm font-semibold">{t("addPayment")}</span>
           <Field>
             <Label htmlFor="paid-on">{t("paidOn")}</Label>
             <Input id="paid-on" name="paidOn" type="date" required max={today} />
           </Field>
           <Field>
             <Label htmlFor="paid-amount">{t("paidAmount")}</Label>
-            <Input id="paid-amount" name="amount" inputMode="decimal" defaultValue={f.decimal(hito.totalCents / 100)} />
+            <Input id="paid-amount" name="amount" inputMode="decimal" defaultValue={f.decimal(hito.balanceCents / 100)} />
+            <FieldDescription>{t("paidAmountHint")}</FieldDescription>
           </Field>
-          <Button type="submit" disabled={pending}>
+          <Field>
+            <Label htmlFor="paid-note">{t("paymentNote")}</Label>
+            <Input id="paid-note" name="note" maxLength={500} />
+          </Field>
+          <Field>
+            <Label htmlFor="paid-proof">{t("proofFile")}</Label>
+            <Input id="paid-proof" name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" />
+            <FieldDescription>{t("proofHint", { mb: MAX_DOCUMENT_BYTES / 1024 / 1024 })}</FieldDescription>
+          </Field>
+          <Button type="submit" disabled={pending} className="w-fit">
             {t("registerPayment")}
           </Button>
         </form>
-      ) : null}
+      )}
+    </section>
+  );
+}
+
+/**
+ * The hito in Ventas: its state, the técnico's selector (admins, managers) while its invoice isn't registered, and
+ * whether it is invoiced when the contract is signed.
+ */
+export function SalesCard({
+  hito,
+  onSalesState,
+  onInvoiceOnSigning,
+  pending,
+}: {
+  hito: Hito;
+  onSalesState?: (state: HitoSalesChoice) => void;
+  onInvoiceOnSigning?: (on: boolean) => void;
+  pending: boolean;
+}) {
+  const t = useTranslations("obra.hito");
+  const f = useObraFormat();
+  return (
+    <section className={cn(cardVariants(), "gap-2.5")} aria-labelledby="hito-sales-title">
+      <span id="hito-sales-title" className="eyebrow">
+        {t("salesTitle")}
+      </span>
+      <SalesStateControl id="hito-sales-state" hito={hito} pending={pending} onChange={onSalesState} />
+      <span className={muted}>
+        {hito.salesState === "requested" && hito.invoiceRequestedAt
+          ? t("salesRequested", { date: f.date(hito.invoiceRequestedAt) })
+          : hito.salesState === "pending"
+            ? t(onSalesState ? "salesPendingHint" : "salesPendingReadOnly")
+            : t("salesLocked")}
+      </span>
+      <label className="flex min-h-11 items-center gap-2.5 text-sm">
+        <input
+          type="checkbox"
+          className="size-4 accent-primary"
+          checked={hito.invoiceOnSigning}
+          disabled={!onInvoiceOnSigning || pending}
+          onChange={(event) => onInvoiceOnSigning?.(event.target.checked)}
+        />
+        {t("invoiceOnSigning")}
+      </label>
     </section>
   );
 }

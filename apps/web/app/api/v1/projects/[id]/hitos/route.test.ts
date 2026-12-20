@@ -98,8 +98,8 @@ describe("/api/v1/projects/:id/hitos", () => {
     expect(one).toMatchObject({ code: "H4", paidOn: null, actaSignedOn: "2026-10-20" });
     expect(one.events).toEqual([
       { id: expect.any(String), at: expect.any(String), userName: expect.any(String), action: "payment_cancelled", detail: { paidOn: "2026-10-28", amountCents: 120_000 } },
-      { id: expect.any(String), at: expect.any(String), userName: expect.any(String), action: "payment_registered", detail: { paidOn: "2026-10-28", amountCents: 120_000, previous: { paidOn: "2026-10-27", amountCents: 100_000 } } },
-      { id: expect.any(String), at: expect.any(String), userName: expect.any(String), action: "payment_registered", detail: { paidOn: "2026-10-27", amountCents: 100_000, previous: null } },
+      { id: expect.any(String), at: expect.any(String), userName: expect.any(String), action: "payment_registered", detail: { paymentId: expect.any(String), paidOn: "2026-10-28", amountCents: 120_000, previous: { paidOn: "2026-10-27", amountCents: 100_000 } } },
+      { id: expect.any(String), at: expect.any(String), userName: expect.any(String), action: "payment_registered", detail: { paymentId: expect.any(String), paidOn: "2026-10-27", amountCents: 100_000, previous: null } },
       { id: expect.any(String), at: expect.any(String), userName: expect.any(String), action: "acta_uploaded", detail: { date: "2026-10-20", sizeBytes: 9, previous: null }, current: true },
     ]);
     // The list stays as installed clients know it.

@@ -45,8 +45,12 @@ export const projectNamesSchema = z.object({ ref: text(MAX_REF), address: text(M
 /** Its dates, read next: then their order is checked, before the client. */
 export const projectDatesSchema = z.object({ startDate: projectDate, completionDate: projectDate });
 
-/** A new project, whole: dates as YYYY-MM-DD; `clientId` (admin only) an existing, free client. */
-export const projectSchema = projectNamesSchema.extend({ ...projectDatesSchema.shape, clientId: text(MAX_TEXT) });
+/** A new project, whole: dates as YYYY-MM-DD; `customerId` its customer; `clientId` (admin only) an existing client. */
+export const projectSchema = projectNamesSchema.extend({
+  ...projectDatesSchema.shape,
+  clientId: text(MAX_TEXT),
+  customerId: text(MAX_TEXT),
+});
 
 /** A project's changes, each optional: an address sent can't be blank (`missing_fields`), a blank date clears it. */
 export const projectChangesSchema = z.object({

@@ -25,6 +25,16 @@ export type ProgressStatus = "pending" | "active" | "done";
 export const HITO_STATUSES = ["pending", "active", "ready", "signed", "invoiced", "paid"] as const;
 export type HitoStatus = (typeof HITO_STATUSES)[number];
 
+/**
+ * A hito's place in Ventas (the spec's four states): «Pendiente» → «Hito alcanzado y facturar» (the técnico marked
+ * it, or its contract was signed: on Ventas' list to invoice) → «Factura emitida» (its invoice registered; partly
+ * collected stays here) → «Pago realizado» (collected in full).
+ */
+export const HITO_SALES_STATES = ["pending", "requested", "invoiced", "paid"] as const;
+export type HitoSalesState = (typeof HITO_SALES_STATES)[number];
+/** What the técnico's selector sets: the other two follow the invoice and the payments. */
+export type HitoSalesChoice = Extract<HitoSalesState, "pending" | "requested">;
+
 /** A hito the client owes: its acta is signed or its invoice issued, not yet paid. */
 export const isAwaitingPayment = (status: HitoStatus) => status === "signed" || status === "invoiced";
 
@@ -55,7 +65,11 @@ export type Hito = {
   totalCents: number;
   scope: string;
   billingMoment: string;
+  /** Invoiced when the contract is signed (H0): Ventas › Contratos confirming the signatures puts it on the list. */
+  invoiceOnSigning: boolean;
   status: HitoStatus;
+  /** Its place in Ventas. */
+  salesState: HitoSalesState;
   /** How far its chapters are, weighted by their amounts. */
   readyPct: number;
   chapters: { code: string; name: string; totalCents: number; progressPct: number }[];
@@ -70,16 +84,38 @@ export type Hito = {
   invoiceNumber: string | null;
   /** 5 business days after the acta (or the invoice, without one). */
   dueOn: string | null;
+  /** The day it was collected in full (the payment that completed `totalCents`); null until then. */
   paidOn: string | null;
+  /** What its payments add up to once collected in full; null until then. */
   paidAmountCents: number | null;
-  /** When finishing its last chapter asked Administration to invoice it (Obra tab). */
+  /** What its payments add up to so far, with VAT (partial ones too). */
+  collectedCents: number;
+  /** What is still to collect of `totalCents`; never below 0. */
+  balanceCents: number;
+  /** Since when it waits on Ventas' list to invoice («Hito alcanzado y facturar»); null when it doesn't. */
   invoiceRequestedAt: string | null;
+};
+
+/** One collection of a hito (Ventas): its day, amount with VAT and proof. Cancelled ones are history only. */
+export type HitoPayment = {
+  id: string;
+  paidOn: string;
+  amountCents: number;
+  note: string | null;
+  /** The proof's file name and size; null without one. */
+  proof: { filename: string; sizeBytes: number } | null;
+  createdBy: string | null;
+  createdAt: string;
+  cancelledAt: string | null;
+  cancelledBy: string | null;
 };
 
 /** What the history keeps of an acta or invoice PDF (never where it is stored). */
 export type HitoFileFacts = { date: string | null; sizeBytes: number | null };
-/** What the history keeps of a payment. */
-export type HitoPaymentFacts = { paidOn: string; amountCents: number | null };
+/** What the history keeps of a payment (`paymentId` on those registered since payments add up). */
+export type HitoPaymentFacts = { paidOn: string; amountCents: number | null; paymentId?: string };
+/** What the history keeps of a request to invoice. */
+export type HitoRequestFacts = { source: InvoiceRequestSource };
 
 /**
  * One entry of a hito's history: its acta or invoice uploaded (`previous`: the
@@ -102,11 +138,16 @@ export type HitoEvent = {
   | { action: "acta_removed" | "invoice_removed"; detail: HitoFileFacts }
   | { action: "payment_registered"; detail: HitoPaymentFacts & { previous: HitoPaymentFacts | null } }
   | { action: "payment_cancelled"; detail: HitoPaymentFacts }
+  | { action: "invoice_requested" | "invoice_request_withdrawn"; detail: HitoRequestFacts }
 );
 export type HitoEventAction = HitoEvent["action"];
 
-/** GET /api/v1/projects/:id/hitos/:hitoId: the hito with its history, newest first. */
-export type HitoDetail = Hito & { events: HitoEvent[] };
+/** GET /api/v1/projects/:id/hitos/:hitoId: the hito with its payments (oldest first) and history (newest first). */
+export type HitoDetail = Hito & { payments: HitoPayment[]; events: HitoEvent[] };
+
+/** Why a hito went on Ventas' list to invoice: its last chapter finished (before 2026-12-20), the técnico, the contract signed. */
+export const INVOICE_REQUEST_SOURCES = ["chapters", "manual", "signing"] as const;
+export type InvoiceRequestSource = (typeof INVOICE_REQUEST_SOURCES)[number];
 
 /** The works' calendar: from the project's start date to its completion date. */
 export type ObraTerm = {
@@ -207,6 +248,8 @@ export type ObraError =
   | "supplies_only"
   | "has_invoices"
   | "has_payments"
+  /** The hito's invoice is registered: it can't go back to «Pendiente». */
+  | "already_invoiced"
   | "duplicate_number"
   | "milestones_mismatch"
   | "milestones_cut"

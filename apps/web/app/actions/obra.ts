@@ -2,7 +2,7 @@
 
 // Thin portal adapters over @repo/core's obra and hitos services
 // (packages/core/src/obra.ts, hitos.ts), behind the project's Obra and
-// Payments tabs.
+// Ventas tabs.
 
 import {
   budgetService,
@@ -14,10 +14,11 @@ import {
   type HitoChangesInput,
   type HitoCheckChangesInput,
   type HitoFileKind,
-  type HitoPaymentInput,
   type HitoPlanInput,
+  type HitoSalesStateInput,
 } from "@repo/core";
-import { mutate, read, type ObraState } from "./run";
+import { fieldsWithFile } from "../../lib/api";
+import { mutate, mutateDashboard, read, type ObraState } from "./run";
 
 // ─── Reads ───────────────────────────────────────────────────────────────────
 
@@ -116,10 +117,18 @@ export async function removeHitoFileAction(
   return mutate(projectId, (ctx) => hitosService.removeHitoFile(ctx, projectId, hitoId, kind));
 }
 
-export async function registerPaymentAction(projectId: string, hitoId: string, input: HitoPaymentInput): Promise<ObraState> {
-  return mutate(projectId, (ctx) => hitosService.registerPayment(ctx, projectId, hitoId, input));
+// ─── Ventas: the hito's state and its payments ───────────────────────────────
+
+/** The técnico's selector: «Pendiente» or «Hito alcanzado y facturar» (Ventas' list, and its badge, follow). */
+export async function setHitoSalesStateAction(projectId: string, hitoId: string, input: HitoSalesStateInput): Promise<ObraState> {
+  return mutateDashboard(projectId, (ctx) => hitosService.setSalesState(ctx, projectId, hitoId, input));
 }
 
-export async function cancelPaymentAction(projectId: string, hitoId: string): Promise<ObraState> {
-  return mutate(projectId, (ctx) => hitosService.cancelPayment(ctx, projectId, hitoId));
+/** Form: the payment's fields as JSON in `data` (NewHitoPaymentInput), its proof in `file`. */
+export async function addHitoPaymentAction(projectId: string, hitoId: string, formData: FormData): Promise<ObraState> {
+  return mutateDashboard(projectId, (ctx) => hitosService.addPayment(ctx, projectId, hitoId, fieldsWithFile(formData)));
+}
+
+export async function cancelHitoPaymentAction(projectId: string, hitoId: string, paymentId: string): Promise<ObraState> {
+  return mutateDashboard(projectId, (ctx) => hitosService.cancelHitoPayment(ctx, projectId, hitoId, paymentId));
 }

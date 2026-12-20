@@ -251,7 +251,7 @@ function MilestoneCards({
   );
 }
 
-/** What finishing a hito's last chapter asked of Administration, newest first. */
+/** The hitos put on Ventas' list to invoice (by the técnico, a contract signed, or before 2026-12-20 a last chapter finished), newest first. */
 export function InvoiceRequests({ milestones }: { milestones: ControlMilestone[] }) {
   const t = useTranslations("construction.milestones");
   const f = useControlFormat();
@@ -295,7 +295,7 @@ export function InvoiceRequests({ milestones }: { milestones: ControlMilestone[]
                   </span>
                   <span className="text-meta text-muted-foreground">
                     <span className="num">{f.date(request.requestedAt)}</span>{" "}
-                    {t("createdBy", { code: request.chapterCode, name: request.requestedBy ?? "—" })}
+                    {t("createdBy", { how: t(`sources.${request.source}`, { code: request.chapterCode ?? "" }), name: request.requestedBy ?? "—" })}
                   </span>
                 </li>
               );
@@ -325,7 +325,7 @@ export function InvoiceRequests({ milestones }: { milestones: ControlMilestone[]
                     <TableCell className="whitespace-normal">
                       <span className="num">{f.date(request.requestedAt)}</span>{" "}
                       <span className="text-muted-foreground">
-                        {t("createdBy", { code: request.chapterCode, name: request.requestedBy ?? "—" })}
+                        {t("createdBy", { how: t(`sources.${request.source}`, { code: request.chapterCode ?? "" }), name: request.requestedBy ?? "—" })}
                       </span>
                     </TableCell>
                     <TableCell className="pr-[18px]">{status(m)}</TableCell>

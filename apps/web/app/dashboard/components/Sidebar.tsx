@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { useParams, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArchiveRestore, Building2, Contact, FolderKanban, HardHat, KeyRound, Landmark, LogOut, Receipt, Settings, ShieldCheck, ShoppingCart, UserCog, type LucideIcon } from "lucide-react";
-import { APP_LANGUAGES, type AppLanguage, type MfaStatus, type PurchasingCounts, type SubcontractorCounts } from "@repo/core/contract";
+import { ArchiveRestore, Building2, FolderKanban, HardHat, KeyRound, Landmark, LogOut, Receipt, Settings, ShieldCheck, ShoppingCart, UserCog, type LucideIcon } from "lucide-react";
+import { APP_LANGUAGES, type AppLanguage, type MfaStatus, type PurchasingCounts, type SalesCounts, type SubcontractorCounts } from "@repo/core/contract";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,16 +33,14 @@ import {
   SUPPLIERS_HREF,
 } from "../projects/[id]/components/purchasing/links";
 
-// The rail's sections, in its order: Proyectos · Compras · Ventas · Gerencia · Clientes · Usuarios, then the "Red"
-// group (Subcontratas). Compras and Gerencia list their pages under them (PagedSection).
-type NavItem = { key: "projects" | "sales" | "clients" | "users"; href: string; icon: LucideIcon };
+// The rail's sections, in its order: Proyectos · Compras · Ventas · Gerencia · Usuarios, then the "Red" group
+// (Subcontratas). Compras and Gerencia list their pages under them (PagedSection); Ventas' pages (Facturas y cobros,
+// Contratos, Clientes) are tabs on top of each.
+type NavItem = { key: "projects" | "users"; href: string; icon: LucideIcon };
 const PROJECTS: NavItem = { key: "projects", href: "/dashboard/projects", icon: FolderKanban };
-const SALES: NavItem = { key: "sales", href: "/dashboard/ventas", icon: Receipt };
+const SALES_HREF = "/dashboard/ventas";
 /** Admins only. */
-const ADMIN_ITEMS: NavItem[] = [
-  { key: "clients", href: "/dashboard/clients", icon: Contact },
-  { key: "users", href: "/dashboard/users", icon: UserCog },
-];
+const ADMIN_ITEMS: NavItem[] = [{ key: "users", href: "/dashboard/users", icon: UserCog }];
 
 const SUBCONTRACTORS_HREF = "/dashboard/subcontratas";
 
@@ -111,6 +109,7 @@ export default function Sidebar({
   isAdmin,
   subcontractors = null,
   purchases = null,
+  sales = null,
   language,
   onLanguageChange,
   onPasswordChange,
@@ -124,6 +123,8 @@ export default function Sidebar({
   subcontractors?: SubcontractorCounts | null;
   /** Compras' and Gerencia's counts and Compras' badge (invoices due); null hides them. */
   purchases?: PurchasingCounts | null;
+  /** Ventas' badge (hitos to invoice, corrections not seen); null hides it. */
+  sales?: SalesCounts | null;
   /** The portal's language, the user's setting. */
   language: AppLanguage;
   onLanguageChange: (language: AppLanguage) => Promise<{ error?: string }>;
@@ -167,7 +168,7 @@ export default function Sidebar({
           {(active) => projectId && active && <ProjectTabs projectId={projectId} pathname={pathname} />}
         </SectionLink>
         <PurchasesNav pathname={pathname} counts={purchases} />
-        <SectionLink item={SALES} pathname={pathname} />
+        <SalesNav pathname={pathname} counts={sales} />
         <ManagementNav pathname={pathname} counts={purchases} />
         {isAdmin && ADMIN_ITEMS.map((item) => <SectionLink key={item.key} item={item} pathname={pathname} />)}
         <SubcontractorsNav pathname={pathname} counts={subcontractors} />
@@ -430,6 +431,22 @@ function SectionLink({
       <SectionHead href={item.href} icon={item.icon} label={t(item.key)} active={active} />
       {children?.(active)}
     </div>
+  );
+}
+
+/** Ventas, with a badge while hitos wait to be invoiced or a correction to be seen. */
+function SalesNav({ pathname, counts }: { pathname: string; counts: SalesCounts | null }) {
+  const t = useTranslations("sidebar");
+  const waiting = (counts?.toInvoice ?? 0) + (counts?.withdrawn ?? 0);
+  return (
+    <SectionHead href={SALES_HREF} icon={Receipt} label={t("sales")} active={pathname.startsWith(SALES_HREF)}>
+      {waiting > 0 && (
+        <span className="ml-auto rounded-full bg-bad px-1.5 font-mono text-xs text-destructive-foreground">
+          {waiting}
+          <span className="sr-only"> · {t("salesCount", { count: waiting })}</span>
+        </span>
+      )}
+    </SectionHead>
   );
 }
 

@@ -1,6 +1,7 @@
 import { and, asc, clientProfiles, db, eq, isClientUser, isNotNull, pushTokens, users } from "@repo/db";
 import { EMAIL_PATTERN, hashPassword, isUniqueViolation, replacePassword } from "./accounts";
 import { clientUser, logDeletionRequest } from "./client-account";
+import { insertClientAccount, insertLinkedCustomer } from "./customers";
 import { requireAdmin, type Ctx } from "./context";
 import type { ClientError, ClientListItem } from "./contract";
 import { CoreError } from "./errors";
@@ -122,7 +123,8 @@ export async function setClientActive(ctx: Ctx, clientId: string, input: Record<
 }
 
 /**
- * Creates a client account and its profile, atomically.
+ * Creates a client account, its profile and its customer (Ventas › Clientes), atomically. The portal now sets up an
+ * app account from the customer's page (../customers › createAppAccount); this stays for API clients.
  * Body: { firstName, surnames, email, password, dateOfBirth?, address?, phone? }
  */
 export async function createClient(ctx: Ctx, input: Record<string, unknown>) {
@@ -139,20 +141,11 @@ export async function createClient(ctx: Ctx, input: Record<string, unknown>) {
 
   try {
     const id = await db.transaction(async (tx) => {
-      const [user] = await tx
-        .insert(users)
-        .values({
-          tenantId: ctx.tenantId,
-          email,
-          name: `${firstName} ${surnames}`,
-          passwordHash,
-          role: "client",
-          // Staff chose it and know it: the client picks their own first (../accounts › replacePassword).
-          mustChangePassword: true,
-        })
-        .returning({ id: users.id });
-      await tx.insert(clientProfiles).values({ userId: user!.id, tenantId: ctx.tenantId, ...profile });
-      return user!.id;
+      // Staff chose its password and know it: the client picks their own first (../accounts › replacePassword).
+      const userId = await insertClientAccount(tx, ctx.tenantId, { email, passwordHash, ...profile });
+      // Every client is a customer of Ventas too (the record their homes' documents name).
+      await insertLinkedCustomer(tx, ctx, userId, { firstName, surnames, email, phone: profile.phone, address: profile.address });
+      return userId;
     });
     return { id };
   } catch (error) {

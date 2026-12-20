@@ -111,8 +111,6 @@ function Dialog({
   const milestone = control.milestones.find((m) => m.code === chapter.hitoCode) ?? null;
   const context: FinishContext = {
     projectRef: control.project.ref,
-    projectAddress: control.project.address,
-    clientName: control.project.clientName,
     milestone,
     completes: completesMilestone(milestone, code),
   };
@@ -137,18 +135,7 @@ function Dialog({
       today={control.today}
       pending={pending}
       error={state?.error}
-      onSubmit={(date) => {
-        // What the server did, not what the page predicted: someone else may have finished a sibling meanwhile.
-        let requested = false;
-        run(
-          async () => {
-            const result = await finishChapterAction(projectId, code, date);
-            requested = Boolean(result?.invoiceRequested);
-            return result;
-          },
-          () => setFinished({ date, context: { ...context, completes: requested } }),
-        );
-      }}
+      onSubmit={(date) => run(() => finishChapterAction(projectId, code, date), () => setFinished({ date, context }))}
       onCancel={onClose}
     />
   );

@@ -2,7 +2,7 @@
 // mobile app and browser code, so it never imports server-only code or zod.
 
 import { MAX_DOCUMENT_BYTES, type ProjectPhoto } from "./files";
-import type { ObraStage } from "./obra";
+import type { InvoiceRequestSource, ObraStage } from "./obra";
 import type { ScheduleStatus } from "./planning";
 import type { LineContracting, PurchaseOrderListItem } from "./purchasing";
 import type { AttentionItem } from "./subcontractors";
@@ -10,8 +10,8 @@ import type { AttentionItem } from "./subcontractors";
 // ─── Construction control (the project's Obra tab) ───────────────────────────
 // The technical follow-up of the works: each budget chapter of the contract
 // (a "main budget item") moves pending → in progress → finished only by the
-// actual dates staff record; finishing a hito's last chapter asks
-// Administration for its invoice, once. Costs compare each line's budgeted
+// actual dates staff record; once a hito's chapters are finished the técnico
+// marks it to invoice on Ventas. Costs compare each line's budgeted
 // cost with what was contracted (Compras). Planned dates come from the
 // approved Planning baseline; without one they are simulated (`sources`), and
 // the portal says so.
@@ -19,7 +19,7 @@ import type { AttentionItem } from "./subcontractors";
 export const CHAPTER_STATES = ["pending", "in_progress", "finished"] as const;
 export type ChapterState = (typeof CHAPTER_STATES)[number];
 
-/** Pending → reached (all its chapters finished) → invoice requested → invoiced → collected. */
+/** Pending → reached (all its chapters finished) → invoice requested (on Ventas' list) → invoiced → collected. */
 export const MILESTONE_STATES = ["pending", "reached", "requested", "invoiced", "collected"] as const;
 export type MilestoneState = (typeof MILESTONE_STATES)[number];
 
@@ -80,7 +80,10 @@ export type InvoiceRequest = {
   id: string;
   hitoId: string;
   hitoCode: string;
-  chapterCode: string;
+  /** Why: the técnico marked it, the contract was signed, or (before 2026-12-20) its last chapter finished. */
+  source: InvoiceRequestSource;
+  /** The chapter whose finish met the hito (source chapters only). */
+  chapterCode: string | null;
   amountCents: number;
   description: string;
   clientName: string | null;

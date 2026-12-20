@@ -383,6 +383,20 @@ const cases: Case[] = [
     },
   ],
   [
+    "addPayment",
+    ["obra"],
+    async ({ ctx, project, hito }) =>
+      () => hitosService.addPayment(ctx, project.id, hito.id, { paidOn: "2026-09-25", amountCents: 100 }),
+  ],
+  [
+    "cancelHitoPayment",
+    ["obra"],
+    async ({ ctx, project, hito }) => {
+      const { paymentId } = await hitosService.addPayment(ctx, project.id, hito.id, { paidOn: "2026-09-25", amountCents: 100 });
+      return () => hitosService.cancelHitoPayment(ctx, project.id, hito.id, paymentId);
+    },
+  ],
+  [
     "approvePlanningDraft",
     ["project", "obra"],
     async ({ ctx, project }) => {
@@ -559,6 +573,9 @@ describe("writes the client sees", () => {
     // Reads behind Proyectos › Presupuestos (budget-overview.ts).
     "toSummary",
     "revisionChecks",
+    // Ventas' list to invoice (the técnico's selector, a contract signed): staff-only, the app shows none of it.
+    "setSalesState",
+    "requestSigningInvoices",
     // Linking changes to a revision: staff-only until the client is asked, and frozen from then on.
     "linkChange",
     "unlinkChange",

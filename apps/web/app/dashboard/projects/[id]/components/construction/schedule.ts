@@ -1,5 +1,5 @@
 import { lateToStartDays, type ControlChapter, type ControlMilestone, type ScheduleStatus } from "@repo/core/contract";
-import { finishRequestsInvoice } from "@repo/core/control-calc";
+import { finishCompletesMilestone } from "@repo/core/control-calc";
 import { daysBetween } from "./format";
 
 // Pure rules of the Obra tab's views: how a chapter stands against its plan
@@ -52,14 +52,10 @@ export const STATUS_TONE: Record<ScheduleStatus["status"], ScheduleTone> = {
   no_dates: "muted",
 };
 
-/**
- * Whether finishing `code` completes its hito and asks Administration for
- * the invoice: every other chapter of the hito is finished and the hito has
- * no request yet (it never gets a second one).
- */
+/** Whether finishing `code` completes its hito: every other chapter of the hito is finished. */
 export function completesMilestone(milestone: ControlMilestone | null | undefined, code: string) {
   if (!milestone || !milestone.chapters.some((c) => c.code === code)) return false;
-  return finishRequestsInvoice({ chapters: milestone.chapters, requested: milestone.request !== null }, code);
+  return finishCompletesMilestone(milestone, code);
 }
 
 /** A chapter's span as far as it is known: actual dates first, then the plan (in progress: until today at least). */

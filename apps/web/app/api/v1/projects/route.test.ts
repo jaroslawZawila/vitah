@@ -77,6 +77,8 @@ describe("GET /api/v1/projects", () => {
         completionDate: null,
         obraStage: 1,
         clientUserId: client.id,
+        // Its customer (Ventas › Clientes); older clients ignore it.
+        customerId: null,
         client: { id: client.id, name: "Ana", email: client.email },
         createdAt: expect.any(String),
         updatedAt: expect.any(String),

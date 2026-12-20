@@ -4,6 +4,7 @@ import type {
   BudgetOption,
   BudgetRevision,
   Hito,
+  HitoSalesState,
   HitoStatus,
   MobilePhase,
   ObraStage,
@@ -241,6 +242,24 @@ export function hitoStatus(hito: {
   if (hasWork && chaptersDone && checks.every((c) => c.done)) return "ready";
   if (readyPct > 0 || checks.some((c) => c.done)) return "active";
   return "pending";
+}
+
+/**
+ * A hito's place in Ventas: «Pago realizado» once collected in full, «Factura emitida» once its invoice is
+ * registered (partly collected too), «Hito alcanzado y facturar» while it waits on the list to invoice, else
+ * «Pendiente».
+ */
+export function hitoSalesState(hito: { requested: boolean; invoicedOn: string | null; paidOn: string | null }): HitoSalesState {
+  if (hito.paidOn) return "paid";
+  if (hito.invoicedOn) return "invoiced";
+  return hito.requested ? "requested" : "pending";
+}
+
+/** Its payments' part without VAT: what a collection of `collectedCents` (with VAT) pays of `amountCents`. */
+export function collectedBase(hito: { amountCents: number; totalCents: number; collectedCents: number; paidOn: string | null }) {
+  if (hito.paidOn) return hito.amountCents;
+  if (hito.totalCents <= 0) return 0;
+  return Math.min(hito.amountCents, Math.round((hito.collectedCents * hito.amountCents) / hito.totalCents));
 }
 
 /** Photo ids and upload times, grouped by the chapter they show. */

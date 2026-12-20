@@ -1,15 +1,16 @@
 "use client";
 
-// Container for the Payments tab: the only part that knows about server
+// Container for the project's Ventas tab: the only part that knows about server
 // actions. The views in ../components/obra take props only.
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import type { Hito, ProjectObra } from "@repo/core/contract";
+import type { HitoSalesChoice, Hito, ProjectObra } from "@repo/core/contract";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { savePlanAction } from "../../../../actions/obra";
+import { savePlanAction, setHitoSalesStateAction } from "../../../../actions/obra";
+import FormError from "../../../components/FormError";
 import Modal from "../components/Modal";
 import { muted } from "../components/obra/classes";
 import { useObraFormat } from "../components/obra/format";
@@ -19,7 +20,10 @@ import PlanForm from "../components/obra/PlanForm";
 import { useObraAction } from "../components/obra/useObraAction";
 import TabHeader from "../components/TabHeader";
 
-/** The payment plan H0–H9: what is collected, due and still to invoice. */
+/**
+ * The payment plan H0–H9 (Proyectos › Ventas): each hito's state, invoice, what it collected and still owes; the
+ * técnico (admins, managers) marks one «Hito alcanzado y facturar» to put it on Administración's list.
+ */
 export default function HitosScreen({
   projectId,
   projectRef,
@@ -40,6 +44,17 @@ export default function HitosScreen({
   const count = (status: string) => hitos.filter((h) => h.status === status).length;
   const invoiced = hitos.find((h) => h.status === "invoiced");
   const hitoHref = (hito: Hito) => `/dashboard/projects/${projectId}/payments/${hito.id}`;
+  const invoiceHref = (hito: Hito) => `/api/v1/projects/${projectId}/hitos/${hito.id}/files/invoice`;
+  const views = {
+    hitos,
+    totalCents: total,
+    hitoHref,
+    invoiceHref,
+    pending,
+    onSalesState: canManage
+      ? (hito: Hito, next: HitoSalesChoice) => run(() => setHitoSalesStateAction(projectId, hito.id, { state: next }))
+      : undefined,
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -94,10 +109,11 @@ export default function HitosScreen({
           {t("pctWarning", { pct: f.share(obra.planPctBp) })}
         </p>
       )}
+      {!planOpen && <FormError namespace="obra.errors" error={state?.error} />}
       <section className={cn(cardVariants(), "max-md:hidden")}>
-        <HitoTable hitos={hitos} totalCents={total} hitoHref={hitoHref} />
+        <HitoTable {...views} />
       </section>
-      <HitoCards className="md:hidden" hitos={hitos} totalCents={total} hitoHref={hitoHref} />
+      <HitoCards className="md:hidden" {...views} />
       <p className={muted}>
         <strong className="font-semibold text-foreground">{t("pipelineLabel")}</strong> {t("pipeline")}
       </p>

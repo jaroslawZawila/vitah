@@ -1,6 +1,7 @@
 import { and, asc, db, eq, isClientUser, isNotNull, isNull, projects, users, sql, type AnyColumn, type SQL } from "@repo/db";
 import { lapseApprovals } from "./budget-approvals";
 import { markChanged } from "./changes";
+import { customerOfUser } from "./customers";
 import { requireAdmin, type Ctx } from "./context";
 import { CHANGE_AREAS, type ClientOption, type ProjectClientError } from "./contract";
 import { CoreError } from "./errors";
@@ -116,10 +117,12 @@ export async function assignProjectClient(
     if (project.clientUserId) fail("client_already_attached");
 
     await requireAssignableClient(tx, ctx.tenantId, clientId);
+    // Their customer record comes with them: what the project's documents name.
+    const customer = await customerOfUser(tx, ctx.tenantId, clientId);
 
     await tx
       .update(projects)
-      .set({ clientUserId: clientId, updatedAt: new Date() })
+      .set({ clientUserId: clientId, customerId: customer?.id ?? null, updatedAt: new Date() })
       .where(projectInTenant(ctx.tenantId, projectId));
     await lapseApprovals(tx, projectId, ctx.userId);
   });
@@ -130,7 +133,8 @@ export async function assignProjectClient(
 }
 
 /**
- * Detaches the project's client. Their account stays (see the Clients tab);
+ * Detaches the project's client, and its customer with it (the old API's
+ * "no client"). Their account and customer record stay (Ventas › Clientes);
  * the app shows them their other projects, or none until they get another one.
  * A request asked of them to approve a budget revision, still waiting, lapses.
  */
@@ -141,7 +145,7 @@ export async function unassignProjectClient(ctx: Ctx, projectId: string) {
     // The project's row first, as every write on those requests takes it.
     const updated = await tx
       .update(projects)
-      .set({ clientUserId: null, updatedAt: new Date() })
+      .set({ clientUserId: null, customerId: null, updatedAt: new Date() })
       .where(
         and(projectInTenant(ctx.tenantId, projectId), isNotNull(projects.clientUserId)),
       )

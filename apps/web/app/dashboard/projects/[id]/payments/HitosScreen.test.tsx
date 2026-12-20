@@ -7,7 +7,7 @@ import messages from "../../../../../messages/es.json";
 import { obra } from "../../../../../test/obra-fixture";
 import HitosScreen from "./HitosScreen";
 
-vi.mock("../../../../actions/obra", () => ({ savePlanAction: vi.fn() }));
+vi.mock("../../../../actions/obra", () => ({ savePlanAction: vi.fn(), setHitoSalesStateAction: vi.fn() }));
 const actions = await import("../../../../actions/obra");
 
 function renderScreen(props: Partial<Parameters<typeof HitosScreen>[0]> = {}) {
@@ -18,60 +18,88 @@ function renderScreen(props: Partial<Parameters<typeof HitosScreen>[0]> = {}) {
   );
 }
 
-beforeEach(() => vi.mocked(actions.savePlanAction).mockReset().mockResolvedValue({ success: true }));
+beforeEach(() => {
+  vi.mocked(actions.savePlanAction).mockReset().mockResolvedValue({ success: true });
+  vi.mocked(actions.setHitoSalesStateAction).mockReset().mockResolvedValue({ success: true });
+});
 
 describe("HitosScreen", () => {
-  it("shows what is collected, due and to invoice, and each hito", () => {
+  it("shows what is collected, due and to invoice, and each hito with its state, invoice, collected and outstanding", () => {
     renderScreen();
 
-    expect(screen.getByRole("heading", { name: "Pagos" })).toBeInTheDocument();
-    expect(screen.getByText("53.784,60 €")).toBeInTheDocument();
-    // The hitos' agreed amounts, without VAT, as the summary says.
+    expect(screen.getByRole("heading", { name: "Ventas" })).toBeInTheDocument();
     expect(screen.getByText("Cobrado").parentElement).toHaveTextContent("53.784,60 €");
     const invoiced = screen.getByText("Facturado, pendiente de cobro").parentElement!;
     expect(within(invoiced).getByText("67.230,75 €")).toBeInTheDocument();
-    expect(screen.getByText("Por facturar")).toBeInTheDocument();
     expect(screen.getByText("H3 · vence el 1 oct 2026")).toBeInTheDocument();
 
-    const table = within(screen.getByRole("table", { name: "Pagos" }));
+    const table = within(screen.getByRole("table", { name: "Ventas" }));
     const link = table.getByRole("link", { name: "Envolvente estanca" });
     expect(link).toHaveAttribute("href", "/dashboard/projects/p-1/payments/hito-h4");
     const row = link.closest("[role=row]") as HTMLElement;
     expect(within(row).getByText("13 %")).toBeInTheDocument();
-    expect(within(row).getByText("En curso")).toBeInTheDocument();
+    // The técnico's selector, while its invoice isn't registered.
+    expect(within(row).getByRole("combobox", { name: "Estado de H4 en Ventas" })).toHaveValue("pending");
     expect(within(row).getByText("Comprobaciones 0/1")).toBeInTheDocument();
     expect(within(row).getByText("69 % listo")).toBeInTheDocument();
 
     const h3 = table.getByRole("link", { name: "Estructura Steel Frame" }).closest("[role=row]") as HTMLElement;
-    expect(within(h3).getByText("Facturado")).toBeInTheDocument();
+    expect(within(h3).queryByRole("combobox")).not.toBeInTheDocument();
+    expect(within(h3).getByText("Factura emitida")).toBeInTheDocument();
     expect(within(h3).getByText("Vence 1 oct 2026")).toBeInTheDocument();
+    expect(within(h3).getByRole("link", { name: "PDF" })).toHaveAttribute("href", "/api/v1/projects/p-1/hitos/hito-h3/files/invoice");
+    // Collected and outstanding, with VAT.
+    expect(table.getByText("Cobrado · IVA incl.")).toBeInTheDocument();
+    expect(within(h3).getByText("73.953,83 €")).toBeInTheDocument();
+    const h0 = table.getByRole("link", { name: "Señal de reserva" }).closest("[role=row]") as HTMLElement;
+    expect(within(h0).getByText("Pago realizado")).toBeInTheDocument();
+    expect(within(h0).getByText("24.651,28 €")).toBeInTheDocument();
     // The fixture's plan adds up to 40 %.
     expect(screen.getByText("Los porcentajes suman 40 %, no el 100 %.")).toBeInTheDocument();
   });
 
-  it("gives phones a card per hito, the whole card its link, then the plan's total", () => {
-    const requested = obra.hitos.map((h) => (h.code === "H4" ? { ...h, invoiceRequestedAt: "2026-10-17T10:00:00.000Z" } : h));
+  it("puts a hito on Administración's list, and back, with the selector", async () => {
+    renderScreen();
+    const table = within(screen.getByRole("table", { name: "Ventas" }));
+    await userEvent.selectOptions(table.getByRole("combobox", { name: "Estado de H4 en Ventas" }), "requested");
+    expect(actions.setHitoSalesStateAction).toHaveBeenCalledWith("p-1", "hito-h4", { state: "requested" });
+  });
+
+  it("shows why the selector failed", async () => {
+    vi.mocked(actions.setHitoSalesStateAction).mockResolvedValue({ error: "already_invoiced" });
+    renderScreen();
+    const table = within(screen.getByRole("table", { name: "Ventas" }));
+    await userEvent.selectOptions(table.getByRole("combobox", { name: "Estado de H4 en Ventas" }), "requested");
+    expect(await screen.findByRole("alert")).toHaveTextContent("La factura del hito ya está registrada");
+  });
+
+  it("gives phones a card per hito: its name the link, then its state and the plan's total", () => {
+    const requested = obra.hitos.map((h) =>
+      h.code === "H4" ? { ...h, salesState: "requested" as const, invoiceRequestedAt: "2026-10-17T10:00:00.000Z" } : h,
+    );
     renderScreen({ obra: { ...obra, hitos: requested } });
 
-    const cards = within(screen.getByRole("list", { name: "Pagos" }));
+    const cards = within(screen.getByRole("list", { name: "Ventas" }));
     expect(cards.getAllByRole("listitem")).toHaveLength(obra.hitos.length);
     const link = cards.getByRole("link", { name: "Envolvente estanca" });
     expect(link).toHaveAttribute("href", "/dashboard/projects/p-1/payments/hito-h4");
-    // The link covers its card, so a finger can tap anywhere on it.
-    expect(link).toHaveClass("after:absolute", "after:inset-0");
     const h4 = link.closest("li")!;
-    expect(h4).toHaveClass("relative");
     expect(within(h4).getByText("13 %")).toBeInTheDocument();
     expect(within(h4).getByText("58.266,65 €")).toBeInTheDocument();
     expect(within(h4).getByText("Vivienda cerrada al agua y al aire")).toBeInTheDocument();
-    expect(within(h4).getByText("En curso")).toBeInTheDocument();
-    expect(within(h4).getByText("Comprobaciones 0/1")).toBeInTheDocument();
-    expect(within(h4).getByText("Factura solicitada · 17 oct 2026")).toBeInTheDocument();
-    expect(within(h4).getByText("69 % listo")).toBeInTheDocument();
+    expect(within(h4).getByRole("combobox", { name: "Estado de H4 en Ventas" })).toHaveValue("requested");
+    expect(within(h4).getByText("En la lista para facturar desde el 17 oct 2026")).toBeInTheDocument();
 
     const h3 = cards.getByRole("link", { name: "Estructura Steel Frame" }).closest("li")!;
     expect(within(h3).getByText("Vence 1 oct 2026")).toBeInTheDocument();
     expect(screen.getAllByText("TOTAL PLAN H0–H9")).toHaveLength(2);
+  });
+
+  it("keeps a viewer's cards whole links, without the selector", () => {
+    renderScreen({ canManage: false });
+    const cards = within(screen.getByRole("list", { name: "Ventas" }));
+    expect(cards.getByRole("link", { name: "Envolvente estanca" })).toHaveClass("after:absolute", "after:inset-0");
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
   it("edits the plan's % and chapters", async () => {
@@ -91,20 +119,6 @@ describe("HitosScreen", () => {
     expect(actions.savePlanAction).toHaveBeenCalledWith("p-1", [
       { id: "hito-h4", pctBp: 1400, chapterCodes: ["05", "07", "10"] },
     ]);
-  });
-
-  it("shows Administration the invoice the Obra tab asked for", () => {
-    const requested = obra.hitos.map((h) =>
-      h.code === "H4" ? { ...h, invoiceRequestedAt: "2026-10-17T10:00:00.000Z" } : h.code === "H3" ? { ...h, invoiceRequestedAt: "2026-09-11T10:00:00.000Z" } : h,
-    );
-    renderScreen({ obra: { ...obra, hitos: requested } });
-
-    const table = within(screen.getByRole("table", { name: "Pagos" }));
-    const h4 = table.getByRole("link", { name: "Envolvente estanca" }).closest("[role=row]") as HTMLElement;
-    expect(within(h4).getByText("Factura solicitada · 17 oct 2026")).toBeInTheDocument();
-    // Once invoiced, the request is done.
-    const h3 = table.getByRole("link", { name: "Estructura Steel Frame" }).closest("[role=row]") as HTMLElement;
-    expect(within(h3).queryByText(/Factura solicitada/)).not.toBeInTheDocument();
   });
 
   it("is read-only for viewers", () => {

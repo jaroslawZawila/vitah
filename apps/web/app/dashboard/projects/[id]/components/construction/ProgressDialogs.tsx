@@ -144,13 +144,11 @@ export function StartDialog({
   );
 }
 
-/** What finishing will do: the hito it completes and the invoice request it creates. */
+/** What finishing will do: the hito it completes (the técnico then marks it to invoice on Ventas). */
 export type FinishContext = {
   projectRef: string;
-  projectAddress: string;
-  clientName: string | null;
   milestone: ControlMilestone | null;
-  /** Finishing this chapter completes the hito and asks for its invoice. */
+  /** Finishing this chapter completes the hito. */
   completes: boolean;
 };
 
@@ -228,30 +226,12 @@ export function FinishDialog({
                 </li>
               ))}
             </ul>
-            <div className="rounded-lg bg-card px-3 py-1.5">
-              <p className="eyebrow pt-1.5 pb-1">{t("requestTitle")}</p>
-              <Row label={t("project")}>
-                {context.projectRef} · {context.projectAddress}
-              </Row>
-              <Row label={t("client")}>{context.clientName ?? "—"}</Row>
-              <Row label={t("concept")}>
-                {t("conceptText", {
-                  code: milestone.code,
-                  name: milestone.name,
-                  chapters: milestone.chapters.map((c) => c.code).join(", "),
-                })}
-              </Row>
-              <Row label={t("amount")}>
-                <span className="num">{f.money(milestone.amountCents)}</span>{" "}
-                <span className="text-muted-foreground">· {f.share(milestone.pctBp)}</span>
-              </Row>
-            </div>
-            <span className="text-meta text-muted-foreground">{t("onlyOnce")}</span>
+            <span className="text-meta text-muted-foreground">{t("markInSales", { code: milestone.code })}</span>
           </div>
         )}
       </div>
       <FormError namespace="obra.errors" error={error} />
-      <Footer pending={pending} submitLabel={completes ? t("finishAndRequest") : t("finish")} disabled={!date} onCancel={onCancel} />
+      <Footer pending={pending} submitLabel={t("finish")} disabled={!date} onCancel={onCancel} />
     </form>
   );
 }
@@ -293,7 +273,7 @@ export function FinishedNotice({
         {context.completes && context.milestone && (
           <>
             <Row label={t("milestoneLabel", { code: context.milestone.code })}>
-              <Badge variant="yel">{t("requested")}</Badge>
+              <Badge variant="yel">{t("reached")}</Badge>
             </Row>
             <Row label={t("request")}>{t("requestWhere")}</Row>
           </>

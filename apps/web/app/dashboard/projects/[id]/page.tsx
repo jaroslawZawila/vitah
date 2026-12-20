@@ -1,17 +1,17 @@
-import { canEdit } from "@repo/core";
+import { canAdminister, canEdit } from "@repo/core";
 import { requireSession } from "@/lib/access";
 import { getSiteManager } from "../../../actions/contact";
 import { getProjectObra } from "../../../actions/obra";
-import { getAssignableClients } from "../../../actions/project-client";
+import { getCustomerOptions } from "../../../actions/customers";
 import { getProject } from "../../../actions/projects";
-import ClientAccessCard from "./components/ClientAccessCard";
+import CustomerCard from "./components/CustomerCard";
 import ProjectHeader from "./components/ProjectHeader";
 import SiteManagerCard from "./components/SiteManagerCard";
 import ProjectStages from "./ProjectStages";
 
 /**
  * The project's "General" tab: its details, its stage in the process, its site
- * manager (the client's app shows them on Contacto) and the client's app access.
+ * manager (the client's app shows them on Contacto) and its customer (Ventas › Clientes), whose app account sees it.
  */
 export default async function ProjectDetailPage({
   params,
@@ -24,9 +24,8 @@ export default async function ProjectDetailPage({
 
   const isAdmin = ctx.role === "admin";
   const editor = canEdit(ctx.role);
-  const [assignableClients, siteManager] = await Promise.all([
-    // Only needed to pick a client, i.e. when the project has none.
-    isAdmin && !project.client ? getAssignableClients() : [],
+  const [customers, siteManager] = await Promise.all([
+    getCustomerOptions(),
     // Admins and managers pick the site manager; viewers don't see the card.
     editor ? getSiteManager(id) : null,
   ]);
@@ -40,13 +39,13 @@ export default async function ProjectDetailPage({
       />
       {obra && <ProjectStages projectId={project.id} obra={obra.obra} canManage={obra.canManage} />}
       {siteManager && <SiteManagerCard projectId={project.id} data={siteManager} />}
-      {isAdmin && (
-        <ClientAccessCard
-          projectId={project.id}
-          client={project.client}
-          assignableClients={assignableClients}
-        />
-      )}
+      <CustomerCard
+        projectId={project.id}
+        customerId={project.customerId}
+        appClient={project.client}
+        options={customers}
+        canEdit={canAdminister(ctx.role)}
+      />
     </>
   );
 }

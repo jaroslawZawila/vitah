@@ -5,6 +5,7 @@
 
 export * from "./contract/accounts";
 export * from "./contract/clients";
+export * from "./contract/customers";
 export * from "./contract/files";
 export * from "./contract/obra";
 export * from "./contract/budget";
@@ -48,7 +49,8 @@ export { MAX_AMOUNT_CENTS } from "./money";
 export type { AcceptRevisionInput, BudgetChapterChangesInput, BudgetGenerationInput, BudgetLineChangesInput, BudgetOptionChangesInput, BudgetProgressInput, BudgetRevisionChangesInput, IssueRevisionInput, NewBudgetChapterInput, NewBudgetInput, NewBudgetLineInput, NewBudgetOptionInput, OptionFromLineInput, RejectRevisionInput } from "./inputs/budget";
 export type { ApprovalDecisionInput, AskApprovalInput } from "./inputs/budget-approvals";
 export type { ExclusionPresetInput } from "./inputs/budget-exclusions";
-export type { ActaPhotosInput, HitoChangesInput, HitoCheckChangesInput, HitoFileInput, HitoPaymentInput, HitoPlanInput, NewHitoCheckInput } from "./inputs/hitos";
+export type { ActaPhotosInput, HitoChangesInput, HitoCheckChangesInput, HitoFileInput, HitoPaymentInput, HitoPlanInput, HitoSalesStateInput, NewHitoCheckInput, NewHitoPaymentInput } from "./inputs/hitos";
+export type { CustomerAppAccountInput, CustomerChangesInput, CustomerInput, ProjectCustomerInput } from "./inputs/customers";
 export type { ObraStageInput } from "./inputs/obra";
 
 export type { OrderLinesInput, PurchaseOrderChangesInput, PurchaseOrderInput, PurchaseStatusInput } from "./inputs/purchasing";

@@ -71,6 +71,7 @@ describe("soft deletion in the codebase", () => {
         "obraHitoChapters",
         "obraHitoChecks",
         "obraHitoEvents",
+        "obraHitoPayments",
         "obraHitoPhotos",
         "obraHitos",
         "obraInvoiceRequests",

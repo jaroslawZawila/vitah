@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import type { ClientOption } from "@repo/core/contract";
+import type { CustomerOption } from "@repo/core/contract";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,12 +17,12 @@ import type {
 /** Show a search box once the list gets longer than this. */
 const SEARCH_THRESHOLD = 6;
 
-function matches(client: ClientOption, query: string) {
+function matches(client: CustomerOption, query: string) {
   const q = query.trim().toLowerCase();
-  return !q || `${client.name ?? ""} ${client.email}`.toLowerCase().includes(q);
+  return !q || `${client.code} ${client.name}`.toLowerCase().includes(q);
 }
 
-/** Step: optionally attach an existing client who will see the project in the app. */
+/** Step: optionally the home's customer (Ventas › Clientes); their app account, if any, will see it. */
 export function ClientStep({ draft, onChange, options }: ProjectStepProps) {
   const t = useTranslations("newProjectPage.client");
   const [query, setQuery] = useState("");
@@ -49,10 +49,10 @@ export function ClientStep({ draft, onChange, options }: ProjectStepProps) {
       <label className={f.choice}>
         <input
           type="radio"
-          name="clientId"
+          name="customerId"
           value=""
-          checked={draft.clientId === ""}
-          onChange={() => onChange({ clientId: "" })}
+          checked={draft.customerId === ""}
+          onChange={() => onChange({ customerId: "" })}
         />
         <span className={f.choiceText}>
           <span>{t("none")}</span>
@@ -64,16 +64,17 @@ export function ClientStep({ draft, onChange, options }: ProjectStepProps) {
         <label key={client.id} className={f.choice}>
           <input
             type="radio"
-            name="clientId"
+            name="customerId"
             value={client.id}
-            checked={draft.clientId === client.id}
-            onChange={() => onChange({ clientId: client.id })}
+            checked={draft.customerId === client.id}
+            onChange={() => onChange({ customerId: client.id })}
           />
           <span className={f.choiceText}>
-            <span>{client.name ?? client.email}</span>
-            {client.name && (
-              <span className={f.choiceHint}>{client.email}</span>
-            )}
+            <span>{client.name}</span>
+            <span className={f.choiceHint}>
+              {client.code}
+              {client.hasApp ? ` · ${t("hasApp")}` : ""}
+            </span>
           </span>
         </label>
       ))}
@@ -94,16 +95,14 @@ export function ClientSummary({
   options: ProjectFlowOptions;
 }) {
   const t = useTranslations("newProjectPage.client");
-  const client = options.clients.find((c) => c.id === draft.clientId);
+  const client = options.clients.find((c) => c.id === draft.customerId);
 
   return (
     <SummaryList
       items={[
         {
           label: t("label"),
-          value: client
-            ? `${client.name ?? client.email} (${client.email})`
-            : t("none"),
+          value: client ? `${client.code} · ${client.name}` : t("none"),
         },
       ]}
     />

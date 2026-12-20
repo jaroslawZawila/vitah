@@ -8,6 +8,8 @@ import { describe, expect, it } from "vitest";
 import { GROUPS } from "../src/budget-ai/prompts";
 import { STAFF_ROLE_WORDS } from "../src/inputs/accounts";
 import {
+  INVOICE_REQUEST_SOURCES,
+  type CustomerEventAction,
   APP_LANGUAGES,
   BUDGET_APPROVAL_STATUSES,
   BUDGET_INPUTS,
@@ -58,11 +60,13 @@ const typed = {
   purchaseCheckStatus: true satisfies Same<PurchaseDocumentCheck["status"], Words<"purchaseCheckStatus">>,
   planningStatus: true satisfies Same<PlanningStatus, Words<"planningStatus">>,
   caeStatus: true satisfies Same<CompanyStatus, Words<"caeStatus">>,
+  customerEventAction: true satisfies Same<CustomerEventAction, Words<"customerEventAction">>,
 };
 
 // Every other list, against core's constant. A new list in COLUMN_VALUES needs a line here (or above).
 const listed: Record<Exclude<keyof typeof COLUMN_VALUES, keyof typeof typed>, readonly string[] | "core has none"> = {
   language: APP_LANGUAGES,
+  invoiceRequestSource: INVOICE_REQUEST_SOURCES,
   supplierQuoteStatus: SUPPLIER_QUOTE_STATUSES,
   supplierOfferStatus: SUPPLIER_OFFER_STATUSES,
   supplierQuoteFileKind: SUPPLIER_QUOTE_FILE_KINDS,

@@ -27,7 +27,13 @@ export const COLUMN_VALUES = {
     "invoice_removed",
     "payment_registered",
     "payment_cancelled",
+    "invoice_requested",
+    "invoice_request_withdrawn",
   ],
+  // Why a hito went on Ventas' list to invoice: its last chapter finished (before 2026-12-20), the técnico marked it
+  // («Hito alcanzado y facturar»), or the contract it is invoiced at was signed.
+  invoiceRequestSource: ["chapters", "manual", "signing"],
+  customerEventAction: ["created", "updated", "file_added", "app_account_linked"],
   issueKind: ["issue", "change"],
   issueParty: ["client", "subcontractor", "own", "other"],
   issueStatus: ["pending", "review", "resolved"],

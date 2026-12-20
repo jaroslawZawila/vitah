@@ -82,7 +82,7 @@ describe("progress", () => {
     const { project } = await setup();
 
     expect(await startChapterAction(project.id, "06", "2026-09-28")).toEqual({ success: true });
-    expect(await finishChapterAction(project.id, "06", "2026-10-16")).toEqual({ success: true, invoiceRequested: null });
+    expect(await finishChapterAction(project.id, "06", "2026-10-16")).toEqual({ success: true });
     expect(await correctChapterAction(project.id, "06", { actualEnd: "2026-10-17", note: "Remates" })).toEqual({ success: true });
     expect(revalidatePath).toHaveBeenCalledWith(`/dashboard/projects/${project.id}`, "layout");
 

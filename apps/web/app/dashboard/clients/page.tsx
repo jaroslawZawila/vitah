@@ -1,7 +1,6 @@
-import { getClients } from "../../actions/clients";
-import ClientsScreen from "./ClientsScreen";
+import { redirect } from "next/navigation";
 
-export default async function ClientsPage() {
-  const clients = await getClients();
-  return <ClientsScreen clients={clients} />;
+/** Clientes' old address: the app's clients are customers of Ventas now (their app account on each one's page). */
+export default function ClientsPage() {
+  redirect("/dashboard/ventas/clientes");
 }

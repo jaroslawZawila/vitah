@@ -1,11 +1,11 @@
-import { and, clientProfiles, db, eq, inArray, projects, users } from "@repo/db";
-import { IDENTITY_FIELDS, type BudgetIdentity, type BudgetTexts, type IdentityField } from "./contract";
+import { and, clientProfiles, customers, db, eq, inArray, projects, users } from "@repo/db";
+import { customerName, IDENTITY_FIELDS, type BudgetIdentity, type BudgetTexts, type IdentityField } from "./contract";
 import { foldAccents } from "./format";
 import { projectInTenant, projectsInTenant, type Tx } from "./project-client";
 
 // ─── Budget: the client and the address it names ──────────────────────────────
 // The project is the one source of truth for who the client is and where the
-// home is: its address, and its client's first name and surnames. A new draft
+// home is: its address, and its customer's name (Ventas › Clientes; else its app client's). A new draft
 // (by hand, by the AI, or copied from the revision before) takes both from it
 // (`withProjectIdentity`). The draft's own text stays where the project has
 // nothing, and where it already names the project's value and says more ("D.
@@ -63,34 +63,49 @@ export function withProjectIdentity(cover: BudgetTexts["cover"], identity: Proje
   return { ...cover, ...Object.fromEntries(differs.map((field) => [field, projectValue(identity, field)!])) };
 }
 
-/** The project's address and its client's name (the client's profile, else their account's name). */
+/** The name a project's documents carry: its customer's (Ventas › Clientes), else its app client's profile or account. */
+const nameOf = (row: {
+  customerFirstName: string | null;
+  customerSurnames: string | null;
+  firstName: string | null;
+  surnames: string | null;
+  name: string | null;
+}) =>
+  customerName({ firstName: row.customerFirstName ?? "", surnames: row.customerSurnames }).trim() ||
+  customerName({ firstName: row.firstName ?? "", surnames: row.surnames }).trim() ||
+  row.name?.trim() ||
+  null;
+
+const identityColumns = {
+  customerFirstName: customers.firstName,
+  customerSurnames: customers.surnames,
+  firstName: clientProfiles.firstName,
+  surnames: clientProfiles.surnames,
+  name: users.name,
+};
+
+/** The project's address and its client's name (its customer's, else the app client's profile, else their account's). */
 export async function projectIdentity(tenantId: string, projectId: string, tx: Tx | typeof db = db): Promise<ProjectIdentity> {
   const [row] = await tx
-    .select({
-      address: projects.address,
-      firstName: clientProfiles.firstName,
-      surnames: clientProfiles.surnames,
-      name: users.name,
-    })
+    .select({ address: projects.address, ...identityColumns })
     .from(projects)
+    .leftJoin(customers, and(eq(customers.id, projects.customerId), eq(customers.tenantId, tenantId)))
     .leftJoin(users, and(eq(users.id, projects.clientUserId), eq(users.tenantId, tenantId)))
     .leftJoin(clientProfiles, eq(clientProfiles.userId, users.id))
     .where(projectInTenant(tenantId, projectId));
   if (!row) return { client: null, address: null };
-  const profile = [row.firstName, row.surnames].filter(Boolean).join(" ").trim();
-  return { client: profile || row.name?.trim() || null, address: row.address.trim() || null };
+  return { client: nameOf(row), address: row.address.trim() || null };
 }
 
-/** `projectIdentity`'s client name for several projects at once (one read): the profile's name, else the account's. */
+/** `projectIdentity`'s client name for several projects at once (one read). */
 export async function projectClientNames(tenantId: string, projectIds: string[]): Promise<Map<string, string | null>> {
   if (projectIds.length === 0) return new Map();
   const rows = await db
-    .select({ id: projects.id, firstName: clientProfiles.firstName, surnames: clientProfiles.surnames, name: users.name })
+    .select({ id: projects.id, ...identityColumns })
     .from(projects)
+    .leftJoin(customers, and(eq(customers.id, projects.customerId), eq(customers.tenantId, tenantId)))
     .leftJoin(users, and(eq(users.id, projects.clientUserId), eq(users.tenantId, tenantId)))
     .leftJoin(clientProfiles, eq(clientProfiles.userId, users.id))
     .where(and(projectsInTenant(tenantId), inArray(projects.id, projectIds)));
-  return new Map(
-    rows.map((row) => [row.id, [row.firstName, row.surnames].filter(Boolean).join(" ").trim() || row.name?.trim() || null]),
-  );
+  return new Map(rows.map((row) => [row.id, nameOf(row)]));
 }

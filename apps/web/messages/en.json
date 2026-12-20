@@ -38,14 +38,13 @@
   },
   "sidebar": {
     "projects": "Projects",
-    "clients": "Clients",
     "users": "Users",
     "projectTabs": {
       "label": "Project sections",
       "general": "General",
       "obra": "Works",
       "budget": "Budget",
-      "payments": "Payments",
+      "payments": "Sales",
       "documents": "Documents",
       "purchases": "Purchasing",
       "warranty": "Warranty",
@@ -82,14 +81,16 @@
     "sales": "Sales",
     "salesTabs": {
       "invoices": "Invoices and collections",
-      "contracts": "Contracts"
+      "contracts": "Contracts",
+      "customers": "Customers"
     },
     "management": "Management",
     "managementTabs": {
       "label": "Management sections",
       "payments": "Payments",
       "remittances": "Remittances"
-    }
+    },
+    "salesCount": "{count, plural, one {# notice in Sales} other {# notices in Sales}}"
   },
   "account": {
     "passwordPolicy": "At least {min} characters, with an uppercase letter and a number.",
@@ -193,7 +194,7 @@
       "projects": "Projects — Full Pipeline",
       "users": "User Management",
       "project": "Project",
-      "clients": "App Clients",
+      "clients": "Customers",
       "newProject": "New project",
       "subcontractors": "Subcontractors",
       "purchases": "Purchasing",
@@ -293,30 +294,6 @@
         "generic": "Something went wrong. Please try again."
       }
     },
-    "clientAccess": {
-      "title": "Client app access",
-      "intro": "Choose the client who will see this project in the ViTAH mobile app.",
-      "noClients": "No clients available. Create one on the <link>Clients</link> tab.",
-      "client": "Client",
-      "choose": "Select a client…",
-      "assign": "Assign client",
-      "assigning": "Assigning…",
-      "active": "Access active",
-      "remove": "Remove from project",
-      "removeDialog": {
-        "title": "Remove {name} from this project?",
-        "description": "Their account stays, but this home no longer shows in their app; their other homes, if any, stay. You can assign the project to them again at any time.",
-        "confirm": "Remove from project"
-      },
-      "errors": {
-        "missing_fields": "Select a client.",
-        "project_not_found": "Project not found.",
-        "client_not_found": "Client not found or inactive.",
-        "client_already_attached": "This project already has a client.",
-        "no_client": "This project has no client assigned.",
-        "forbidden": "Only admins can manage app access."
-      }
-    },
     "documents": {
       "title": "Documents",
       "count": "{count, plural, =0 {No documents} one {# document} other {# documents}}",
@@ -388,6 +365,26 @@
         "project_not_found": "Project not found.",
         "forbidden": "Only admins and managers can choose the site manager.",
         "generic": "It couldn't be saved. Please try again."
+      }
+    },
+    "customer": {
+      "title": "Customer",
+      "intro": "The customer (Sales › Customers) is who the estimate, contract and invoices name. If they have an app account, they will see this home in it.",
+      "customer": "Customer",
+      "choose": "Select a customer…",
+      "save": "Save",
+      "cancel": "Cancel",
+      "new": "New customer",
+      "change": "Change",
+      "remove": "Remove",
+      "none": "No customer.",
+      "appActive": "Sees the home in the app",
+      "appClosed": "Their app account is closed.",
+      "noApp": "No app account.",
+      "removeDialog": {
+        "title": "Remove {name} from this project?",
+        "description": "The project is left without a customer: new documents no longer name them and, if they have an app account, this home no longer shows in it. Their record is kept.",
+        "confirm": "Remove"
       }
     }
   },
@@ -495,81 +492,6 @@
       "close": "Close"
     }
   },
-  "clientsPage": {
-    "title": "Clients",
-    "newClient": "New client",
-    "created": "Client created. They can now sign in to the app.",
-    "empty": "No clients yet.",
-    "table": {
-      "name": "Name",
-      "email": "Email",
-      "phone": "Phone",
-      "dateOfBirth": "Date of birth",
-      "address": "Address",
-      "status": "Status",
-      "actions": "Actions"
-    },
-    "statuses": {
-      "active": "Active",
-      "inactive": "Inactive"
-    },
-    "setPassword": "Set password",
-    "setPasswordFor": "Set password for {name}",
-    "deletionRequested": "Deletion requested · {date}",
-    "clearDeletion": {
-      "button": "Mark as handled",
-      "buttonFor": "Mark {name}'s account deletion request as handled",
-      "title": "Mark {name}'s request as handled?",
-      "description": "The request stops showing. This does not delete or deactivate the account.",
-      "confirm": "Mark as handled"
-    },
-    "close": {
-      "button": "Close account",
-      "buttonFor": "Close {name}'s account",
-      "title": "Close {name}'s account?",
-      "description": "The app signs out on all their phones and they can no longer sign in or get notifications. Nothing is deleted: their details, projects and documents are kept, and you can reopen it.",
-      "confirm": "Close account"
-    },
-    "reopen": {
-      "button": "Reopen",
-      "buttonFor": "Reopen {name}'s account",
-      "title": "Reopen {name}'s account?",
-      "description": "They can sign in to the app again with the password they had.",
-      "confirm": "Reopen account"
-    },
-    "form": {
-      "title": "New client",
-      "firstName": "First name",
-      "surnames": "Surnames",
-      "dateOfBirth": "Date of birth",
-      "phone": "Phone number",
-      "phonePlaceholder": "+34 600 000 000",
-      "address": "Address",
-      "email": "Email",
-      "password": "App password",
-      "passwordHint": "Share it with the client securely.",
-      "create": "Create client",
-      "creating": "Creating…",
-      "cancel": "Cancel"
-    },
-    "passwordForm": {
-      "title": "App password for {name}",
-      "password": "New password",
-      "save": "Save password",
-      "cancel": "Cancel"
-    },
-    "errors": {
-      "missing_fields": "Fill in first name, surnames, email and password.",
-      "invalid_email": "Enter a valid email.",
-      "invalid_date_of_birth": "Enter a valid date of birth.",
-      "invalid_phone": "Enter a valid phone number.",
-      "weak_password": "The password doesn't meet the requirements: minimum length, an uppercase letter and a number.",
-      "invalid_active": "The account's status couldn't be changed.",
-      "email_exists": "This email is already in use.",
-      "not_found": "Client not found.",
-      "forbidden": "Only admins can manage clients."
-    }
-  },
   "wizard": {
     "stepOf": "Step {current} of {total}",
     "back": "Back",
@@ -601,20 +523,21 @@
       "ref_exists": "A project with that reference already exists.",
       "invalid_date": "Enter a valid date.",
       "generic": "The project couldn't be created. Please try again.",
-      "client_not_found": "That client is no longer available. Choose another one.",
-      "forbidden": "Only admins can assign clients.",
+      "forbidden": "You don't have permission to choose the customer.",
       "dates_out_of_order": "The completion date can't be before the start date.",
-      "too_long": "The reference or address is too long."
+      "too_long": "The reference or address is too long.",
+      "customer_not_found": "The customer is no longer available. Choose another."
     },
     "client": {
-      "intro": "Choose the client who will see this project in the mobile app. You can also assign one later from the project page.",
+      "intro": "Choose the customer buying the home (Sales › Customers). If they have an app account, they will see this project in it. You can choose them later on the project's page.",
       "label": "Client",
       "none": "No client for now",
       "noneHint": "Can be assigned later",
       "search": "Search clients",
-      "searchPlaceholder": "Name or email",
-      "noClients": "There are no clients. Create them on the Clients tab.",
-      "noMatches": "No client matches your search."
+      "searchPlaceholder": "Name or code",
+      "noClients": "No customers. Create them in Sales › Customers.",
+      "noMatches": "No client matches your search.",
+      "hasApp": "with app"
     }
   },
   "obra": {
@@ -659,14 +582,6 @@
       "paid": "{code} paid {date}",
       "from": "Since {date}"
     },
-    "hitoStatus": {
-      "pending": "Pending",
-      "active": "In progress",
-      "ready": "Ready for acta",
-      "signed": "Acta signed",
-      "invoiced": "Invoiced",
-      "paid": "Paid"
-    },
     "budget": {
       "form": {
         "cancel": "Cancel",
@@ -675,7 +590,7 @@
       }
     },
     "payments": {
-      "title": "Payments",
+      "title": "Sales",
       "summary": "Payment plan H0–H9 · {total} · fixed price · due 5 business days after the acta",
       "noBudget": "No accepted budget: amounts show once a revision is accepted.",
       "editPlan": "Edit % and chapters",
@@ -696,7 +611,7 @@
       "total": "TOTAL PLAN H0–H9",
       "pctWarning": "The percentages add up to {pct}, not 100 %.",
       "pipelineLabel": "Each milestone:",
-      "pipeline": "In progress → Ready for acta (chapters at 100 % and checks done) → Acta signed → Invoiced → Paid (≤ 5 business days)",
+      "pipeline": "Pending → Milestone reached — request invoice (the technician marks it: Administration sees it in Sales › Invoices and collections) → Invoice issued (partly collected too) → Payment received (the full amount with VAT collected)",
       "checks": "Checks {done}/{total}",
       "due": "Due {date}",
       "paidOn": "{date}",
@@ -708,7 +623,11 @@
       "planSave": "Save plan",
       "planSaving": "Saving…",
       "cancel": "Cancel",
-      "requested": "Invoice requested · {date}"
+      "requested": "On the list to invoice since {date}",
+      "invoice": "Invoice",
+      "invoicePdf": "PDF",
+      "collectedColumn": "Collected",
+      "balance": "Outstanding"
     },
     "hito": {
       "label": "{ref} · Milestone {code} · {pct}",
@@ -762,15 +681,13 @@
           "confirm": "Remove invoice"
         }
       },
-      "paymentTitle": "Record payment",
       "paidOn": "Date paid",
-      "paidAmount": "Amount paid (€)",
-      "paid": "Paid {date} · {amount}",
-      "cancelPayment": "Undo payment",
+      "paidAmount": "Amount received (€, VAT included)",
+      "cancelPayment": "Cancel payment",
       "cancelPaymentDialog": {
-        "title": "Undo the payment of {code}?",
-        "description": "The {amount} collected on {date} is undone: the milestone shows as unpaid again, in the portal and in the client's app. The payment stays in the milestone's history.",
-        "confirm": "Undo payment"
+        "title": "Cancel the payment of {code}?",
+        "description": "The payment of {amount} on {date} is cancelled: it no longer counts as collected, in the portal and in the client's app. The payment and its proof are kept and the cancellation stays in the milestone's history.",
+        "confirm": "Cancel payment"
       },
       "appTitle": "In the client's app",
       "appText": "They see it as “{status}”: amount with VAT, due date, the acta's photos, the signed acta and the invoice.",
@@ -798,16 +715,40 @@
         "invoiceUploaded": "Invoice uploaded: issued {date} ({size})",
         "invoiceReplaced": "Invoice replaced: issued {date} ({size}). Before: issued {previousDate} ({previousSize})",
         "invoiceRemoved": "Invoice removed: issued {date} ({size})",
-        "paymentRegistered": "Payment recorded: {amount}, paid {date}",
+        "paymentRegistered": "Payment recorded: {amount}, received on {date}",
         "paymentCorrected": "Payment corrected: {amount}, paid {date}. Before: {previousAmount}, paid {previousDate}",
-        "paymentCancelled": "Payment undone: {amount}, paid {date}",
+        "paymentCancelled": "Payment cancelled: {amount}, received on {date}",
         "current": "current",
         "download": "Download PDF",
-        "downloadPrevious": "Download the previous one"
+        "downloadPrevious": "Download the previous one",
+        "requested": {
+          "chapters": "On the list to invoice: its last chapter finished",
+          "manual": "Marked «Milestone reached — request invoice»",
+          "signing": "On the list to invoice: contract signed"
+        },
+        "requestWithdrawn": "Put back to «Pending»: off the list to invoice"
       },
       "invoiceNumber": "Invoice number",
       "invoiceNumberHint": "The one Administration gave it. If you are correcting the PDF of the same invoice, you can leave it empty.",
-      "invoiceNumbered": "Invoice {number}"
+      "invoiceNumbered": "Invoice {number}",
+      "paymentsTitle": "Payments received",
+      "paidInFull": "Collected in full on {date}",
+      "collected": "Collected",
+      "balance": "Outstanding",
+      "noPayments": "No payments recorded yet.",
+      "proof": "Proof",
+      "paymentCancelledBy": "Cancelled · {name}",
+      "addPayment": "Record a payment",
+      "paidAmountHint": "Empty: what is still outstanding. A partial payment keeps the milestone at «Invoice issued».",
+      "paymentNote": "Note (optional)",
+      "proofFile": "Proof (optional)",
+      "proofHint": "PDF or image, up to {mb} MB.",
+      "salesTitle": "In Sales",
+      "salesRequested": "On Administration's list to invoice since {date}. You can put it back to «Pending» while its invoice isn't recorded.",
+      "salesPendingHint": "Choose «Milestone reached — request invoice» once it can be invoiced: Administration will see it in Sales › Invoices and collections.",
+      "salesPendingReadOnly": "The technician marks it once it can be invoiced.",
+      "salesLocked": "With its invoice recorded it no longer goes back to «Pending».",
+      "invoiceOnSigning": "Invoiced when the contract is signed (confirming the signatures in Sales › Contracts puts it on the list to invoice)"
     },
     "errors": {
       "missing_fields": "Fill in the required fields.",
@@ -821,7 +762,7 @@
       "not_draft": "Only draft revisions can be changed.",
       "not_accepted": "Progress is recorded on the accepted revision. Reload the page.",
       "missing_file": "Choose a PDF file.",
-      "invalid_file_type": "The file is not a valid PDF.",
+      "invalid_file_type": "The file is not a PDF (or an image, for a proof).",
       "file_too_large": "The file is larger than 4 MB.",
       "project_not_found": "Project not found.",
       "not_found": "Not found.",
@@ -851,7 +792,16 @@
       "exclusion_library_full": "The company list is full: remove a line from the list before saving another.",
       "too_many_exclusions": "This budget already has the most costs not included it can: remove one before adding another.",
       "duplicate_number": "Another invoice already has that number.",
-      "several_budgets": "Upload only one existing budget: the AI copies one."
+      "several_budgets": "Upload only one existing budget: the AI copies one.",
+      "already_invoiced": "The milestone's invoice is recorded: it can't go back to «Pending».",
+      "exceeds_amount": "The amount is more than what is still outstanding."
+    },
+    "salesState": {
+      "label": "Status of {code} in Sales",
+      "pending": "Pending",
+      "requested": "Milestone reached — request invoice",
+      "invoiced": "Invoice issued",
+      "paid": "Payment received"
     }
   },
   "construction": {
@@ -873,7 +823,7 @@
     "milestoneState": {
       "pending": "Pending",
       "reached": "Milestone reached",
-      "requested": "Invoice requested",
+      "requested": "Milestone reached — request invoice",
       "invoiced": "Invoiced",
       "collected": "Collected"
     },
@@ -1118,20 +1068,11 @@
       "milestoneChapters": "The milestone's chapters",
       "thisOne": "this one",
       "finished": "finished",
-      "requestTitle": "Administration will be asked for this invoice",
-      "project": "Project",
-      "client": "Client",
-      "concept": "Concept",
-      "conceptText": "{code} {name} (ch. {chapters})",
-      "amount": "Amount",
-      "onlyOnce": "Only once: correcting dates later never creates another request.",
-      "finishAndRequest": "Finish and request invoice",
       "finish": "Finish",
       "finishedTitle": "Chapter {code} finished",
       "milestoneLabel": "Milestone {code}",
-      "requested": "Invoice requested",
-      "request": "Request",
-      "requestWhere": "Administration sees it in Payments",
+      "request": "Invoicing",
+      "requestWhere": "The technician marks it to invoice in Projects › Sales",
       "planning": "Planning",
       "planningGets": "updates its forecast with the actual end",
       "close": "Close",
@@ -1141,7 +1082,9 @@
       "clearHint": "Clearing the end reopens the chapter; clearing the start too makes it pending.",
       "note": "Reason",
       "noteHint": "Optional. It is kept in the history with the correction.",
-      "saveCorrection": "Save correction"
+      "saveCorrection": "Save correction",
+      "markInSales": "Then the technician marks {code} «Milestone reached — request invoice» in Projects › Sales for Administration to invoice it.",
+      "reached": "Milestone reached"
     },
     "chapter": {
       "label": "Chapter {code}",
@@ -1168,11 +1111,11 @@
       "milestoneChapters": "Chapters of {code}",
       "thisChapter": "This chapter",
       "endedOn": "ended {date}",
-      "lastOne": "It's the last one left: finishing it completes {code} and asks Administration for the invoice.",
+      "lastOne": "It's the last one left: finishing it reaches {code}, and the technician can then mark it to invoice in Sales.",
       "missing": "{count, plural, one {# chapter left to complete {code}.} other {# chapters left to complete {code}.}}",
-      "requestedOn": "{code} completed: invoice requested from Administration on {date}.",
-      "reached": "{code} completed.",
-      "inPayments": "See in Payments",
+      "requestedOn": "{code} reached: on the list to invoice since {date}.",
+      "reached": "{code} reached: the technician marks it to invoice in Sales.",
+      "inPayments": "See in Sales",
       "cost": "Cost",
       "seeLines": "See lines",
       "budgeted": "Budgeted",
@@ -1238,15 +1181,15 @@
     },
     "milestones": {
       "title": "Payment milestones",
-      "description": "Each milestone is reached when all its chapters are finished. It is only followed here; Administration records invoices and payments in Payments.",
+      "description": "Each milestone is reached once all its chapters are finished. Here it is only followed: the technician marks it to invoice in Sales, and Administration records the invoices and payments.",
       "amountsFrom": "Milestones and amounts:",
       "invoicesFrom": "Invoices and payments:",
       "stepsLabel": "The states of a milestone",
       "steps": {
         "pending": "Some chapter not finished",
         "reached": "All finished",
-        "requested": "A request for Administration, made only once",
-        "invoiced": "Administration records the invoice in Payments",
+        "requested": "The technician marks it «Milestone reached — request invoice» in Sales",
+        "invoiced": "Administration records the invoice",
         "collected": "The payment is recorded; the invoice alone isn't enough"
       },
       "tableLabel": "Milestones",
@@ -1262,18 +1205,23 @@
       "seeInvoice": "See invoice",
       "total": "Total",
       "legendNote": "Amounts in euros. There is no partial invoicing: each milestone is invoiced for its agreed amount.",
-      "requestsTitle": "Invoice requests",
-      "requestsHint": "Finishing a milestone's last chapter creates them. Never two for the same milestone.",
+      "requestsTitle": "Milestones to invoice",
+      "requestsHint": "Those the technician marked in Sales (or the contract signed, for the one invoiced at signing). Never two at once for the same milestone.",
       "noRequests": "No requests yet.",
       "concept": "Concept",
       "amount": "Amount",
       "created": "Created",
-      "createdBy": "on finishing {code} · {name}",
+      "createdBy": "{how} · {name}",
       "collectedOn": "Collected {date}",
       "collectedShort": "Collected",
       "invoicedOn": "Invoiced {date}",
       "invoicedShort": "Invoiced",
-      "toInvoice": "Waiting to be invoiced"
+      "toInvoice": "Waiting to be invoiced",
+      "sources": {
+        "chapters": "when {code} finished",
+        "manual": "marked in Sales",
+        "signing": "when the contract was signed"
+      }
     },
     "issues": {
       "title": "Issues and changes",
@@ -4542,7 +4490,8 @@
     "tabs": {
       "label": "Sales sections",
       "invoices": "Invoices and collections",
-      "contracts": "Contracts"
+      "contracts": "Contracts",
+      "customers": "Customers"
     },
     "errors": {
       "generic": "It could not be saved. Try again.",
@@ -4557,18 +4506,29 @@
     "invoiceable": {
       "eyebrow": "Sales",
       "title": "Invoices and collections",
-      "description": "Milestones met and not invoiced, every project. Each was met when the technician finished its last phase in Construction control; the invoice and the collections are recorded on the milestone's page.",
+      "description": "Milestones to invoice, every project: those the technician marked «Milestone reached — request invoice» (or the deposit, once the contract is signed). The invoice and the payments are recorded on the milestone's page.",
       "count": "{count, plural, one {# milestone to invoice} other {# milestones to invoice}}",
-      "none": "No milestones met without an invoice.",
+      "none": "No milestones to invoice.",
       "obra": "Project",
       "client": "Client",
       "hito": "Milestone",
       "amount": "Amount",
-      "metOn": "Met",
+      "metOn": "On the list",
       "state": "Status",
-      "met": "Milestone met",
-      "since": "Met on {date}",
-      "footnote": "A milestone met neither creates nor sends the invoice: Administration issues it and records it with its number, date and PDF."
+      "met": "Milestone reached — request invoice",
+      "footnote": "A milestone on the list neither creates nor sends the invoice: Administration issues it and records it with its number, date and PDF. Payments, partial or not, with their proof.",
+      "source": {
+        "chapters": "{date} · its last chapter finished",
+        "manual": "{date} · {name}",
+        "signing": "{date} · contract signed"
+      },
+      "allObras": "← All projects",
+      "openTab": "Open the project's Sales tab",
+      "noHitos": "This project has no payment milestones.",
+      "withdrawnTitle": "{count, plural, one {# milestone put back to «Pending»} other {# milestones put back to «Pending»}}",
+      "withdrawnHint": "The technician took them off the list to invoice. Mark each as seen once you have taken it into account.",
+      "withdrawnOn": "Put back on {date} · {name}",
+      "seen": "Seen"
     },
     "contracts": {
       "eyebrow": "Sales",
@@ -4718,6 +4678,120 @@
         "executed": "Executed by the bank",
         "rejected": "Rejected"
       }
+    }
+  },
+  "customers": {
+    "eyebrow": "Sales",
+    "title": "Customers",
+    "description": "The people (or companies) buying each home: the record estimates, contracts and invoices name. Each customer may have their app account.",
+    "new": "New customer",
+    "search": "Search by name, code, tax ID, email or phone",
+    "empty": "No customers yet.",
+    "noMatches": "No customer matches the search.",
+    "since": "Created on {date}",
+    "table": {
+      "code": "Code",
+      "name": "Name",
+      "taxId": "Tax ID",
+      "contact": "Contact",
+      "projects": "Homes",
+      "app": "App"
+    },
+    "projectsTitle": "Homes",
+    "noProjects": "No project has them as its customer yet.",
+    "projectsHint": "Chosen on each project's General tab.",
+    "form": {
+      "newTitle": "New customer",
+      "editTitle": "Edit {code}",
+      "dataTitle": "Customer details",
+      "edit": "Edit details",
+      "firstName": "First name (or company name)",
+      "firstNameHint": "A company: its name here and no surnames.",
+      "surnames": "Surnames",
+      "taxId": "NIF / NIE / CIF",
+      "taxIdHint": "For the invoices. Its check letter or digit is verified.",
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Billing address",
+      "postalCode": "Postal code",
+      "city": "Town",
+      "province": "Province",
+      "create": "Create customer",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "files": {
+      "title": "Customer documents",
+      "empty": "No documents yet.",
+      "add": "Attach a PDF with their details",
+      "hint": "PDF only, up to {mb} MB. Kept as uploaded: nothing is replaced or deleted.",
+      "upload": "Attach"
+    },
+    "app": {
+      "title": "Client app",
+      "state": {
+        "none": "No app",
+        "active": "App active",
+        "closed": "App closed"
+      },
+      "none": "No app account yet. Once created, their homes without an app client show in it.",
+      "noneReadOnly": "No app account yet. An admin creates it.",
+      "email": "Email to sign in to the app",
+      "password": "App password",
+      "passwordHint": "Share it with the customer securely: the app will ask them to choose their own.",
+      "create": "Create app account",
+      "newPassword": "New password",
+      "savePassword": "Save password",
+      "setPassword": "Change password",
+      "cancel": "Cancel",
+      "deletionRequested": "Deletion requested · {date}",
+      "clearDeletion": "Mark as handled",
+      "hint": "The account only gives access to the app. The invoices carry this customer's details.",
+      "clearDeletionDialog": {
+        "title": "Mark {name}'s deletion request as handled?",
+        "description": "The request stops showing. This neither deletes nor deactivates the account.",
+        "confirm": "Mark as handled"
+      },
+      "close": {
+        "button": "Close account",
+        "title": "Close {name}'s app account?",
+        "description": "The app signs out on all their phones and they can no longer sign in or get notifications. Nothing is deleted, and you can reopen it.",
+        "confirm": "Close account"
+      },
+      "reopen": {
+        "button": "Reopen",
+        "title": "Reopen {name}'s app account?",
+        "description": "They can sign in to the app again with the password they had.",
+        "confirm": "Reopen account"
+      }
+    },
+    "history": {
+      "title": "History",
+      "created": "Customer created",
+      "createdFromApp": "Created from their app account",
+      "updated": "Details changed:",
+      "change": "{field}: {from} → {to}",
+      "fileAdded": "Document attached: {name}",
+      "appLinked": "App account created: {email}"
+    },
+    "errors": {
+      "generic": "It couldn't be saved. Try again.",
+      "missing_fields": "Fill in the first name (or company name).",
+      "invalid_input": "Check the details: one is too long.",
+      "invalid_tax_id": "The NIF, NIE or CIF isn't valid.",
+      "invalid_email": "Enter a valid email.",
+      "invalid_phone": "Enter a valid phone number.",
+      "weak_password": "The password doesn't meet the requirements: minimum length, an uppercase letter and a digit.",
+      "email_exists": "Another account already uses that email.",
+      "has_app_account": "This customer already has an app account.",
+      "missing_file": "Choose a PDF file.",
+      "invalid_file_type": "The file is not a PDF.",
+      "file_too_large": "The file is larger than 4 MB.",
+      "customer_not_found": "Customer not found.",
+      "project_not_found": "Project not found.",
+      "invalid_active": "The account's status couldn't be changed.",
+      "not_found": "Not found.",
+      "forbidden": "You don't have permission to do that."
     }
   }
 }

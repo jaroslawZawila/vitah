@@ -5,17 +5,18 @@
 
 import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { Hito, HitoEvent, HitoFileKind, ProjectPhoto } from "@repo/core/contract";
+import type { HitoSalesChoice, Hito, HitoEvent, HitoFileKind, HitoPayment, NewHitoPaymentInput, ProjectPhoto } from "@repo/core/contract";
 import {
   addCheckAction,
-  cancelPaymentAction,
+  addHitoPaymentAction,
+  cancelHitoPaymentAction,
   deleteCheckAction,
-  registerPaymentAction,
   removeHitoFileAction,
   setActaPhotosAction,
+  setHitoSalesStateAction,
   updateCheckAction,
   updateHitoAction,
-  uploadHitoFileAction
+  uploadHitoFileAction,
 } from "../../../../../actions/obra";
 import { Button } from "@/components/ui/button";
 import type { ObraState } from "../../../../../actions/run";
@@ -31,8 +32,9 @@ import {
   HitoFileForm,
   HitoNotes,
   HitoSteps,
-  PaymentCard,
+  PaymentsCard,
   PhotoPicker,
+  SalesCard,
 } from "../../components/obra/HitoParts";
 import { HitoHistory } from "../../components/obra/HitoHistory";
 import PhotoStrip from "../../components/obra/PhotoStrip";
@@ -40,14 +42,17 @@ import { useObraAction } from "../../components/obra/useObraAction";
 import { projectPhotoUrl } from "../../components/photoUrl";
 import TabHeader from "../../components/TabHeader";
 import BackLink from "../../../../components/BackLink";
+import { useIdempotencyKey } from "../../../../components/useIdempotencyKey";
+import { formWithFile } from "../../../../compras/components/invoice-draft";
 
 type Dialog = "photos" | "edit" | HitoFileKind;
 
-/** A payment hito: its conditions, the signed acta, the invoice, the payment and their history. */
+/** A payment hito: its conditions, the signed acta, the invoice, its state in Ventas, the payments and their history. */
 export default function HitoScreen({
   projectId,
   projectRef,
   hito,
+  payments,
   events,
   today,
   photos,
@@ -57,6 +62,8 @@ export default function HitoScreen({
   projectId: string;
   projectRef: string;
   hito: Hito;
+  /** Every payment registered on it, cancelled ones too, the oldest first. */
+  payments: HitoPayment[];
   /** What was registered, corrected and cancelled on the hito, newest first. */
   events: HitoEvent[];
   /** Today in Spain. */
@@ -64,12 +71,13 @@ export default function HitoScreen({
   /** The project's photos, to pick the acta's from. */
   photos: ProjectPhoto[];
   canManage: boolean;
-  /** Issues the invoice and records the payment: the técnico's roles and Administración. */
+  /** Issues the invoice and records the payments: the técnico's roles and Administración. */
   canBill?: boolean;
 }) {
   const t = useTranslations("obra.hito");
   const f = useObraFormat();
   const { state, pending, run, reset } = useObraAction();
+  const paymentKey = useIdempotencyKey();
   const confirm = useConfirm("obra.errors");
   const [dialog, setDialogState] = useState<Dialog | null>(null);
   const close = () => setDialogState(null);
@@ -180,24 +188,33 @@ export default function HitoScreen({
         </div>
 
         <aside className="flex min-w-0 flex-col gap-5">
-          <PaymentCard
+          <SalesCard
             hito={hito}
+            pending={pending}
+            onSalesState={editor((next: HitoSalesChoice) => run(() => setHitoSalesStateAction(projectId, hito.id, { state: next })))}
+            onInvoiceOnSigning={editor((on: boolean) => run(() => updateHitoAction(projectId, hito.id, { invoiceOnSigning: on })))}
+          />
+          <PaymentsCard
+            hito={hito}
+            payments={payments}
             today={today}
+            proofUrl={(payment) => `/api/v1/projects/${projectId}/hitos/${hito.id}/payments/${payment.id}/proof`}
             pending={pending || confirm.pending}
-            onPay={biller((paidOn: string, amount: string) =>
-              run(() =>
-                registerPaymentAction(projectId, hito.id, {
-                  paidOn,
-                  // Left empty: the hito's total, which core defaults to.
-                  amountCents: amount.trim() ? f.hundredths(amount) : undefined,
-                }),
+            onAdd={biller((fields: NewHitoPaymentInput, proof: File | null, done: () => void) =>
+              run(
+                () =>
+                  // With the form's idempotency key: the payment sent twice is recorded once.
+                  paymentKey.submit({ fields, proof }, (idempotencyKey) =>
+                    addHitoPaymentAction(projectId, hito.id, formWithFile({ ...fields, idempotencyKey }, proof)),
+                  ),
+                done,
               ),
             )}
-            onCancel={biller(() =>
+            onCancel={biller((payment: HitoPayment) =>
               ask(
                 "cancelPaymentDialog",
-                { code: hito.code, amount: f.money(hito.paidAmountCents ?? 0), date: f.date(hito.paidOn) },
-                () => cancelPaymentAction(projectId, hito.id),
+                { code: hito.code, amount: f.money(payment.amountCents), date: f.date(payment.paidOn) },
+                () => cancelHitoPaymentAction(projectId, hito.id, payment.id),
               ),
             )}
           />

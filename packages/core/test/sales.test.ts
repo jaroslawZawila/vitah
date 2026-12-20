@@ -40,7 +40,7 @@ async function setup({ accept = true } = {}) {
   return { tenant, admin, office, tech, viewer, project, h1, revisionId };
 }
 
-/** The técnico finishes chapter 01: H1 is met, with one notice for Administración. */
+/** The técnico finishes chapter 01 (H1 reached) and marks H1 «Hito alcanzado y facturar». */
 async function meetH1(s: Awaited<ReturnType<typeof setup>>) {
   await constructionService.startChapter(s.tech, s.project.id, "01", {
     date: "2026-11-02",
@@ -48,6 +48,7 @@ async function meetH1(s: Awaited<ReturnType<typeof setup>>) {
   await constructionService.finishChapter(s.tech, s.project.id, "01", {
     date: "2026-11-10",
   });
+  await hitosService.setSalesState(s.tech, s.project.id, s.h1.id, { state: "requested" });
 }
 
 beforeEach(async () => {
@@ -55,20 +56,26 @@ beforeEach(async () => {
   files.clear?.();
 });
 
-describe("hitos met without an invoice (Ventas › Facturas y cobros)", () => {
-  it("lists a hito once the técnico finished its last chapter, until its invoice is registered", async () => {
+describe("hitos to invoice (Ventas › Facturas y cobros)", () => {
+  it("lists a hito once the técnico marks it, until its invoice is registered", async () => {
     const s = await setup();
     expect((await salesService.listInvoiceableHitos(s.office)).hitos).toEqual([]);
     await meetH1(s);
-    const { hitos } = await salesService.listInvoiceableHitos(s.viewer);
+    const { hitos, withdrawn } = await salesService.listInvoiceableHitos(s.viewer);
+    expect(withdrawn).toEqual([]);
     expect(hitos).toHaveLength(1);
     expect(hitos[0]).toMatchObject({
       hitoId: s.h1.id,
       code: "H1",
       projectRef: s.project.ref,
       clientName: "Javier Ortega",
+      source: "manual",
     });
     expect(hitos[0]!.amountCents).toBeGreaterThan(0);
+    expect(await salesService.salesCounts(s.office)).toEqual({ toInvoice: 1, withdrawn: 0 });
+    // Marked twice: still one.
+    expect(await hitosService.setSalesState(s.tech, s.project.id, s.h1.id, { state: "requested" })).toMatchObject({ changed: false });
+    expect((await salesService.listInvoiceableHitos(s.office)).hitos).toHaveLength(1);
 
     await hitosService.uploadHitoFile(s.office, s.project.id, s.h1.id, "invoice", {
       file: pdf(),
@@ -76,18 +83,112 @@ describe("hitos met without an invoice (Ventas › Facturas y cobros)", () => {
       number: "FV-26-001",
     });
     expect((await salesService.listInvoiceableHitos(s.office)).hitos).toEqual([]);
+    expect(await salesService.salesCounts(s.office)).toEqual({ toInvoice: 0, withdrawn: 0 });
     const h1 = (await hitosService.listHitos(s.office, s.project.id)).find((h) => h.code === "H1")!;
     expect(h1).toMatchObject({
       invoicedOn: "2026-11-12",
       invoiceNumber: "FV-26-001",
+      salesState: "invoiced",
     });
+    // Invoiced: it can't go back to «Pendiente».
+    await expect(hitosService.setSalesState(s.tech, s.project.id, s.h1.id, { state: "pending" })).rejects.toMatchObject({
+      code: "already_invoiced",
+      status: 409,
+    });
+  });
+
+  it("can be marked by the técnico whatever its chapters, never by Administración or a viewer", async () => {
+    const s = await setup();
+    // H1 with chapter 01 not even started: the técnico decides.
+    await hitosService.setSalesState(s.admin, s.project.id, s.h1.id, { state: "requested" });
+    expect((await salesService.listInvoiceableHitos(s.office)).hitos.map((h) => h.code)).toEqual(["H1"]);
+    for (const ctx of [s.office, s.viewer]) {
+      await expect(hitosService.setSalesState(ctx, s.project.id, s.h1.id, { state: "pending" })).rejects.toMatchObject({ status: 403 });
+    }
+    await expect(hitosService.setSalesState(s.tech, s.project.id, s.h1.id, { state: "invoiced" })).rejects.toMatchObject({
+      code: "invalid_input",
+      status: 400,
+    });
+  });
+
+  it("goes back to «Pendiente»: off the list, the correction shown until Administración marks it seen, all kept", async () => {
+    const s = await setup();
+    await meetH1(s);
+    expect(await hitosService.setSalesState(s.tech, s.project.id, s.h1.id, { state: "pending" })).toMatchObject({ changed: true });
+    // Again: nothing to take off.
+    expect(await hitosService.setSalesState(s.tech, s.project.id, s.h1.id, { state: "pending" })).toMatchObject({ changed: false });
+
+    const { hitos, withdrawn } = await salesService.listInvoiceableHitos(s.office);
+    expect(hitos).toEqual([]);
+    expect(withdrawn).toMatchObject([{ hitoId: s.h1.id, code: "H1", withdrawnAt: expect.any(String) }]);
+    expect(await salesService.salesCounts(s.office)).toEqual({ toInvoice: 0, withdrawn: 1 });
+    const h1 = (await hitosService.listHitos(s.office, s.project.id)).find((h) => h.code === "H1")!;
+    expect(h1).toMatchObject({ salesState: "pending", invoiceRequestedAt: null });
+
+    // A viewer can't mark it seen; Administración can.
+    await expect(salesService.markWithdrawalSeen(s.viewer, withdrawn[0]!.requestId)).rejects.toMatchObject({ status: 403 });
+    await salesService.markWithdrawalSeen(s.office, withdrawn[0]!.requestId);
+    expect((await salesService.listInvoiceableHitos(s.office)).withdrawn).toEqual([]);
+    // A live request is not a correction to mark seen.
+    await hitosService.setSalesState(s.tech, s.project.id, s.h1.id, { state: "requested" });
+    const [live] = (await salesService.listInvoiceableHitos(s.office)).hitos;
+    await expect(salesService.markWithdrawalSeen(s.office, live!.requestId)).rejects.toMatchObject({ status: 404 });
+    expect(live!.requestId).not.toBe(withdrawn[0]!.requestId);
+
+    // The hito's history keeps each step.
+    const { events } = await hitosService.getHito(s.admin, s.project.id, s.h1.id);
+    expect(events.map((e) => [e.action, e.detail])).toEqual([
+      ["invoice_requested", { source: "manual" }],
+      ["invoice_request_withdrawn", { source: "manual" }],
+      ["invoice_requested", { source: "manual" }],
+    ]);
   });
 
   it("is the tenant's own", async () => {
     const s = await setup();
     await meetH1(s);
+    await hitosService.setSalesState(s.tech, s.project.id, s.h1.id, { state: "pending" });
     const other = await setup();
-    expect((await salesService.listInvoiceableHitos(other.office)).hitos).toEqual([]);
+    expect(await salesService.listInvoiceableHitos(other.office)).toEqual({ hitos: [], withdrawn: [] });
+    expect(await salesService.salesCounts(other.office)).toEqual({ toInvoice: 0, withdrawn: 0 });
+    const [withdrawn] = (await salesService.listInvoiceableHitos(s.office)).withdrawn;
+    await expect(salesService.markWithdrawalSeen(other.office, withdrawn!.requestId)).rejects.toMatchObject({ status: 404 });
+    await expect(hitosService.setSalesState(other.tech, s.project.id, s.h1.id, { state: "requested" })).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+});
+
+describe("a contract signed (Ventas › Contratos)", () => {
+  async function sign(s: Awaited<ReturnType<typeof setup>>) {
+    const { contractId } = await contractsService.generateContract(s.office, s.project.id);
+    await contractsService.addContractFile(s.office, contractId, { kind: "signed", file: pdf() });
+    await contractsService.confirmSigned(s.office, contractId, { companySigned: true, clientSigned: true });
+    return contractId;
+  }
+
+  it("puts the hitos invoiced at signing (H0) on the list to invoice, once", async () => {
+    const s = await setup();
+    const h0 = (await hitosService.listHitos(s.admin, s.project.id)).find((h) => h.code === "H0")!;
+    expect(h0.invoiceOnSigning).toBe(true);
+    const contractId = await sign(s);
+    const { hitos } = await salesService.listInvoiceableHitos(s.office);
+    expect(hitos).toMatchObject([{ hitoId: h0.id, code: "H0", source: "signing", clientName: "Javier Ortega" }]);
+    // Confirmed again (a resend): nothing more.
+    await contractsService.confirmSigned(s.office, contractId, { companySigned: true, clientSigned: true });
+    expect((await salesService.listInvoiceableHitos(s.office)).hitos).toHaveLength(1);
+  });
+
+  it("leaves out a hito already invoiced, or not invoiced at signing", async () => {
+    const s = await setup();
+    const hitos = await hitosService.listHitos(s.admin, s.project.id);
+    const h0 = hitos.find((h) => h.code === "H0")!;
+    await hitosService.updateHito(s.admin, s.project.id, h0.id, { invoiceOnSigning: false });
+    // H1 billed at signing instead, and already invoiced.
+    await hitosService.updateHito(s.admin, s.project.id, s.h1.id, { invoiceOnSigning: true });
+    await hitosService.uploadHitoFile(s.office, s.project.id, s.h1.id, "invoice", { file: pdf(), number: "FV-26-010" });
+    await sign(s);
+    expect((await salesService.listInvoiceableHitos(s.office)).hitos).toEqual([]);
   });
 });
 

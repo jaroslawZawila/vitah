@@ -77,8 +77,8 @@ describe("Sidebar", () => {
     ["/dashboard/projects/p-1/budget", "Presupuesto"],
     ["/dashboard/projects/p-1/compras", "Compras"],
     ["/dashboard/projects/p-1/compras/o-1/editar", "Compras"],
-    ["/dashboard/projects/p-1/payments", "Pagos"],
-    ["/dashboard/projects/p-1/payments/h-4", "Pagos"],
+    ["/dashboard/projects/p-1/payments", "Ventas"],
+    ["/dashboard/projects/p-1/payments/h-4", "Ventas"],
     ["/dashboard/projects/p-1/documents", "Documentos"],
   ])("opens the project's tabs on %s", (pathname, current) => {
     renderAt(pathname);
@@ -89,7 +89,7 @@ describe("Sidebar", () => {
       ["Presupuesto", "/dashboard/projects/p-1/budget"],
       ["Obra", "/dashboard/projects/p-1/obra"],
       ["Compras", "/dashboard/projects/p-1/compras"],
-      ["Pagos", "/dashboard/projects/p-1/payments"],
+      ["Ventas", "/dashboard/projects/p-1/payments"],
       ["Documentos", "/dashboard/projects/p-1/documents"],
       ["Garantía", "/dashboard/projects/p-1/garantia"],
     ]);
@@ -126,7 +126,7 @@ describe("Sidebar", () => {
 
   it.each([
     ["/dashboard/projects/p-1/obra", /^Proyectos/],
-    ["/dashboard/clients", /^Clientes/],
+    ["/dashboard/ventas/clientes", /^Ventas/],
     ["/dashboard/subcontratas/trabajadores", /^Subcontratas/],
     ["/dashboard/compras/facturas", /^Compras/],
     ["/dashboard/gerencia/pagos", /^Gerencia/],
@@ -178,21 +178,41 @@ describe("Sidebar", () => {
     expect(screen.queryByRole("link", { name: "Compras de obra" })).not.toBeInTheDocument();
   });
 
-  it("orders the sections Proyectos · Compras · Ventas · Gerencia · Clientes · Usuarios, then Subcontratas under Red", () => {
+  it("orders the sections Proyectos · Compras · Ventas · Gerencia · Usuarios, then Subcontratas under Red", () => {
     const sectionNames = () =>
       within(screen.getByRole("navigation"))
         .getAllByRole("link")
         .map((link) => link.textContent);
     const { unmount } = renderAt("/dashboard/projects", true);
-    expect(sectionNames()).toEqual(["Proyectos", "Compras", "Ventas", "Gerencia", "Clientes", "Usuarios", "Subcontratas"]);
+    expect(sectionNames()).toEqual(["Proyectos", "Compras", "Ventas", "Gerencia", "Usuarios", "Subcontratas"]);
     // "Red" heads Subcontratas alone now.
     const red = screen.getByText("Red");
     expect(red.compareDocumentPosition(screen.getByRole("link", { name: "Usuarios" })) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     expect(red.compareDocumentPosition(screen.getByRole("link", { name: "Subcontratas" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     unmount();
-    // Who is not an admin has no Clientes or Usuarios; the rest is everyone's.
+    // Who is not an admin has no Usuarios; the rest is everyone's (Clientes is a page of Ventas now).
     renderAt("/dashboard/projects", false);
     expect(sectionNames()).toEqual(["Proyectos", "Compras", "Ventas", "Gerencia", "Subcontratas"]);
+  });
+
+  it("badges Ventas with the hitos to invoice and the corrections not seen", () => {
+    navigation.pathname = "/dashboard/projects";
+    navigation.params = {};
+    render(
+      <NextIntlClientProvider locale="es" messages={messages}>
+        <Sidebar
+          name="Laura"
+          email="laura@vitah.es"
+          isAdmin={false}
+          sales={{ toInvoice: 2, withdrawn: 1 }}
+          language="es"
+          onLanguageChange={onLanguageChange}
+          onPasswordChange={onPasswordChange}
+          onSignOut={onSignOut}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByRole("link", { name: /^Ventas/ })).toHaveTextContent("3 · 3 avisos en Ventas");
   });
 
   it("has the company-wide Compras for every staff member", () => {

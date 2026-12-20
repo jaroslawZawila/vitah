@@ -13,8 +13,6 @@ import {
   isNull,
   ne,
   obraChapterProgress,
-  obraHitoChapters,
-  obraHitos,
   obraInvoiceRequests,
   obraIssueFiles,
   obraIssues,
@@ -56,7 +54,7 @@ import { changesOf, parse } from "./inputs/fields";
 import { revisionsOfChanges } from "./budget-approvals";
 import { chapterCorrectionSchema, chapterDateSchema, issueChangesSchema, issueListSchema, newIssueSchema } from "./inputs/construction";
 import { fail, loadObra, requireProject, userName } from "./obra-data";
-import { shareBp, todayInSpain } from "./obra-calc";
+import { collectedBase, shareBp, todayInSpain } from "./obra-calc";
 import { listPhotos } from "./photos";
 import { obraContract, obraSchedule } from "./planning";
 import { contractingOf, loadProjectOrders } from "./purchasing";
@@ -209,6 +207,7 @@ function toRequest(
     id: row.id,
     hitoId: row.hitoId,
     hitoCode: hitos.find((h) => h.id === row.hitoId)?.code ?? "",
+    source: row.source,
     chapterCode: row.chapterCode,
     amountCents: row.amountCents,
     description: row.description,
@@ -252,9 +251,9 @@ function toMilestone(control: Control, hito: Hito): ControlMilestone {
     .filter((c) => control.states.has(c.code))
     .map((c) => ({ code: c.code, name: c.name, state: control.states.get(c.code)! }));
   const request = control.requestOf.get(hito.id) ?? null;
-  // An invoice is for the agreed amount: there's no partial invoicing.
+  // An invoice is for the agreed amount: there's no partial invoicing. Payments may be partial (without VAT here).
   const invoiced = hito.invoicedOn || hito.paidOn ? hito.amountCents : 0;
-  const collected = hito.paidOn ? hito.amountCents : 0;
+  const collected = collectedBase(hito);
   return {
     id: hito.id,
     code: hito.code,
@@ -605,79 +604,6 @@ async function logEvent(
   });
 }
 
-/**
- * What finishing `code` could ask Administration to invoice: its hito, the
- * hito's contract chapters and the request's content. Loaded before the
- * write's transaction, so the transaction holds its locks only briefly.
- */
-async function invoicePlan(ctx: Ctx, projectId: string, code: string) {
-  const [obra, project] = await Promise.all([
-    loadObra(ctx.tenantId, projectId),
-    db.query.projects.findFirst({
-      where: projectInTenant(ctx.tenantId, projectId),
-      columns: {},
-      with: { client: { columns: { name: true, email: true } } },
-    }),
-  ]);
-  const hito = obra.hitos.find((h) => h.chapters.some((c) => c.code === code));
-  if (!hito) return null;
-  const mapped = await db
-    .select({ code: obraHitoChapters.chapterCode })
-    .from(obraHitoChapters)
-    .where(eq(obraHitoChapters.hitoId, hito.id))
-    .orderBy(asc(obraHitoChapters.chapterCode));
-  return {
-    hito,
-    codes: hito.chapters.map((c) => c.code).filter((c) => c !== CONTINGENCY_CHAPTER),
-    // Its chapters as they are mapped, whether or not they were all in the contract.
-    description: `${hito.code} ${hito.name} (${mapped.map((m) => m.code).join(", ")})`,
-    clientName: project?.client ? (project.client.name ?? project.client.email) : null,
-  };
-}
-
-type InvoicePlan = Awaited<ReturnType<typeof invoicePlan>>;
-
-/**
- * After a chapter's finish is recorded: when every chapter of its hito is now
- * finished, asks Administration to invoice the hito, once (a hito never gets
- * a second request, whatever is corrected later). The hito is locked first,
- * so two of its chapters finished at the same time still make one request.
- * Returns the hito's code when this call made the request.
- */
-async function requestInvoice(tx: Tx, ctx: Ctx, projectId: string, code: string, plan: InvoicePlan) {
-  if (!plan || plan.codes.length === 0) return null;
-  const { hito } = plan;
-  await tx.select({ id: obraHitos.id }).from(obraHitos).where(eq(obraHitos.id, hito.id)).for("update");
-  // Read after the lock: every finish recorded before is in, this one too.
-  const finished = await tx
-    .select({ code: obraChapterProgress.chapterCode })
-    .from(obraChapterProgress)
-    .where(
-      and(
-        eq(obraChapterProgress.projectId, projectId),
-        eq(obraChapterProgress.tenantId, ctx.tenantId),
-        isNotNull(obraChapterProgress.actualEnd),
-        inArray(obraChapterProgress.chapterCode, plan.codes),
-      ),
-    );
-  if (finished.length < plan.codes.length) return null;
-  const [made] = await tx
-    .insert(obraInvoiceRequests)
-    .values({
-      tenantId: ctx.tenantId,
-      projectId,
-      hitoId: hito.id,
-      chapterCode: code,
-      amountCents: hito.amountCents,
-      description: plan.description,
-      clientName: plan.clientName,
-      requestedById: ctx.userId,
-    })
-    .onConflictDoNothing()
-    .returning({ id: obraInvoiceRequests.id });
-  return made ? hito.code : null;
-}
-
 /** Body: { date } — the day work started (may be before today). Pending → in progress. */
 export async function startChapter(ctx: Ctx, projectId: string, code: string, input: Record<string, unknown>) {
   await requireItem(ctx, projectId, code);
@@ -695,37 +621,35 @@ export async function startChapter(ctx: Ctx, projectId: string, code: string, in
 
 /**
  * Body: { date } — the day work finished (may be before today, not before its
- * start). In progress → finished; may ask for the hito's invoice.
+ * start). In progress → finished. It asks for no invoice: once a hito's
+ * chapters are finished the técnico marks it on Ventas (hitos.ts ›
+ * `setSalesState`). `invoiceRequested` stays in the answer for API clients,
+ * always null since 2026-12-20.
  */
 export async function finishChapter(ctx: Ctx, projectId: string, code: string, input: Record<string, unknown>) {
   await requireItem(ctx, projectId, code);
   const { date } = parse(chapterDateSchema, input);
-  const plan = await invoicePlan(ctx, projectId, code);
-  const invoiceRequested = await db.transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     const row = await lockedRow(tx, ctx, projectId, code);
     if (!row?.actualStart || row.actualEnd) fail("invalid_state");
     if (date < row.actualStart) fail("invalid_date");
     await saveDates(tx, ctx, projectId, code, { actualStart: row.actualStart, actualEnd: date });
     await logEvent(tx, ctx, projectId, code, { kind: "finish", previousDate: null, newDate: date, note: null });
-    return requestInvoice(tx, ctx, projectId, code, plan);
   });
   await markChanged(ctx.tenantId, projectId, ["obra"]);
   await raiseStage(ctx.tenantId, projectId);
-  return { state: "finished" as const, invoiceRequested };
+  return { state: "finished" as const, invoiceRequested: null };
 }
 
 /**
  * Corrects recorded dates. Body: { actualStart?, actualEnd?, note? } — each
  * a date or null to clear it (clearing the end reopens the chapter, clearing
  * the start too makes it pending). Every change is kept with its previous
- * value, who and when. Recording an end may ask for the hito's invoice, but
- * never a second time.
+ * value, who and when. `invoiceRequested`: always null, as `finishChapter`'s.
  */
 export async function correctChapter(ctx: Ctx, projectId: string, code: string, input: Record<string, unknown>) {
   await requireItem(ctx, projectId, code);
   const { note } = parse(chapterCorrectionSchema.pick({ note: true }), input);
-  // Only needed when the correction records an end (parsed below), but loaded before the locks.
-  const plan = input.actualEnd ? await invoicePlan(ctx, projectId, code) : null;
   const result = await db.transaction(async (tx) => {
     const row = await lockedRow(tx, ctx, projectId, code);
     if (!row?.actualStart && !row?.actualEnd) fail("invalid_state");
@@ -757,9 +681,7 @@ export async function correctChapter(ctx: Ctx, projectId: string, code: string, 
         note,
       });
     }
-    const finishedNow = !before.actualEnd && after.actualEnd;
-    const invoiceRequested = finishedNow ? await requestInvoice(tx, ctx, projectId, code, plan) : null;
-    return { changed, state: chapterState(after), invoiceRequested };
+    return { changed, state: chapterState(after), invoiceRequested: null };
   });
   if (result.changed) {
     await markChanged(ctx.tenantId, projectId, ["obra"]);

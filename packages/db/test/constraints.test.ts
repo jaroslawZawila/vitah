@@ -115,6 +115,8 @@ describe("text columns hold one of their words", () => {
     ["sales_contract_files", "kind", "salesContractFileKind"],
     ["purchase_invoices", "approval_status", "purchaseInvoiceApproval"],
     ["payment_remittance_lines", "status", "remittanceLineStatus"],
+    ["obra_invoice_requests", "source", "invoiceRequestSource"],
+    ["customer_events", "action", "customerEventAction"],
   ];
 
   it("lists exactly the words of COLUMN_VALUES, for every list there is", async () => {

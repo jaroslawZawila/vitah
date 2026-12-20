@@ -233,7 +233,9 @@ describe("buildPhases", () => {
     totalCents: 0,
     scope: "",
     billingMoment: "",
+    invoiceOnSigning: false,
     status: "pending",
+    salesState: "pending",
     readyPct: 0,
     chapters: [],
     checks: [],
@@ -245,6 +247,8 @@ describe("buildPhases", () => {
     paidOn: null,
     paidAmountCents: null,
     invoiceRequestedAt: null,
+    collectedCents: 0,
+    balanceCents: 0,
     ...overrides,
   });
   const chapter = (code: string, progressPct: number) => ({

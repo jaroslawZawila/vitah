@@ -21,6 +21,7 @@ export { COLUMN_RANGES, COLUMN_VALUES } from "./schema/checks";
 export * from "./schema/enums";
 export * from "./schema/tenants";
 export * from "./schema/users";
+export * from "./schema/customers";
 export * from "./schema/projects";
 export * from "./schema/project-files";
 export * from "./schema/budget";

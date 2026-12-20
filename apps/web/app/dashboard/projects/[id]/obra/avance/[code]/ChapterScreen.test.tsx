@@ -55,7 +55,7 @@ describe("ChapterScreen", () => {
     expect(hito.getByText("Este capítulo")).toBeInTheDocument();
     expect(hito.getByText("fin 14 oct 2026")).toBeInTheDocument();
     expect(hito.getByText(/Es el último que falta/)).toBeInTheDocument();
-    expect(hito.getByRole("link", { name: "Ver en Pagos →" })).toHaveAttribute("href", "/dashboard/projects/p-1/payments/hito-h4");
+    expect(hito.getByRole("link", { name: "Ver en Ventas →" })).toHaveAttribute("href", "/dashboard/projects/p-1/payments/hito-h4");
 
     const cost = within(screen.getByRole("region", { name: "Coste" }));
     // Amount and % apart, so the % can go under the amount on a narrow phone.
@@ -120,7 +120,7 @@ describe("ChapterScreen", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Finalizar capítulo" }));
     const dialog = within(await screen.findByRole("dialog"));
-    await userEvent.click(dialog.getByRole("button", { name: "Finalizar y pedir factura" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Finalizar" }));
 
     expect(actions.finishChapterAction).toHaveBeenCalledWith("p-1", "06", "2026-10-17");
     expect(await screen.findByRole("link", { name: "Volver a Planificación" })).toHaveAttribute("href", "/dashboard/projects/p-1/obra/planificacion");

@@ -192,6 +192,7 @@ export const milestones: ControlMilestone[] = [
       id: "req-h3",
       hitoId: "hito-h3",
       hitoCode: "H3",
+      source: "chapters",
       chapterCode: "03",
       amountCents: 9_322_200,
       description: "H3 Estructura Steel Frame (03)",

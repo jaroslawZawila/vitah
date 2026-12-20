@@ -1,5 +1,6 @@
 import {
   and,
+  asc,
   budgetChapters,
   budgetRevisions,
   db,
@@ -10,8 +11,10 @@ import {
   obraHitoChapters,
   obraHitoChecks,
   obraHitoEvents,
+  obraHitoPayments,
   obraHitoPhotos,
   obraHitos,
+  obraInvoiceRequests,
   or,
   projectPhotos,
   projects,
@@ -21,7 +24,9 @@ import {
 import { markChanged } from "./changes";
 import { clientProjectsWhere } from "./client-projects";
 import { raiseStage } from "./obra-stage";
-import { requireEditor, requirePurchaseClerk, type Ctx } from "./context";
+import { projectClientNames } from "./budget-identity";
+import { requireEditor, requirePurchaseClerk, requireTechnician, type Ctx } from "./context";
+import { idempotent, type Once } from "./idempotency";
 import { isUniqueViolation } from "./pg-errors";
 import {
   MAX_DOCUMENT_BYTES,
@@ -30,6 +35,8 @@ import {
   type HitoEvent,
   type HitoEventAction,
   type HitoFileKind,
+  type HitoPayment,
+  type InvoiceRequestSource,
 } from "./contract";
 import { changesOf, parse } from "./inputs/fields";
 import {
@@ -38,15 +45,19 @@ import {
   hitoChangesSchema,
   hitoFileSchemas,
   hitoPaymentSchema,
+  hitoSalesStateSchema,
   newCheckSchema,
+  newHitoPaymentSchema,
   planSchema,
   type HitoChanges,
 } from "./inputs/hitos";
 import { MAX_AMOUNT_CENTS } from "./money";
-import { fail, loadObra, nextPosition, requireProject, userName, type HitoRow } from "./obra-data";
+import { CONTINGENCY_CHAPTER } from "./contract";
+import { fail, loadObra, nextPosition, requireProject, userName, userNamesById, type HitoRow, type LoadedObra } from "./obra-data";
 import { todayInSpain } from "./obra-calc";
 import { HITO_TEMPLATE } from "./obra-template";
-import { isPdf, openStoredFile, projectFolder, sha256Hex, storeFiles, UnusedFiles } from "./project-files";
+import { PHOTO_EXTENSIONS, readImage } from "./photo-image";
+import { isPdf, openStoredFile, projectFolder, sha256Hex, storeFiles, UnusedFiles, uploadedName } from "./project-files";
 import type { Tx } from "./project-client";
 
 // ─── Payment hitos (H0–H9) ───────────────────────────────────────────────────
@@ -64,7 +75,7 @@ export async function createDefaultHitos(tx: Tx, tenantId: string, projectId: st
   const rows = await tx
     .insert(obraHitos)
     .values(
-      HITO_TEMPLATE.map(({ code, name, pctBp, scope, billingMoment }, position) => ({
+      HITO_TEMPLATE.map(({ code, name, pctBp, scope, billingMoment, invoiceOnSigning = false }, position) => ({
         tenantId,
         projectId,
         code,
@@ -72,6 +83,7 @@ export async function createDefaultHitos(tx: Tx, tenantId: string, projectId: st
         pctBp,
         scope,
         billingMoment,
+        invoiceOnSigning,
         position,
       })),
     )
@@ -104,13 +116,45 @@ export async function listHitos(ctx: Ctx, projectId: string): Promise<Hito[]> {
 
 /** One hito of the project, priced and with its progress, and its history. */
 export async function getHito(ctx: Ctx, projectId: string, hitoId: string): Promise<HitoDetail> {
-  const [hitos, events] = await Promise.all([
+  const [hitos, payments, events] = await Promise.all([
     listHitos(ctx, projectId),
+    hitoPayments(ctx, projectId, hitoId),
     hitoEvents(ctx, projectId, hitoId),
   ]);
   const hito = hitos.find((h) => h.id === hitoId);
   if (!hito) fail("not_found");
-  return { ...hito, events };
+  return { ...hito, payments, events };
+}
+
+/** Every payment registered on the hito, cancelled ones too, the oldest first. */
+async function hitoPayments(ctx: Ctx, projectId: string, hitoId: string): Promise<HitoPayment[]> {
+  const rows = await db
+    .select()
+    .from(obraHitoPayments)
+    .where(
+      and(
+        eq(obraHitoPayments.hitoId, hitoId),
+        eq(obraHitoPayments.projectId, projectId),
+        eq(obraHitoPayments.tenantId, ctx.tenantId),
+      ),
+    )
+    .orderBy(asc(obraHitoPayments.paidOn), asc(obraHitoPayments.createdAt));
+  const names = await userNamesById(
+    ctx.tenantId,
+    rows.flatMap((p) => [p.createdById, p.cancelledById]),
+  );
+  const nameOf = (id: string | null) => (id ? (names.get(id) ?? null) : null);
+  return rows.map((p) => ({
+    id: p.id,
+    paidOn: p.paidOn,
+    amountCents: p.amountCents,
+    note: p.note,
+    proof: p.proofPathname ? { filename: p.proofFilename ?? "", sizeBytes: p.proofSizeBytes ?? 0 } : null,
+    createdBy: nameOf(p.createdById),
+    createdAt: p.createdAt.toISOString(),
+    cancelledAt: p.cancelledAt?.toISOString() ?? null,
+    cancelledBy: nameOf(p.cancelledById),
+  }));
 }
 
 /**
@@ -237,7 +281,7 @@ type PlanChange = {
   chapterCodes: string[] | null;
 };
 
-/** One hito's parsed changes (any of { name, pctBp, scope, billingMoment, chapterCodes }) as applyPlan takes them. */
+/** One hito's parsed changes (any of { name, pctBp, scope, billingMoment, invoiceOnSigning, chapterCodes }) as applyPlan takes them. */
 function planChange(hitoId: string, body: HitoChanges): PlanChange {
   const { chapterCodes, ...changes } = changesOf(body);
   return { hitoId, changes, chapterCodes: chapterCodes === undefined ? null : [...new Set(chapterCodes)] };
@@ -294,7 +338,7 @@ async function applyPlan(ctx: Ctx, projectId: string, plan: PlanChange[]) {
   await obraChanged(ctx, projectId);
 }
 
-/** Body: any of { name, pctBp, scope, billingMoment, chapterCodes }. */
+/** Body: any of { name, pctBp, scope, billingMoment, invoiceOnSigning, chapterCodes }. */
 export async function updateHito(
   ctx: Ctx,
   projectId: string,
@@ -657,17 +701,325 @@ export async function openClientHitoFile(
   return openFile(hito, kind);
 }
 
-// ─── Payment ─────────────────────────────────────────────────────────────────
+// ─── Ventas: the list to invoice ─────────────────────────────────────────────
+// A hito goes on Ventas' list to invoice when the técnico marks it «Hito alcanzado y facturar» (or the contract it
+// is invoiced at is signed), once: one live request per hito. Back to «Pendiente» before its invoice is registered,
+// the request is withdrawn, kept as history, and shows on Ventas until Administración marks the correction seen.
 
-/** The payment registered on the hito, as the history keeps it; null without one. */
-const currentPayment = (hito: HitoRow) =>
-  hito.paidOn ? { paidOn: hito.paidOn, amountCents: hito.paidAmountCents } : null;
+type HitoForRequest = Pick<Hito, "id" | "code" | "name" | "amountCents" | "chapters">;
+
+/** In `tx`: the hito's live request (on the list to invoice), if any. */
+async function liveRequest(tx: Tx, hitoId: string) {
+  const [request] = await tx
+    .select({ id: obraInvoiceRequests.id, source: obraInvoiceRequests.source })
+    .from(obraInvoiceRequests)
+    .where(and(eq(obraInvoiceRequests.hitoId, hitoId), isNull(obraInvoiceRequests.withdrawnAt)));
+  return request;
+}
+
+/** In `tx`: one entry of the hito's history that changes nothing on the hito's row. */
+async function logEvent(
+  tx: Tx,
+  ctx: Ctx,
+  projectId: string,
+  hitoId: string,
+  action: HitoEventAction,
+  detail: Record<string, unknown>,
+) {
+  await tx.insert(obraHitoEvents).values({ tenantId: ctx.tenantId, projectId, hitoId, userId: ctx.userId, action, detail });
+}
 
 /**
- * Body: { paidOn, amountCents? } — the day it was collected (not after today
- * in Spain) and the amount (default: the hito's price with VAT), at least a
- * cent. Registering again corrects the payment: one per hito. The same day
- * and amount again change and log nothing.
+ * In `tx`, the hito locked by the caller: puts it on the list to invoice with what Administración needs (its price
+ * without VAT, a description, the customer's name) unless it is there already. True when this call put it there.
+ */
+async function putOnList(
+  tx: Tx,
+  ctx: Ctx,
+  projectId: string,
+  hito: HitoForRequest,
+  source: InvoiceRequestSource,
+  clientName: string | null,
+) {
+  const codes = hito.chapters.map((c) => c.code).filter((code) => code !== CONTINGENCY_CHAPTER);
+  const [made] = await tx
+    .insert(obraInvoiceRequests)
+    .values({
+      tenantId: ctx.tenantId,
+      projectId,
+      hitoId: hito.id,
+      source,
+      amountCents: hito.amountCents,
+      description: `${hito.code} ${hito.name}${codes.length > 0 ? ` (${codes.join(", ")})` : ""}`,
+      clientName,
+      requestedById: ctx.userId,
+    })
+    // A live request already there (the same click twice, or the contract signed again): nothing to add.
+    .onConflictDoNothing()
+    .returning({ id: obraInvoiceRequests.id });
+  if (made) await logEvent(tx, ctx, projectId, hito.id, "invoice_requested", { source });
+  return !!made;
+}
+
+/** The hito's row, locked in `tx`. */
+async function lockedHito(tx: Tx, ctx: Ctx, hitoId: string) {
+  const [hito] = await tx
+    .select()
+    .from(obraHitos)
+    .where(and(eq(obraHitos.id, hitoId), eq(obraHitos.tenantId, ctx.tenantId)))
+    .for("update");
+  if (!hito) fail("not_found");
+  return hito;
+}
+
+/**
+ * Body: { state: "pending" | "requested" } — the técnico's selector on the project's Ventas tab (admins and
+ * managers). «Hito alcanzado y facturar» puts the hito on Ventas' list to invoice, once; «Pendiente» takes it off
+ * while its invoice is not registered (`already_invoiced` after). The same state again changes nothing.
+ * → { hitoId, state, changed }
+ */
+export async function setSalesState(ctx: Ctx, projectId: string, hitoId: string, input: Record<string, unknown>) {
+  requireTechnician(ctx);
+  const found = await findHito(ctx, projectId, hitoId);
+  if (!found) fail("not_found");
+  const { state } = parse(hitoSalesStateSchema, input);
+  // Priced and named outside the transaction (the same reads as the hito list).
+  const [obra, names] =
+    state === "requested"
+      ? await Promise.all([loadObra(ctx.tenantId, projectId), projectClientNames(ctx.tenantId, [projectId])])
+      : [null, null];
+  const changed = await db.transaction(async (tx) => {
+    const hito = await lockedHito(tx, ctx, hitoId);
+    if (hito.invoicedOn || hito.paidOn) fail("already_invoiced");
+    if (state === "requested") {
+      const priced = obra!.hitos.find((h) => h.id === hitoId)!;
+      return putOnList(tx, ctx, projectId, priced, "manual", names!.get(projectId) ?? null);
+    }
+    const live = await liveRequest(tx, hitoId);
+    if (!live) return false;
+    await tx
+      .update(obraInvoiceRequests)
+      .set({ withdrawnAt: new Date(), withdrawnById: ctx.userId })
+      .where(eq(obraInvoiceRequests.id, live.id));
+    await logEvent(tx, ctx, projectId, hitoId, "invoice_request_withdrawn", { source: live.source });
+    return true;
+  });
+  return { hitoId, state, changed };
+}
+
+/**
+ * In `tx`, after a contract of the project was confirmed signed: every hito invoiced at signing (H0) that is not
+ * invoiced and not on the list goes on it. `obra` and `clientName` are read by the caller before its transaction.
+ */
+export async function requestSigningInvoices(
+  tx: Tx,
+  ctx: Ctx,
+  projectId: string,
+  obra: Pick<LoadedObra, "hitos">,
+  clientName: string | null,
+) {
+  for (const hito of obra.hitos.filter((h) => h.invoiceOnSigning)) {
+    const row = await lockedHito(tx, ctx, hito.id);
+    if (!row.invoiceOnSigning || row.invoicedOn || row.paidOn) continue;
+    await putOnList(tx, ctx, projectId, hito, "signing", clientName);
+  }
+}
+
+// ─── Payments ────────────────────────────────────────────────────────────────
+// Each collection received for a hito, with its proof: partial ones add up, and the hito is «Pago realizado» once
+// they reach its price with VAT (`obra_hitos.paid_on` then holds the day of the last of them, `paid_amount_cents`
+// their sum). A payment registered by mistake is cancelled, never deleted.
+
+/** In `tx`: what the hito's live payments add up to, and the day of the last of them. */
+async function livePayments(tx: Tx, hitoId: string) {
+  const [row] = await tx
+    .select({
+      cents: sql<number>`coalesce(sum(${obraHitoPayments.amountCents}), 0)::bigint`.mapWith(Number),
+      lastOn: sql<string | null>`max(${obraHitoPayments.paidOn})::text`,
+    })
+    .from(obraHitoPayments)
+    .where(and(eq(obraHitoPayments.hitoId, hitoId), isNull(obraHitoPayments.cancelledAt)));
+  return row ?? { cents: 0, lastOn: null };
+}
+
+/**
+ * In `tx`: the hito collected in full or not, from its live payments, written on its row. A hito without a price
+ * yet (no accepted budget) is collected by any payment, as the one payment it had was.
+ */
+async function settle(tx: Tx, hitoId: string, totalCents: number) {
+  const { cents, lastOn } = await livePayments(tx, hitoId);
+  const full = cents > 0 && (totalCents <= 0 || cents >= totalCents);
+  await tx
+    .update(obraHitos)
+    .set(full ? { paidOn: lastOn, paidAmountCents: cents } : { paidOn: null, paidAmountCents: null })
+    .where(eq(obraHitos.id, hitoId));
+}
+
+/**
+ * In `tx`, the hito locked: a payment the code from before payments were rows registered (during a rollback, or by
+ * an older Preview on the shared database) is on the hito's row alone: it becomes its first live payment, so it can
+ * be cancelled, and counts in what is still owed. New code never leaves a paid hito without a live payment.
+ */
+async function adoptLegacyPayment(tx: Tx, ctx: Ctx, hito: HitoRow) {
+  if (!hito.paidOn || !hito.paidAmountCents) return;
+  const [live] = await tx
+    .select({ id: obraHitoPayments.id })
+    .from(obraHitoPayments)
+    .where(and(eq(obraHitoPayments.hitoId, hito.id), isNull(obraHitoPayments.cancelledAt)))
+    .limit(1);
+  if (live) return;
+  await tx.insert(obraHitoPayments).values({
+    tenantId: ctx.tenantId,
+    projectId: hito.projectId,
+    hitoId: hito.id,
+    paidOn: hito.paidOn,
+    amountCents: hito.paidAmountCents,
+  });
+}
+
+/** The hito's price with VAT, as the hito list computes it. */
+async function priceOf(ctx: Ctx, projectId: string, hitoId: string) {
+  return (await loadObra(ctx.tenantId, projectId)).hitos.find((h) => h.id === hitoId)!.totalCents;
+}
+
+/** A payment's proof: a PDF or an image (by its bytes) → its type; null without a file. */
+async function proofOf(file: unknown) {
+  if (!(file instanceof Blob) || file.size === 0) return null;
+  if (file.size > MAX_DOCUMENT_BYTES) fail("file_too_large");
+  if (await isPdf(file)) return { file, contentType: "application/pdf", extension: "pdf" };
+  const image = await readImage(file);
+  if (!image) fail("invalid_file_type");
+  return { file, contentType: image.contentType, extension: PHOTO_EXTENSIONS[image.contentType] };
+}
+
+/**
+ * Body (multipart form): { paidOn, amountCents?, note?, file? } — one collection more: the day (not after today in
+ * Spain), the amount with VAT (what is still to collect when missing or blank; never past it, `exceeds_amount`),
+ * a note and its proof (PDF or image, ≤ 4 MB). Administración and the técnico's roles. → { hitoId, paymentId }
+ */
+export async function addPayment(ctx: Ctx, projectId: string, hitoId: string, input: Record<string, unknown>) {
+  await hitoInProject(ctx, projectId, hitoId, true);
+  // Sent again with its idempotency key (a double click, a retry): the first payment's answer, nothing new.
+  return idempotent<{ hitoId: string; paymentId: string }>(ctx, "hito.payment.create", { hitoId }, input, (once) =>
+    recordPayment(ctx, projectId, hitoId, input, once),
+  );
+}
+
+async function recordPayment(
+  ctx: Ctx,
+  projectId: string,
+  hitoId: string,
+  input: Record<string, unknown>,
+  once: Once<{ hitoId: string; paymentId: string }>,
+) {
+  const { paidOn, amountCents: given, note } = parse(newHitoPaymentSchema, input);
+  const proof = await proofOf(input.file);
+  const totalCents = await priceOf(ctx, projectId, hitoId);
+  const paymentId = crypto.randomUUID();
+  const pathname = proof && `${hitoFolder(ctx.tenantId, projectId, hitoId)}payment-${paymentId}.${proof.extension}`;
+  const files = proof && pathname ? [{ pathname, body: proof.file, contentType: proof.contentType }] : [];
+  let result!: { hitoId: string; paymentId: string };
+  await storeFiles(files, () =>
+    db.transaction((tx) => once(tx, async () => {
+      await adoptLegacyPayment(tx, ctx, await lockedHito(tx, ctx, hitoId));
+      const { cents } = await livePayments(tx, hitoId);
+      const balance = totalCents - cents;
+      const amountCents = typeof given === "number" ? given : balance;
+      // Nothing left to collect (and no amount given), or a hito without a price and no amount.
+      if (amountCents < 1) fail(totalCents > 0 ? "exceeds_amount" : "invalid_input");
+      if (totalCents > 0 && amountCents > balance) fail("exceeds_amount");
+      await tx.insert(obraHitoPayments).values({
+        id: paymentId,
+        tenantId: ctx.tenantId,
+        projectId,
+        hitoId,
+        paidOn,
+        amountCents,
+        note,
+        createdById: ctx.userId,
+        ...(proof && pathname
+          ? {
+              proofFilename: uploadedName(proof.file, `Justificante.${proof.extension}`),
+              proofPathname: pathname,
+              proofContentType: proof.contentType,
+              proofSizeBytes: proof.file.size,
+            }
+          : {}),
+      });
+      await settle(tx, hitoId, totalCents);
+      await logEvent(tx, ctx, projectId, hitoId, "payment_registered", { paymentId, paidOn, amountCents, previous: null });
+      return { hitoId, paymentId };
+    }).then((done) => (result = done))),
+  );
+  await obraChanged(ctx, projectId);
+  // H0 paid opens stage 5, H9 paid stage 8.
+  await raiseStage(ctx.tenantId, projectId);
+  return result;
+}
+
+/** Cancels one of the hito's payments (its row and proof stay, with when and who). Cancelled already: nothing. */
+export async function cancelHitoPayment(ctx: Ctx, projectId: string, hitoId: string, paymentId: string) {
+  await hitoInProject(ctx, projectId, hitoId, true);
+  const totalCents = await priceOf(ctx, projectId, hitoId);
+  const cancelled = await db.transaction(async (tx) => {
+    await lockedHito(tx, ctx, hitoId);
+    const [payment] = await tx
+      .select()
+      .from(obraHitoPayments)
+      .where(and(eq(obraHitoPayments.id, paymentId), eq(obraHitoPayments.hitoId, hitoId)));
+    if (!payment) fail("not_found");
+    if (payment.cancelledAt) return false;
+    await tx
+      .update(obraHitoPayments)
+      .set({ cancelledAt: new Date(), cancelledById: ctx.userId })
+      .where(eq(obraHitoPayments.id, paymentId));
+    await settle(tx, hitoId, totalCents);
+    await logEvent(tx, ctx, projectId, hitoId, "payment_cancelled", {
+      paymentId,
+      paidOn: payment.paidOn,
+      amountCents: payment.amountCents,
+    });
+    return true;
+  });
+  if (cancelled) await obraChanged(ctx, projectId);
+  return { hitoId };
+}
+
+/** A payment's proof, for staff of the project's tenant. */
+export async function openPaymentProof(ctx: Ctx, projectId: string, hitoId: string, paymentId: string) {
+  const [hito, [payment]] = await Promise.all([
+    findHito(ctx, projectId, hitoId),
+    db
+      .select()
+      .from(obraHitoPayments)
+      .where(
+        and(
+          eq(obraHitoPayments.id, paymentId),
+          eq(obraHitoPayments.hitoId, hitoId),
+          eq(obraHitoPayments.tenantId, ctx.tenantId),
+        ),
+      ),
+  ]);
+  if (!hito || !payment?.proofPathname) fail("not_found");
+  return openStoredFile({
+    pathname: payment.proofPathname,
+    filename: payment.proofFilename ?? `Justificante ${hito.code}`,
+    contentType: payment.proofContentType ?? "application/octet-stream",
+    sizeBytes: payment.proofSizeBytes ?? 0,
+  });
+}
+
+/** The live payments as the old single payment's history kept it: one payment, or their sum on the last day. */
+async function currentPayment(tx: Tx, hitoId: string) {
+  const { cents, lastOn } = await livePayments(tx, hitoId);
+  return lastOn ? { paidOn: lastOn, amountCents: cents } : null;
+}
+
+/**
+ * The old single payment (PUT …/payment, kept for API clients). Body: { paidOn, amountCents? } — the day it was
+ * collected (not after today in Spain) and the amount (default: the hito's price with VAT), at least a cent. It
+ * takes the place of every payment the hito has (they are cancelled) and marks the hito paid, whatever the amount,
+ * as it always did; the same one payment again changes nothing.
  */
 export async function registerPayment(
   ctx: Ctx,
@@ -677,37 +1029,59 @@ export async function registerPayment(
 ) {
   await hitoInProject(ctx, projectId, hitoId, true);
   const { paidOn, amountCents: given } = parse(hitoPaymentSchema, input);
-  const amountCents = given ?? (await loadObra(ctx.tenantId, projectId)).hitos.find((h) => h.id === hitoId)!.totalCents;
+  const totalCents = await priceOf(ctx, projectId, hitoId);
+  const amountCents = given ?? totalCents;
   // Never a payment of nothing: a hito without a price yet needs its amount given.
   if (amountCents < 1 || amountCents > MAX_AMOUNT_CENTS) fail("invalid_input");
-  const recorded = await record(ctx, hitoId, (hito) =>
+  const recorded = await db.transaction(async (tx) => {
+    await adoptLegacyPayment(tx, ctx, await lockedHito(tx, ctx, hitoId));
+    const live = await tx
+      .select({ id: obraHitoPayments.id, paidOn: obraHitoPayments.paidOn, amountCents: obraHitoPayments.amountCents })
+      .from(obraHitoPayments)
+      .where(and(eq(obraHitoPayments.hitoId, hitoId), isNull(obraHitoPayments.cancelledAt)));
     // The same payment sent again (a double click, a resend) is the one registered.
-    hito.paidOn === paidOn && hito.paidAmountCents === amountCents
-      ? null
-      : {
-          changes: { paidOn, paidAmountCents: amountCents },
-          action: "payment_registered",
-          detail: { paidOn, amountCents, previous: currentPayment(hito) },
-        },
-  );
+    if (live.length === 1 && live[0]!.paidOn === paidOn && live[0]!.amountCents === amountCents) return false;
+    // What the history keeps as replaced: the live payments, as one (their sum, on the last day).
+    const previous =
+      live.length > 0
+        ? { paidOn: live.map((p) => p.paidOn).sort().at(-1)!, amountCents: live.reduce((sum, p) => sum + p.amountCents, 0) }
+        : null;
+    if (live.length > 0) {
+      await tx
+        .update(obraHitoPayments)
+        .set({ cancelledAt: new Date(), cancelledById: ctx.userId })
+        .where(inArray(obraHitoPayments.id, live.map((p) => p.id)));
+    }
+    const [payment] = await tx
+      .insert(obraHitoPayments)
+      .values({ tenantId: ctx.tenantId, projectId, hitoId, paidOn, amountCents, createdById: ctx.userId })
+      .returning({ id: obraHitoPayments.id });
+    // As this endpoint always did: its one payment marks the hito paid, whatever its amount.
+    await tx.update(obraHitos).set({ paidOn, paidAmountCents: amountCents }).where(eq(obraHitos.id, hitoId));
+    await logEvent(tx, ctx, projectId, hitoId, "payment_registered", { paymentId: payment!.id, paidOn, amountCents, previous });
+    return true;
+  });
   if (recorded) await obraChanged(ctx, projectId);
   // H0 paid opens stage 5, H9 paid stage 8 (also when sent again: it brings a stage lowered by hand back up).
   await raiseStage(ctx.tenantId, projectId);
   return { hitoId };
 }
 
-/** Undoes the registered payment; without one there is nothing to do. */
+/** The old single payment's undo (DELETE …/payment): cancels every payment the hito has; without one, nothing. */
 export async function cancelPayment(ctx: Ctx, projectId: string, hitoId: string) {
   await hitoInProject(ctx, projectId, hitoId, true);
-  const cancelled = await record(ctx, hitoId, (hito) => {
-    const payment = currentPayment(hito);
-    return (
-      payment && {
-        changes: { paidOn: null, paidAmountCents: null },
-        action: "payment_cancelled",
-        detail: payment,
-      }
-    );
+  const totalCents = await priceOf(ctx, projectId, hitoId);
+  const cancelled = await db.transaction(async (tx) => {
+    await adoptLegacyPayment(tx, ctx, await lockedHito(tx, ctx, hitoId));
+    const payment = await currentPayment(tx, hitoId);
+    if (!payment) return false;
+    await tx
+      .update(obraHitoPayments)
+      .set({ cancelledAt: new Date(), cancelledById: ctx.userId })
+      .where(and(eq(obraHitoPayments.hitoId, hitoId), isNull(obraHitoPayments.cancelledAt)));
+    await settle(tx, hitoId, totalCents);
+    await logEvent(tx, ctx, projectId, hitoId, "payment_cancelled", payment);
+    return true;
   });
   if (cancelled) await obraChanged(ctx, projectId);
   return { hitoId };

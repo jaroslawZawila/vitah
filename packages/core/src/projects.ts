@@ -1,7 +1,8 @@
 import { and, db, desc, eq, projects } from "@repo/db";
 import { lapseApprovals } from "./budget-approvals";
 import { markChanged } from "./changes";
-import { requireAdmin, requireEditor, type Ctx } from "./context";
+import { requireAdmin, requireAdministration, requireEditor, type Ctx } from "./context";
+import { applyProjectCustomer, customerOfUser, requireCustomer } from "./customers";
 import { invalid, notFound } from "./errors";
 import { parse } from "./inputs/fields";
 import { projectChangesSchema, projectDatesSchema, projectNamesSchema, projectSchema } from "./inputs/projects";
@@ -53,8 +54,9 @@ export type ProjectListItem = Awaited<ReturnType<typeof listProjects>>[number];
 export type ProjectDetail = NonNullable<Awaited<ReturnType<typeof getProject>>>;
 
 /**
- * Body: { ref, address, startDate?, completionDate?, clientId? } — dates as
- * YYYY-MM-DD. `clientId` (admin only) attaches an existing, free client.
+ * Body: { ref, address, startDate?, completionDate?, customerId?, clientId? } — dates as YYYY-MM-DD. `customerId`
+ * (Administración's roles) names its customer, and gives the project their app account if they have one;
+ * `clientId` (admin only, older clients) attaches an existing app client and their customer.
  */
 export async function createProject(ctx: Ctx, input: Record<string, unknown>) {
   requireEditor(ctx);
@@ -65,8 +67,10 @@ export async function createProject(ctx: Ctx, input: Record<string, unknown>) {
   const startDate = dates.startDate ?? null;
   const completionDate = dates.completionDate ?? null;
   checkOrder(startDate, completionDate);
-  const clientId = parse(projectSchema, input).clientId ?? null;
+  const { clientId: givenClient, customerId } = parse(projectSchema, input);
+  const clientId = givenClient ?? null;
   if (clientId) requireAdmin(ctx);
+  if (customerId) requireAdministration(ctx);
 
   // Among the projects not deleted: a deleted one's ref is free again.
   const existing = await db.query.projects.findFirst({
@@ -76,7 +80,14 @@ export async function createProject(ctx: Ctx, input: Record<string, unknown>) {
   if (existing) throw invalid("ref_exists");
 
   return db.transaction(async (tx) => {
-    if (clientId) await requireAssignableClient(tx, ctx.tenantId, clientId);
+    // A customer named decides the app client too (their open account): a `clientId` beside it is ignored.
+    if (clientId && !customerId) await requireAssignableClient(tx, ctx.tenantId, clientId);
+    // The customer named (Ventas › Clientes), else the app client's own record.
+    const customer = customerId
+      ? await requireCustomer(ctx.tenantId, customerId, tx)
+      : clientId
+        ? await customerOfUser(tx, ctx.tenantId, clientId)
+        : null;
 
     const [created] = await tx
       .insert(projects)
@@ -86,10 +97,13 @@ export async function createProject(ctx: Ctx, input: Record<string, unknown>) {
         address,
         startDate,
         completionDate,
-        clientUserId: clientId,
+        clientUserId: customerId ? null : clientId,
+        customerId: customer?.id ?? null,
       })
       .returning({ id: projects.id });
     if (!created) throw new Error("Project insert returned no row");
+    // A customer with an app account: the new home is theirs in the app (no approval can wait yet).
+    if (customerId) await applyProjectCustomer(tx, ctx, created.id, { clientUserId: null }, customer);
 
     return { id: created.id };
   });

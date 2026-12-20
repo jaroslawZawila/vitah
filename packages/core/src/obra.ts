@@ -20,7 +20,7 @@ import {
   requireProject,
   type ObraProject,
 } from "./obra-data";
-import { buildPhases, obraTerm, shareBp, todayInSpain } from "./obra-calc";
+import { buildPhases, collectedBase, obraTerm, shareBp, todayInSpain } from "./obra-calc";
 import { evidenceOf, loadFirstDays } from "./obra-stage";
 import { clientDates } from "./planning-calc";
 import { listPhotos, photosByChapter } from "./photos";
@@ -42,9 +42,12 @@ const projectDates = (project: Pick<ObraProject, "startDate" | "completionDate">
   completionDate: toCalendarDate(project.completionDate),
 });
 
-/** What the hitos in `status` add up to, without VAT. */
-const sumAmounts = (hitos: Hito[], status: Hito["status"]) =>
-  hitos.filter((h) => h.status === status).reduce((sum, h) => sum + h.amountCents, 0);
+/** What the hitos have collected, without VAT: in full, or the part their payments so far pay. */
+const collectedCents = (hitos: Hito[]) => hitos.reduce((sum, h) => sum + collectedBase(h), 0);
+
+/** What the invoiced hitos not collected in full still owe, without VAT. */
+const invoicedUnpaid = (hitos: Hito[]) =>
+  hitos.filter((h) => h.status === "invoiced").reduce((sum, h) => sum + h.amountCents - collectedBase(h), 0);
 
 /** Which hito closes each chapter code. */
 const hitoByChapter = (hitos: Hito[]) =>
@@ -58,8 +61,8 @@ export async function getObra(ctx: Ctx, projectId: string): Promise<ProjectObra>
   ]);
   const { revision, chapters, progress, vatRateBp, hitos } = obra;
   const hitoOf = hitoByChapter(hitos);
-  const paidCents = sumAmounts(hitos, "paid");
-  const invoicedUnpaidCents = sumAmounts(hitos, "invoiced");
+  const paidCents = collectedCents(hitos);
+  const invoicedUnpaidCents = invoicedUnpaid(hitos);
 
   return {
     stage: asStage(project.obraStage),
@@ -163,7 +166,7 @@ export async function getClientObra(
     progressPct: progress.progressPct,
     totalCents: progress.totalCents,
     vatRateBp,
-    paidCents: sumAmounts(hitos, "paid"),
+    paidCents: collectedCents(hitos),
     term: termOf(told),
     phases,
     currentPhaseKey: phases.find((p) => p.status !== "done")?.key ?? null,

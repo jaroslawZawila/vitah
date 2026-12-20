@@ -97,9 +97,28 @@ async function seed() {
       address: "Polígono 812, Parcela 36, Caviedes-Corrales, 39592 Valdáliga (Cantabria)",
       phone: "+34 600 000 000",
     });
+    // Their customer record (Ventas › Clientes): what the project's documents name, linked to the app account.
+    const [customer] = await db
+      .insert(schema.customers)
+      .values({
+        tenantId,
+        number: 1,
+        firstName: "Andrés",
+        surnames: "Ortega",
+        taxId: "00000000T",
+        email: clientEmail,
+        phone: "+34 600 000 000",
+        address: "Polígono 812, Parcela 36, Caviedes-Corrales",
+        postalCode: "39592",
+        city: "Valdáliga",
+        province: "Cantabria",
+        userId: demoClient.id,
+      })
+      .returning({ id: schema.customers.id });
+    await db.insert(schema.customerEvents).values({ tenantId, customerId: customer!.id, action: "created", detail: {} });
     await db
       .update(schema.projects)
-      .set({ clientUserId: demoClient.id })
+      .set({ clientUserId: demoClient.id, customerId: customer!.id })
       // The live one: a deleted project keeps its ref.
       .where(and(eq(schema.projects.tenantId, tenantId), eq(schema.projects.ref, projectRef), isNull(schema.projects.deletedAt)));
     console.log(`Mobile app client: ${clientEmail} (project ${projectRef})`);

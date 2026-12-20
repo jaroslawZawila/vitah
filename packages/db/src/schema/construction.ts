@@ -1,7 +1,7 @@
 // Part of @repo/db/schema (../schema.ts re-exports it; drizzle-kit reads the tables from there).
 
 import { sql } from "drizzle-orm";
-import { check, date, foreignKey, index, integer, jsonb, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
+import { check, date, foreignKey, index, integer, jsonb, pgTable, text, timestamp, unique, uniqueIndex } from "drizzle-orm/pg-core";
 import { COLUMN_VALUES, deletedTogether, notNegative, oneOf } from "./checks";
 import { obraHitos } from "./hitos";
 import { tenants } from "./tenants";
@@ -76,7 +76,10 @@ export const obraProgressEvents = pgTable(
   }),
 );
 
-// The request to Administration to invoice a hito, made once when its last chapter finishes.
+// A hito on Ventas' list to invoice: the técnico marked it «Hito alcanzado y facturar» (or the contract signed, for
+// a hito invoiced at signing; before 2026-12-20, its last chapter finished). One live request per hito: withdrawn
+// (the técnico put it back to «Pendiente» before its invoice was registered) it stays as history, with when and who,
+// and Administración marks the correction seen; marking it again makes a new row.
 export const obraInvoiceRequests = pgTable(
   "obra_invoice_requests",
   {
@@ -87,17 +90,26 @@ export const obraInvoiceRequests = pgTable(
       .notNull()
       .references(() => tenants.id, { onDelete: "cascade" }),
     projectId: text("project_id").notNull(),
-    // Unique: never a second request for the same hito.
-    hitoId: text("hito_id").notNull().unique("obra_invoice_requests_hito_unique"),
-    // The chapter whose finish met the hito.
-    chapterCode: text("chapter_code").notNull(),
+    hitoId: text("hito_id").notNull(),
+    source: text("source").$type<(typeof COLUMN_VALUES.invoiceRequestSource)[number]>().default("chapters").notNull(),
+    // The chapter whose finish met the hito (source chapters only).
+    chapterCode: text("chapter_code"),
     amountCents: integer("amount_cents").notNull(),
     description: text("description").notNull(),
     clientName: text("client_name"),
     requestedById: text("requested_by_id").references(() => users.id, { onDelete: "set null" }),
     requestedAt: timestamp("requested_at", { mode: "date" }).defaultNow().notNull(),
+    withdrawnAt: timestamp("withdrawn_at", { mode: "date" }),
+    withdrawnById: text("withdrawn_by_id").references(() => users.id, { onDelete: "set null" }),
+    // Administración saw the correction on Ventas › Facturas.
+    withdrawalSeenAt: timestamp("withdrawal_seen_at", { mode: "date" }),
+    withdrawalSeenById: text("withdrawal_seen_by_id").references(() => users.id, { onDelete: "set null" }),
   },
   (table) => ({
+    // Never two live requests for the same hito.
+    hitoLiveUnique: uniqueIndex("obra_invoice_requests_hito_live_unique")
+      .on(table.hitoId)
+      .where(sql`${table.withdrawnAt} is null`),
     projectFk: underProject("obra_invoice_requests_project_id_tenant_fk", table),
     hitoFk: foreignKey({
       name: "obra_invoice_requests_hito_id_tenant_fk",
@@ -105,6 +117,12 @@ export const obraInvoiceRequests = pgTable(
       foreignColumns: [obraHitos.tenantId, obraHitos.id],
     }).onDelete("cascade"),
     amountCheck: notNegative("obra_invoice_requests_amount_cents_check", table.amountCents),
+    sourceCheck: oneOf("obra_invoice_requests_source_check", table.source, COLUMN_VALUES.invoiceRequestSource),
+    // Who withdrew it or saw that only with when; seen only once withdrawn.
+    withdrawalCheck: check(
+      "obra_invoice_requests_withdrawal_check",
+      sql`(${table.withdrawnById} is null or ${table.withdrawnAt} is not null) and (${table.withdrawalSeenAt} is null or ${table.withdrawnAt} is not null) and (${table.withdrawalSeenById} is null or ${table.withdrawalSeenAt} is not null)`,
+    ),
   }),
 );
 

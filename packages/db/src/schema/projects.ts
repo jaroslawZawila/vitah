@@ -1,8 +1,9 @@
 // Part of @repo/db/schema (../schema.ts re-exports it; drizzle-kit reads the tables from there).
 
 import { sql } from "drizzle-orm";
-import { check, index, integer, pgTable, text, timestamp, unique, uniqueIndex } from "drizzle-orm/pg-core";
+import { check, foreignKey, index, integer, pgTable, text, timestamp, unique, uniqueIndex } from "drizzle-orm/pg-core";
 import { COLUMN_RANGES, deletedTogether, inOrder, within } from "./checks";
+import { customers } from "./customers";
 import { tenants } from "./tenants";
 import { users } from "./users";
 
@@ -31,6 +32,9 @@ export const projects = pgTable(
     // Homeowner with mobile app access. A client may have several projects
     // (packages/core/src/client-projects.ts).
     clientUserId: text("client_user_id").references(() => users.id, { onDelete: "set null" }),
+    // The customer buying the home (Ventas › Clientes): the name its budgets, contract and invoices carry. Setting
+    // it also gives the project that customer's app account, if any (packages/core/src/customers.ts).
+    customerId: text("customer_id"),
     // The site manager (jefe de obra) the client's app shows on Contacto: one
     // of the tenant's staff users, while active (packages/core/src/contact.ts).
     siteManagerUserId: text("site_manager_user_id").references(() => users.id, { onDelete: "set null" }),
@@ -52,6 +56,12 @@ export const projects = pgTable(
       .on(table.tenantId, table.ref)
       .where(sql`${table.deletedAt} is null`),
     clientUserIdx: index("projects_client_user_idx").on(table.clientUserId),
+    customerIdx: index("projects_customer_idx").on(table.customerId),
+    customerFk: foreignKey({
+      name: "projects_customer_id_tenant_fk",
+      columns: [table.tenantId, table.customerId],
+      foreignColumns: [customers.tenantId, customers.id],
+    }),
     // What everything under a project references: (tenant_id, project_id), so no
     // row can hang under another tenant's project.
     tenantIdUnique: unique("projects_id_tenant_id_unique").on(table.id, table.tenantId),

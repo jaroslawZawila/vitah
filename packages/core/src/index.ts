@@ -25,6 +25,7 @@ export type { UserListItem } from "./users";
 export * as mfaService from "./mfa";
 export type { SecondStep } from "./mfa";
 export * as clientsService from "./clients";
+export * as customersService from "./customers";
 export * as documentsService from "./documents";
 export * as photosService from "./photos";
 export type { StoredFile } from "./project-files";

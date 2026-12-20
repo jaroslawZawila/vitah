@@ -5,6 +5,7 @@ import type { Ctx } from "@repo/core";
 import { NOT_FOUND, TO_FORBIDDEN, TO_LOGIN, redirectTo } from "../../test/navigation";
 import { signInAs } from "../../test/session";
 import ClientsPage from "./clients/page";
+import NewCustomerPage from "./ventas/clientes/nuevo/page";
 import InvoicePage from "./compras/facturas/[invoiceId]/page";
 import InvoicesPage from "./compras/facturas/page";
 import OldPaymentsPage from "./compras/pagos/page";
@@ -126,12 +127,19 @@ describe("a role that may not", () => {
     await expect(NewProjectPage()).rejects.toEqual(TO_FORBIDDEN);
 
     await setup("manager");
-    // The app's clients are the admins'.
-    await expect(ClientsPage()).rejects.toEqual(TO_FORBIDDEN);
-    // And so are the portal's users: no empty list for anyone else.
+    // The portal's users are the admins': no empty list for anyone else.
     await expect(UsersPage()).rejects.toEqual(TO_FORBIDDEN);
     await setup("viewer");
     await expect(UsersPage()).rejects.toEqual(TO_FORBIDDEN);
+  });
+});
+
+describe("an old address", () => {
+  it("sends Clientes to Ventas › Clientes, and a viewer away from a new customer", async () => {
+    await setup("admin");
+    expect(() => ClientsPage()).toThrow(expect.objectContaining({ digest: expect.stringContaining("/dashboard/ventas/clientes") }));
+    await setup("viewer");
+    await expect(NewCustomerPage()).rejects.toEqual(TO_FORBIDDEN);
   });
 });
 

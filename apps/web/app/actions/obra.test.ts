@@ -12,12 +12,13 @@ import { signInAs } from "../../test/session";
 import { NOT_FOUND, TO_LOGIN } from "../../test/navigation";
 import {
   addCheckAction,
-  cancelPaymentAction,
+  addHitoPaymentAction,
+  cancelHitoPaymentAction,
   getProjectChapter,
   getProjectHito,
   getProjectObra,
-  registerPaymentAction,
   savePlanAction,
+  setHitoSalesStateAction,
   removeHitoFileAction,
   saveProgressAction,
   setActaPhotosAction,
@@ -29,6 +30,14 @@ import {
 
 // The services are covered in packages/core; these tests cover the adapter:
 // session → core → `{ error }` / revalidation.
+
+/** A payment's form, as the hito page sends it: its fields as JSON in `data`, its proof in `file`. */
+function paymentForm(fields: Record<string, unknown>, file?: File) {
+  const form = new FormData();
+  form.set("data", JSON.stringify(fields));
+  if (file) form.set("file", file);
+  return form;
+}
 
 vi.mock("@repo/core/storage", () => import("@repo/core/testing"));
 vi.mock("@repo/auth/context", async () => (await import("../../test/session")).sessionMock);
@@ -151,16 +160,18 @@ describe("hito mutations", () => {
 
     expect(await uploadHitoFileAction(project.id, h4.id, "acta", null, form)).toEqual({ success: true });
     expect(await setActaPhotosAction(project.id, h4.id, [photo.id])).toEqual({ success: true });
-    expect(await registerPaymentAction(project.id, h4.id, { paidOn: "2026-10-27" })).toEqual({ success: true });
+    expect(await addHitoPaymentAction(project.id, h4.id, paymentForm({ paidOn: "2026-10-27" }))).toEqual({ success: true });
     expect(await hitoOf(project.id, "H4")).toMatchObject({
       status: "paid",
+      salesState: "paid",
       actaSignedOn: "2026-10-20",
       photoIds: [photo.id],
     });
 
-    expect(await cancelPaymentAction(project.id, h4.id)).toEqual({ success: true });
+    const [payment] = (await getProjectHito(project.id, h4.id))!.hito.payments;
+    expect(await cancelHitoPaymentAction(project.id, h4.id, payment!.id)).toEqual({ success: true });
     expect(await removeHitoFileAction(project.id, h4.id, "acta")).toEqual({ success: true });
-    expect(await hitoOf(project.id, "H4")).toMatchObject({ status: "active", actaSignedOn: null });
+    expect(await hitoOf(project.id, "H4")).toMatchObject({ status: "active", actaSignedOn: null, collectedCents: 0 });
 
     // Each of them is in the hito page's history, newest first, without where the PDF is stored.
     const { events } = (await getProjectHito(project.id, h4.id))!.hito;
@@ -169,15 +180,42 @@ describe("hito mutations", () => {
     expect(JSON.stringify(events)).not.toContain("pathname");
     // The acta taken off the hito is kept.
     expect(files.size).toBe(stored + 1);
+    // Every page under the dashboard is refreshed (Ventas' list and badge read the same data).
+    expect(revalidatePath).toHaveBeenCalledWith("/dashboard", "layout");
   });
 
-  it("refuses a payment dated after today or of nothing", async () => {
+  it("records a partial payment with its proof, and refuses one dated after today, of nothing or past what is owed", async () => {
     const { project } = await setup();
     const h4 = await hitoOf(project.id, "H4");
+    const proof = new File(["%PDF-1.7 transferencia"], "transferencia.pdf", { type: "application/pdf" });
 
-    expect(await registerPaymentAction(project.id, h4.id, { paidOn: "2999-01-01" })).toEqual({ error: "invalid_date" });
-    expect(await registerPaymentAction(project.id, h4.id, { paidOn: "2026-10-27", amountCents: 0 })).toEqual({ error: "invalid_input" });
-    expect((await getProjectHito(project.id, h4.id))!.hito).toMatchObject({ paidOn: null, events: [] });
+    expect(await addHitoPaymentAction(project.id, h4.id, paymentForm({ paidOn: "2999-01-01" }))).toEqual({ error: "invalid_date" });
+    expect(await addHitoPaymentAction(project.id, h4.id, paymentForm({ paidOn: "2026-10-27", amountCents: 0 }))).toEqual({ error: "invalid_input" });
+    expect(await addHitoPaymentAction(project.id, h4.id, paymentForm({ paidOn: "2026-10-27", amountCents: h4.totalCents + 1 }))).toEqual({
+      error: "exceeds_amount",
+    });
+    expect(await addHitoPaymentAction(project.id, h4.id, paymentForm({ paidOn: "2026-10-27", amountCents: 100, note: "Anticipo" }, proof))).toEqual({
+      success: true,
+    });
+    const { hito } = (await getProjectHito(project.id, h4.id))!;
+    expect(hito).toMatchObject({ paidOn: null, collectedCents: 100, balanceCents: h4.totalCents - 100 });
+    expect(hito.payments).toMatchObject([{ amountCents: 100, note: "Anticipo", proof: { filename: "transferencia.pdf" } }]);
+  });
+
+  it("lets the técnico mark a hito to invoice and put it back", async () => {
+    const { project } = await setup();
+    const h4 = await hitoOf(project.id, "H4");
+    expect(await setHitoSalesStateAction(project.id, h4.id, { state: "requested" })).toEqual({ success: true });
+    expect(await hitoOf(project.id, "H4")).toMatchObject({ salesState: "requested", invoiceRequestedAt: expect.any(String) });
+    expect(await setHitoSalesStateAction(project.id, h4.id, { state: "pending" })).toEqual({ success: true });
+    expect(await hitoOf(project.id, "H4")).toMatchObject({ salesState: "pending", invoiceRequestedAt: null });
+  });
+
+  it("keeps a viewer from marking a hito or recording a payment", async () => {
+    const { project } = await setup("viewer");
+    const h4 = await hitoOf(project.id, "H4");
+    expect(await setHitoSalesStateAction(project.id, h4.id, { state: "requested" })).toEqual({ error: "forbidden" });
+    expect(await addHitoPaymentAction(project.id, h4.id, paymentForm({ paidOn: "2026-10-27" }))).toEqual({ error: "forbidden" });
   });
 
   it("reports a bad upload", async () => {

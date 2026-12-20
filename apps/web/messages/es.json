@@ -38,14 +38,13 @@
   },
   "sidebar": {
     "projects": "Proyectos",
-    "clients": "Clientes",
     "users": "Usuarios",
     "projectTabs": {
       "label": "Secciones del proyecto",
       "general": "General",
       "obra": "Obra",
       "budget": "Presupuesto",
-      "payments": "Pagos",
+      "payments": "Ventas",
       "documents": "Documentos",
       "purchases": "Compras",
       "warranty": "Garantía",
@@ -82,14 +81,16 @@
     "sales": "Ventas",
     "salesTabs": {
       "invoices": "Facturas y cobros",
-      "contracts": "Contratos"
+      "contracts": "Contratos",
+      "customers": "Clientes"
     },
     "management": "Gerencia",
     "managementTabs": {
       "label": "Secciones de gerencia",
       "payments": "Pagos",
       "remittances": "Remesas"
-    }
+    },
+    "salesCount": "{count, plural, one {# aviso en Ventas} other {# avisos en Ventas}}"
   },
   "account": {
     "passwordPolicy": "Mínimo {min} caracteres, con al menos una mayúscula y un número.",
@@ -193,7 +194,7 @@
       "projects": "Proyectos — Pipeline Completo",
       "users": "Gestión de Usuarios",
       "project": "Proyecto",
-      "clients": "Clientes de la app",
+      "clients": "Clientes",
       "newProject": "Nuevo proyecto",
       "subcontractors": "Subcontratas",
       "purchases": "Compras",
@@ -293,30 +294,6 @@
         "generic": "No se ha podido completar la operación. Inténtalo de nuevo."
       }
     },
-    "clientAccess": {
-      "title": "Acceso del cliente a la app",
-      "intro": "Elige el cliente que verá este proyecto en la app móvil de ViTAH.",
-      "noClients": "No hay clientes disponibles. Crea uno en la pestaña <link>Clientes</link>.",
-      "client": "Cliente",
-      "choose": "Selecciona un cliente…",
-      "assign": "Asignar cliente",
-      "assigning": "Asignando…",
-      "active": "Acceso activo",
-      "remove": "Quitar del proyecto",
-      "removeDialog": {
-        "title": "¿Quitar a {name} de este proyecto?",
-        "description": "Su cuenta se mantiene, pero esta vivienda deja de aparecerle en la app; sus otras viviendas, si tiene, siguen ahí. Puedes volver a asignarle el proyecto cuando quieras.",
-        "confirm": "Quitar del proyecto"
-      },
-      "errors": {
-        "missing_fields": "Selecciona un cliente.",
-        "project_not_found": "Proyecto no encontrado.",
-        "client_not_found": "Cliente no encontrado o inactivo.",
-        "client_already_attached": "Este proyecto ya tiene un cliente.",
-        "no_client": "Este proyecto no tiene ningún cliente asignado.",
-        "forbidden": "Solo los administradores pueden gestionar el acceso."
-      }
-    },
     "documents": {
       "title": "Documentos",
       "count": "{count, plural, =0 {Ningún documento} one {# documento} other {# documentos}}",
@@ -388,6 +365,26 @@
         "project_not_found": "Proyecto no encontrado.",
         "forbidden": "Solo administradores y gestores pueden elegir el jefe de obra.",
         "generic": "No se ha podido guardar. Inténtalo de nuevo."
+      }
+    },
+    "customer": {
+      "title": "Cliente",
+      "intro": "El cliente (Ventas › Clientes) es el que nombran el presupuesto, el contrato y las facturas. Si tiene cuenta de la app, verá esta vivienda en ella.",
+      "customer": "Cliente",
+      "choose": "Selecciona un cliente…",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "new": "Nuevo cliente",
+      "change": "Cambiar",
+      "remove": "Quitar",
+      "none": "Sin cliente.",
+      "appActive": "Ve la vivienda en la app",
+      "appClosed": "Su cuenta de la app está cerrada.",
+      "noApp": "Sin cuenta de la app.",
+      "removeDialog": {
+        "title": "¿Quitar a {name} de este proyecto?",
+        "description": "El proyecto se queda sin cliente: deja de nombrarlo en los nuevos documentos y, si tiene cuenta de la app, esta vivienda deja de aparecerle. Su registro se conserva.",
+        "confirm": "Quitar"
       }
     }
   },
@@ -495,81 +492,6 @@
       "close": "Cerrar"
     }
   },
-  "clientsPage": {
-    "title": "Clientes",
-    "newClient": "Nuevo cliente",
-    "created": "Cliente creado. Ya puede acceder a la app.",
-    "empty": "Todavía no hay clientes.",
-    "table": {
-      "name": "Nombre",
-      "email": "Email",
-      "phone": "Teléfono",
-      "dateOfBirth": "Fecha de nacimiento",
-      "address": "Dirección",
-      "status": "Estado",
-      "actions": "Acciones"
-    },
-    "statuses": {
-      "active": "Activo",
-      "inactive": "Inactivo"
-    },
-    "setPassword": "Cambiar contraseña",
-    "setPasswordFor": "Cambiar contraseña de {name}",
-    "deletionRequested": "Baja solicitada · {date}",
-    "clearDeletion": {
-      "button": "Marcar como atendida",
-      "buttonFor": "Marcar como atendida la baja de {name}",
-      "title": "¿Marcar como atendida la baja de {name}?",
-      "description": "La solicitud deja de mostrarse. Esto no borra ni desactiva la cuenta.",
-      "confirm": "Marcar como atendida"
-    },
-    "close": {
-      "button": "Cerrar cuenta",
-      "buttonFor": "Cerrar la cuenta de {name}",
-      "title": "¿Cerrar la cuenta de {name}?",
-      "description": "La app se cierra en todos sus teléfonos y ya no puede iniciar sesión ni recibir avisos. No se borra nada: sus datos, proyectos y documentos se conservan, y puedes reactivarla.",
-      "confirm": "Cerrar cuenta"
-    },
-    "reopen": {
-      "button": "Reactivar",
-      "buttonFor": "Reactivar la cuenta de {name}",
-      "title": "¿Reactivar la cuenta de {name}?",
-      "description": "Podrá volver a iniciar sesión en la app con la contraseña que tenía.",
-      "confirm": "Reactivar cuenta"
-    },
-    "form": {
-      "title": "Nuevo cliente",
-      "firstName": "Nombre",
-      "surnames": "Apellidos",
-      "dateOfBirth": "Fecha de nacimiento",
-      "phone": "Teléfono",
-      "phonePlaceholder": "+34 600 000 000",
-      "address": "Dirección",
-      "email": "Email",
-      "password": "Contraseña de la app",
-      "passwordHint": "Compártela con el cliente de forma segura.",
-      "create": "Crear cliente",
-      "creating": "Creando…",
-      "cancel": "Cancelar"
-    },
-    "passwordForm": {
-      "title": "Contraseña de la app de {name}",
-      "password": "Nueva contraseña",
-      "save": "Guardar contraseña",
-      "cancel": "Cancelar"
-    },
-    "errors": {
-      "missing_fields": "Completa nombre, apellidos, email y contraseña.",
-      "invalid_email": "Introduce un email válido.",
-      "invalid_date_of_birth": "Introduce una fecha de nacimiento válida.",
-      "invalid_phone": "Introduce un teléfono válido.",
-      "weak_password": "La contraseña no cumple los requisitos: longitud mínima, una mayúscula y un número.",
-      "invalid_active": "No se ha podido cambiar el estado de la cuenta.",
-      "email_exists": "Este email ya está en uso.",
-      "not_found": "Cliente no encontrado.",
-      "forbidden": "Solo los administradores pueden gestionar clientes."
-    }
-  },
   "wizard": {
     "stepOf": "Paso {current} de {total}",
     "back": "Atrás",
@@ -601,20 +523,21 @@
       "ref_exists": "Ya existe un proyecto con esa referencia.",
       "invalid_date": "Introduce una fecha válida.",
       "generic": "No se ha podido crear el proyecto. Inténtalo de nuevo.",
-      "client_not_found": "El cliente ya no está disponible. Elige otro.",
-      "forbidden": "Solo los administradores pueden asignar clientes.",
+      "forbidden": "No tienes permiso para elegir el cliente.",
       "dates_out_of_order": "La fecha de finalización no puede ser anterior a la de inicio.",
-      "too_long": "La referencia o la dirección son demasiado largas."
+      "too_long": "La referencia o la dirección son demasiado largas.",
+      "customer_not_found": "El cliente ya no está disponible. Elige otro."
     },
     "client": {
-      "intro": "Elige el cliente que verá este proyecto en la app móvil. Puedes asignarlo más tarde desde la página del proyecto.",
+      "intro": "Elige el cliente que compra la vivienda (Ventas › Clientes). Si tiene cuenta de la app, verá este proyecto en ella. Puedes elegirlo más tarde en la página del proyecto.",
       "label": "Cliente",
       "none": "Sin cliente por ahora",
       "noneHint": "Se puede asignar más tarde",
       "search": "Buscar cliente",
-      "searchPlaceholder": "Nombre o email",
-      "noClients": "No hay clientes. Créalos en la pestaña Clientes.",
-      "noMatches": "Ningún cliente coincide con la búsqueda."
+      "searchPlaceholder": "Nombre o código",
+      "noClients": "No hay clientes. Créalos en Ventas › Clientes.",
+      "noMatches": "Ningún cliente coincide con la búsqueda.",
+      "hasApp": "con app"
     }
   },
   "obra": {
@@ -659,14 +582,6 @@
       "paid": "{code} pagado {date}",
       "from": "Desde el {date}"
     },
-    "hitoStatus": {
-      "pending": "Pendiente",
-      "active": "En curso",
-      "ready": "Listo para acta",
-      "signed": "Acta firmada",
-      "invoiced": "Facturado",
-      "paid": "Pagado"
-    },
     "budget": {
       "form": {
         "cancel": "Cancelar",
@@ -675,7 +590,7 @@
       }
     },
     "payments": {
-      "title": "Pagos",
+      "title": "Ventas",
       "summary": "Plan de pagos por hitos H0–H9 · {total} · precio cerrado · pago a 5 días hábiles desde el acta",
       "noBudget": "Sin presupuesto aceptado: los importes aparecen al aceptar una revisión.",
       "editPlan": "Editar % y capítulos",
@@ -696,7 +611,7 @@
       "total": "TOTAL PLAN H0–H9",
       "pctWarning": "Los porcentajes suman {pct}, no el 100 %.",
       "pipelineLabel": "Cada hito:",
-      "pipeline": "En curso → Listo para acta (capítulos al 100 % y comprobaciones hechas) → Acta firmada → Facturado → Pagado (≤ 5 días hábiles)",
+      "pipeline": "Pendiente → Hito alcanzado y facturar (el técnico lo marca: Administración lo ve en Ventas › Facturas y cobros) → Factura emitida (también con cobros parciales) → Pago realizado (cobrado el importe íntegro con IVA)",
       "checks": "Comprobaciones {done}/{total}",
       "due": "Vence {date}",
       "paidOn": "{date}",
@@ -708,7 +623,11 @@
       "planSave": "Guardar plan",
       "planSaving": "Guardando…",
       "cancel": "Cancelar",
-      "requested": "Factura solicitada · {date}"
+      "requested": "En la lista para facturar desde el {date}",
+      "invoice": "Factura",
+      "invoicePdf": "PDF",
+      "collectedColumn": "Cobrado",
+      "balance": "Pendiente"
     },
     "hito": {
       "label": "{ref} · Hito {code} · {pct}",
@@ -762,15 +681,13 @@
           "confirm": "Quitar factura"
         }
       },
-      "paymentTitle": "Registrar pago",
       "paidOn": "Fecha de cobro",
-      "paidAmount": "Importe cobrado (€)",
-      "paid": "Pagado el {date} · {amount}",
-      "cancelPayment": "Anular pago",
+      "paidAmount": "Importe cobrado (€, IVA incluido)",
+      "cancelPayment": "Anular cobro",
       "cancelPaymentDialog": {
-        "title": "¿Anular el pago del {code}?",
-        "description": "Se anula el cobro de {amount} del {date}: el hito vuelve a constar como no pagado, en el portal y en la app del cliente. El pago queda en el historial del hito.",
-        "confirm": "Anular pago"
+        "title": "¿Anular el cobro del {code}?",
+        "description": "Se anula el cobro de {amount} del {date}: deja de contar en lo cobrado, en el portal y en la app del cliente. El cobro y su justificante se conservan y la anulación queda en el historial del hito.",
+        "confirm": "Anular cobro"
       },
       "appTitle": "En la app del cliente",
       "appText": "Lo ve como «{status}»: importe con IVA, vencimiento, las fotos del acta, el acta firmada y la factura.",
@@ -798,16 +715,40 @@
         "invoiceUploaded": "Factura subida: emitida el {date} ({size})",
         "invoiceReplaced": "Factura sustituida: emitida el {date} ({size}). Antes: emitida el {previousDate} ({previousSize})",
         "invoiceRemoved": "Factura quitada: emitida el {date} ({size})",
-        "paymentRegistered": "Pago registrado: {amount}, cobrado el {date}",
-        "paymentCorrected": "Pago corregido: {amount}, cobrado el {date}. Antes: {previousAmount}, cobrado el {previousDate}",
-        "paymentCancelled": "Pago anulado: {amount}, cobrado el {date}",
+        "paymentRegistered": "Cobro registrado: {amount}, cobrado el {date}",
+        "paymentCorrected": "Cobro corregido: {amount}, cobrado el {date}. Antes: {previousAmount}, cobrado el {previousDate}",
+        "paymentCancelled": "Cobro anulado: {amount}, cobrado el {date}",
         "current": "vigente",
         "download": "Descargar PDF",
-        "downloadPrevious": "Descargar el anterior"
+        "downloadPrevious": "Descargar el anterior",
+        "requested": {
+          "chapters": "En la lista para facturar: finalizado su último capítulo",
+          "manual": "Marcado «Hito alcanzado y facturar»",
+          "signing": "En la lista para facturar: contrato firmado"
+        },
+        "requestWithdrawn": "Devuelto a «Pendiente»: sale de la lista para facturar"
       },
       "invoiceNumber": "Número de factura",
       "invoiceNumberHint": "El que le dio Administración. Si corriges el PDF de la misma factura, puedes dejarlo vacío.",
-      "invoiceNumbered": "Factura {number}"
+      "invoiceNumbered": "Factura {number}",
+      "paymentsTitle": "Cobros",
+      "paidInFull": "Cobrado entero el {date}",
+      "collected": "Cobrado",
+      "balance": "Pendiente",
+      "noPayments": "Todavía no hay cobros registrados.",
+      "proof": "Justificante",
+      "paymentCancelledBy": "Anulado · {name}",
+      "addPayment": "Registrar un cobro",
+      "paidAmountHint": "Vacío: lo que queda por cobrar. Un cobro parcial deja el hito en «Factura emitida».",
+      "paymentNote": "Nota (opcional)",
+      "proofFile": "Justificante (opcional)",
+      "proofHint": "PDF o imagen, hasta {mb} MB.",
+      "salesTitle": "En Ventas",
+      "salesRequested": "En la lista de Administración para facturar desde el {date}. Puedes devolverlo a «Pendiente» mientras la factura no esté registrada.",
+      "salesPendingHint": "Elige «Hito alcanzado y facturar» cuando se pueda facturar: Administración lo verá en Ventas › Facturas y cobros.",
+      "salesPendingReadOnly": "El técnico lo marca cuando se puede facturar.",
+      "salesLocked": "Con la factura registrada ya no vuelve a «Pendiente».",
+      "invoiceOnSigning": "Se factura a la firma del contrato (al confirmar las firmas en Ventas › Contratos pasa a la lista para facturar)"
     },
     "errors": {
       "missing_fields": "Rellena los campos obligatorios.",
@@ -821,7 +762,7 @@
       "not_draft": "Solo se pueden cambiar las revisiones en borrador.",
       "not_accepted": "El avance se registra sobre la revisión aceptada. Recarga la página.",
       "missing_file": "Selecciona un archivo PDF.",
-      "invalid_file_type": "El archivo no es un PDF válido.",
+      "invalid_file_type": "El archivo no es un PDF (o una imagen, para un justificante).",
       "file_too_large": "El archivo supera el máximo de 4 MB.",
       "project_not_found": "Proyecto no encontrado.",
       "not_found": "No se ha encontrado.",
@@ -851,7 +792,16 @@
       "exclusion_library_full": "La lista de la empresa está llena: quita alguna línea de la lista antes de guardar otra.",
       "too_many_exclusions": "Este presupuesto ya tiene el máximo de gastos no incluidos: quita alguno antes de añadir otro.",
       "duplicate_number": "Ese número de factura ya lo tiene otra factura.",
-      "several_budgets": "Sube un solo presupuesto existente: la IA copia uno."
+      "several_budgets": "Sube un solo presupuesto existente: la IA copia uno.",
+      "already_invoiced": "La factura del hito ya está registrada: no puede volver a «Pendiente».",
+      "exceeds_amount": "El importe supera lo que queda por cobrar."
+    },
+    "salesState": {
+      "label": "Estado de {code} en Ventas",
+      "pending": "Pendiente",
+      "requested": "Hito alcanzado y facturar",
+      "invoiced": "Factura emitida",
+      "paid": "Pago realizado"
     }
   },
   "construction": {
@@ -873,7 +823,7 @@
     "milestoneState": {
       "pending": "Pendiente",
       "reached": "Hito alcanzado",
-      "requested": "Factura solicitada",
+      "requested": "Hito alcanzado y facturar",
       "invoiced": "Facturado",
       "collected": "Cobrado"
     },
@@ -1118,20 +1068,11 @@
       "milestoneChapters": "Capítulos del hito",
       "thisOne": "este",
       "finished": "finalizado",
-      "requestTitle": "Se pedirá a Administración esta factura",
-      "project": "Proyecto",
-      "client": "Cliente",
-      "concept": "Concepto",
-      "conceptText": "{code} {name} (cap. {chapters})",
-      "amount": "Importe",
-      "onlyOnce": "Solo una vez: corregir fechas después no crea otra solicitud.",
-      "finishAndRequest": "Finalizar y pedir factura",
       "finish": "Finalizar",
       "finishedTitle": "Capítulo {code} finalizado",
       "milestoneLabel": "Hito {code}",
-      "requested": "Factura solicitada",
-      "request": "Solicitud",
-      "requestWhere": "Administración la ve en Pagos",
+      "request": "Facturación",
+      "requestWhere": "El técnico lo marca para facturar en Proyectos › Ventas",
       "planning": "Planificación",
       "planningGets": "recalcula la previsión con el fin real",
       "close": "Cerrar",
@@ -1141,7 +1082,9 @@
       "clearHint": "Vaciar el fin reabre el capítulo; vaciar también el inicio lo deja pendiente.",
       "note": "Motivo",
       "noteHint": "Opcional. Queda en el historial junto a la corrección.",
-      "saveCorrection": "Guardar corrección"
+      "saveCorrection": "Guardar corrección",
+      "markInSales": "Después, el técnico marca {code} «Hito alcanzado y facturar» en Proyectos › Ventas para que Administración lo facture.",
+      "reached": "Hito alcanzado"
     },
     "chapter": {
       "label": "Capítulo {code}",
@@ -1168,11 +1111,11 @@
       "milestoneChapters": "Capítulos de {code}",
       "thisChapter": "Este capítulo",
       "endedOn": "fin {date}",
-      "lastOne": "Es el último que falta: al finalizarlo se cumple {code} y se pide la factura a Administración.",
+      "lastOne": "Es el último que falta: al finalizarlo se alcanza {code}, y el técnico podrá marcarlo para facturar en Ventas.",
       "missing": "{count, plural, one {Falta # capítulo para cumplir {code}.} other {Faltan # capítulos para cumplir {code}.}}",
-      "requestedOn": "{code} cumplido: factura pedida a Administración el {date}.",
-      "reached": "{code} cumplido.",
-      "inPayments": "Ver en Pagos",
+      "requestedOn": "{code} alcanzado: en la lista para facturar desde el {date}.",
+      "reached": "{code} alcanzado: el técnico lo marca para facturar en Ventas.",
+      "inPayments": "Ver en Ventas",
       "cost": "Coste",
       "seeLines": "Ver partidas",
       "budgeted": "Presupuestado",
@@ -1238,15 +1181,15 @@
     },
     "milestones": {
       "title": "Hitos de pago",
-      "description": "Cada hito se cumple cuando todos sus capítulos están finalizados. Aquí solo se sigue; facturas y cobros los registra Administración en Pagos.",
+      "description": "Cada hito se alcanza cuando todos sus capítulos están finalizados. Aquí solo se sigue: el técnico lo marca para facturar en Ventas, y facturas y cobros los registra Administración.",
       "amountsFrom": "Hitos e importes:",
       "invoicesFrom": "Facturas y cobros:",
       "stepsLabel": "Estados de un hito",
       "steps": {
         "pending": "Algún capítulo sin finalizar",
         "reached": "Todos finalizados",
-        "requested": "Solicitud creada para Administración, una sola vez",
-        "invoiced": "Administración registra la factura en Pagos",
+        "requested": "El técnico lo marca «Hito alcanzado y facturar» en Ventas",
+        "invoiced": "Administración registra la factura",
         "collected": "Se registra el cobro; la factura sola no basta"
       },
       "tableLabel": "Hitos",
@@ -1262,18 +1205,23 @@
       "seeInvoice": "Ver factura",
       "total": "Total",
       "legendNote": "Importes en euros. No hay facturación parcial: cada hito se factura por su importe acordado.",
-      "requestsTitle": "Solicitudes de factura",
-      "requestsHint": "Las crea el cierre del último capítulo de un hito. Nunca dos para el mismo hito.",
+      "requestsTitle": "Hitos para facturar",
+      "requestsHint": "Los que el técnico marcó en Ventas (o el contrato firmado, para el que se factura a la firma). Nunca dos a la vez para el mismo hito.",
       "noRequests": "Todavía no hay solicitudes.",
       "concept": "Concepto",
       "amount": "Importe",
       "created": "Creada",
-      "createdBy": "al finalizar {code} · {name}",
+      "createdBy": "{how} · {name}",
       "collectedOn": "Cobrada {date}",
       "collectedShort": "Cobrada",
       "invoicedOn": "Facturada {date}",
       "invoicedShort": "Facturada",
-      "toInvoice": "Pendiente de facturar"
+      "toInvoice": "Pendiente de facturar",
+      "sources": {
+        "chapters": "al finalizar {code}",
+        "manual": "marcado en Ventas",
+        "signing": "al firmar el contrato"
+      }
     },
     "issues": {
       "title": "Incidencias y cambios",
@@ -4542,7 +4490,8 @@
     "tabs": {
       "label": "Secciones de ventas",
       "invoices": "Facturas y cobros",
-      "contracts": "Contratos"
+      "contracts": "Contratos",
+      "customers": "Clientes"
     },
     "errors": {
       "generic": "No se ha podido guardar. Inténtalo de nuevo.",
@@ -4557,18 +4506,29 @@
     "invoiceable": {
       "eyebrow": "Ventas",
       "title": "Facturas y cobros",
-      "description": "Hitos cumplidos sin factura de todas las obras. Cada uno se cumplió al finalizar el técnico su última fase en Control de obra; la factura y los cobros se registran en la página del hito.",
+      "description": "Hitos para facturar de todas las obras: los que el técnico marcó «Hito alcanzado y facturar» (o la señal, al firmarse el contrato). La factura y los cobros se registran en la página del hito.",
       "count": "{count, plural, one {# hito por facturar} other {# hitos por facturar}}",
-      "none": "No hay hitos cumplidos sin factura.",
+      "none": "No hay hitos para facturar.",
       "obra": "Obra",
       "client": "Cliente",
       "hito": "Hito",
       "amount": "Importe",
-      "metOn": "Cumplido",
+      "metOn": "En la lista",
       "state": "Estado",
-      "met": "Hito cumplido",
-      "since": "Cumplido el {date}",
-      "footnote": "Un hito cumplido no genera ni envía la factura: la emite Administración y la registra con su número, fecha y PDF."
+      "met": "Hito alcanzado y facturar",
+      "footnote": "Un hito en la lista no genera ni envía la factura: la emite Administración y la registra con su número, fecha y PDF. Los cobros, parciales o no, con su justificante.",
+      "source": {
+        "chapters": "{date} · al finalizar su último capítulo",
+        "manual": "{date} · {name}",
+        "signing": "{date} · contrato firmado"
+      },
+      "allObras": "← Todas las obras",
+      "openTab": "Abrir la pestaña Ventas de la obra",
+      "noHitos": "Esta obra no tiene hitos de pago.",
+      "withdrawnTitle": "{count, plural, one {# hito devuelto a «Pendiente»} other {# hitos devueltos a «Pendiente»}}",
+      "withdrawnHint": "El técnico los ha sacado de la lista para facturar. Márcalos como vistos cuando lo tengas en cuenta.",
+      "withdrawnOn": "Devuelto el {date} · {name}",
+      "seen": "Visto"
     },
     "contracts": {
       "eyebrow": "Ventas",
@@ -4718,6 +4678,120 @@
         "executed": "Ejecutada por el banco",
         "rejected": "Rechazada"
       }
+    }
+  },
+  "customers": {
+    "eyebrow": "Ventas",
+    "title": "Clientes",
+    "description": "Las personas (o empresas) que compran cada vivienda: el registro que nombran los presupuestos, los contratos y las facturas. Cada cliente puede tener su cuenta de la app.",
+    "new": "Nuevo cliente",
+    "search": "Buscar por nombre, código, NIF, email o teléfono",
+    "empty": "Todavía no hay clientes.",
+    "noMatches": "Ningún cliente coincide con la búsqueda.",
+    "since": "Alta el {date}",
+    "table": {
+      "code": "Código",
+      "name": "Nombre",
+      "taxId": "NIF / CIF",
+      "contact": "Contacto",
+      "projects": "Viviendas",
+      "app": "App"
+    },
+    "projectsTitle": "Viviendas",
+    "noProjects": "Ninguna obra lo tiene como cliente todavía.",
+    "projectsHint": "Se elige en la pestaña General de cada proyecto.",
+    "form": {
+      "newTitle": "Nuevo cliente",
+      "editTitle": "Editar {code}",
+      "dataTitle": "Datos del cliente",
+      "edit": "Editar datos",
+      "firstName": "Nombre (o razón social)",
+      "firstNameHint": "Una empresa: su razón social aquí y los apellidos vacíos.",
+      "surnames": "Apellidos",
+      "taxId": "NIF / NIE / CIF",
+      "taxIdHint": "Para las facturas. Se comprueba su letra o dígito de control.",
+      "email": "Email",
+      "phone": "Teléfono",
+      "address": "Dirección de facturación",
+      "postalCode": "Código postal",
+      "city": "Población",
+      "province": "Provincia",
+      "create": "Crear cliente",
+      "save": "Guardar",
+      "cancel": "Cancelar"
+    },
+    "files": {
+      "title": "Documentos del cliente",
+      "empty": "Todavía no hay documentos.",
+      "add": "Adjuntar un PDF con sus datos",
+      "hint": "Solo PDF, hasta {mb} MB. Se conserva tal cual: nada se sustituye ni se borra.",
+      "upload": "Adjuntar"
+    },
+    "app": {
+      "title": "App del cliente",
+      "state": {
+        "none": "Sin app",
+        "active": "App activa",
+        "closed": "App cerrada"
+      },
+      "none": "Todavía no tiene cuenta de la app. Al crearla, sus viviendas sin cliente de la app pasan a verse en ella.",
+      "noneReadOnly": "Todavía no tiene cuenta de la app. La crea un administrador.",
+      "email": "Email para entrar en la app",
+      "password": "Contraseña de la app",
+      "passwordHint": "Compártela con el cliente de forma segura: la app le pedirá elegir la suya.",
+      "create": "Crear cuenta de la app",
+      "newPassword": "Nueva contraseña",
+      "savePassword": "Guardar contraseña",
+      "setPassword": "Cambiar contraseña",
+      "cancel": "Cancelar",
+      "deletionRequested": "Baja solicitada · {date}",
+      "clearDeletion": "Marcar como atendida",
+      "hint": "La cuenta solo da acceso a la app. Los datos de las facturas son los de este cliente.",
+      "clearDeletionDialog": {
+        "title": "¿Marcar como atendida la baja de {name}?",
+        "description": "La solicitud deja de mostrarse. Esto no borra ni desactiva la cuenta.",
+        "confirm": "Marcar como atendida"
+      },
+      "close": {
+        "button": "Cerrar cuenta",
+        "title": "¿Cerrar la cuenta de la app de {name}?",
+        "description": "La app se cierra en todos sus teléfonos y ya no puede iniciar sesión ni recibir avisos. No se borra nada, y puedes reactivarla.",
+        "confirm": "Cerrar cuenta"
+      },
+      "reopen": {
+        "button": "Reactivar",
+        "title": "¿Reactivar la cuenta de la app de {name}?",
+        "description": "Podrá volver a iniciar sesión en la app con la contraseña que tenía.",
+        "confirm": "Reactivar cuenta"
+      }
+    },
+    "history": {
+      "title": "Historial",
+      "created": "Alta del cliente",
+      "createdFromApp": "Alta desde su cuenta de la app",
+      "updated": "Datos cambiados:",
+      "change": "{field}: {from} → {to}",
+      "fileAdded": "Documento adjuntado: {name}",
+      "appLinked": "Cuenta de la app creada: {email}"
+    },
+    "errors": {
+      "generic": "No se ha podido guardar. Inténtalo de nuevo.",
+      "missing_fields": "Completa el nombre (o la razón social).",
+      "invalid_input": "Revisa los datos: alguno es demasiado largo.",
+      "invalid_tax_id": "El NIF, NIE o CIF no es válido.",
+      "invalid_email": "Introduce un email válido.",
+      "invalid_phone": "Introduce un teléfono válido.",
+      "weak_password": "La contraseña no cumple los requisitos: longitud mínima, una mayúscula y un número.",
+      "email_exists": "Ese email ya lo usa otra cuenta.",
+      "has_app_account": "Este cliente ya tiene cuenta de la app.",
+      "missing_file": "Elige un archivo PDF.",
+      "invalid_file_type": "El archivo no es un PDF.",
+      "file_too_large": "El archivo supera los 4 MB.",
+      "customer_not_found": "Cliente no encontrado.",
+      "project_not_found": "Proyecto no encontrado.",
+      "invalid_active": "No se ha podido cambiar el estado de la cuenta.",
+      "not_found": "No se encuentra.",
+      "forbidden": "No tienes permiso para hacerlo."
     }
   }
 }

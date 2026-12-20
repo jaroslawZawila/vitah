@@ -52,17 +52,8 @@ export async function startChapterAction(projectId: string, code: string, date: 
   return mutate(projectId, (ctx) => svc.startChapter(ctx, projectId, code, { date }));
 }
 
-/** → the hito whose invoice the finish asked for, if any. */
-export async function finishChapterAction(
-  projectId: string,
-  code: string,
-  date: string,
-): Promise<(NonNullable<ObraState> & { invoiceRequested?: string | null }) | null> {
-  let invoiceRequested: string | null = null;
-  const state: ObraState = await mutate(projectId, async (ctx) => {
-    ({ invoiceRequested } = await svc.finishChapter(ctx, projectId, code, { date }));
-  });
-  return state?.success ? { ...state, invoiceRequested } : state;
+export async function finishChapterAction(projectId: string, code: string, date: string): Promise<ObraState> {
+  return mutate(projectId, (ctx) => svc.finishChapter(ctx, projectId, code, { date }));
 }
 
 /** Each date as YYYY-MM-DD, or null to clear it; absent ones stay. */

@@ -215,62 +215,48 @@ describe("invoice requests", () => {
     return svc.finishChapter(ctx, projectId, code, { date: "2026-08-01" });
   }
 
-  it("asks Administration to invoice a hito once its last chapter finishes", async () => {
+  it("reaches a hito once its last chapter finishes, and asks for no invoice until the técnico marks it", async () => {
     const { ctx, project } = await setup();
 
     expect((await finish(ctx, project.id, "01")).invoiceRequested).toBeNull();
     expect((await milestone(ctx, project.id, "H2")).state).toBe("pending");
-    expect((await finish(ctx, project.id, "02")).invoiceRequested).toBe("H2");
+    expect((await finish(ctx, project.id, "02")).invoiceRequested).toBeNull();
+    expect(await milestone(ctx, project.id, "H2")).toMatchObject({ state: "reached", request: null });
+    expect(await db.select().from(obraInvoiceRequests).where(eq(obraInvoiceRequests.projectId, project.id))).toEqual([]);
 
+    // «Hito alcanzado y facturar» on the project's Ventas tab.
+    const h2Id = (await hitosService.listHitos(ctx, project.id)).find((h) => h.code === "H2")!.id;
+    await hitosService.setSalesState(ctx, project.id, h2Id, { state: "requested" });
     const h2 = await milestone(ctx, project.id, "H2");
     expect(h2.state).toBe("requested");
     expect(h2.request).toMatchObject({
       hitoCode: "H2",
-      chapterCode: "02",
+      source: "manual",
+      chapterCode: null,
       amountCents: 37_800,
       description: "H2 Movimiento de tierras y cimentación (01, 02)",
       clientName: "Marta Ruiz",
       requestedBy: "Rubén García",
     });
-    // The Payments tab sees it too.
+    // The Ventas tab sees it too.
     const hitos = await hitosService.listHitos(ctx, project.id);
-    expect(hitos.find((h) => h.code === "H2")!.invoiceRequestedAt).toBe(h2.request!.requestedAt);
+    expect(hitos.find((h) => h.code === "H2")).toMatchObject({ salesState: "requested", invoiceRequestedAt: h2.request!.requestedAt });
   });
 
-  it("never makes a second request for the same hito, whatever is corrected", async () => {
+  it("asks for no invoice when a chapter is finished by a correction either", async () => {
     const { ctx, project } = await setup();
     await finish(ctx, project.id, "01");
-    await finish(ctx, project.id, "02");
-
-    // Reopened, then finished again by a correction and by a finish.
-    await svc.correctChapter(ctx, project.id, "02", { actualEnd: null });
-    expect(await svc.correctChapter(ctx, project.id, "02", { actualEnd: "2026-08-02" })).toMatchObject({
-      state: "finished",
-      invoiceRequested: null,
-    });
-    await svc.correctChapter(ctx, project.id, "02", { actualEnd: null });
-    expect((await svc.finishChapter(ctx, project.id, "02", { date: "2026-08-03" })).invoiceRequested).toBeNull();
-
-    const requests = await db.select().from(obraInvoiceRequests).where(eq(obraInvoiceRequests.projectId, project.id));
-    expect(requests).toHaveLength(1);
-  });
-
-  it("makes one request when a hito's last two chapters finish at the same time", async () => {
-    const { ctx, project } = await setup();
-    for (const code of ["01", "02"]) await svc.startChapter(ctx, project.id, code, { date: "2026-07-01" });
-
-    const results = await Promise.all(
-      ["01", "02"].map((code) => svc.finishChapter(ctx, project.id, code, { date: "2026-08-01" })),
-    );
-    expect(results.map((r) => r.invoiceRequested).filter(Boolean)).toEqual(["H2"]);
-    const requests = await db.select().from(obraInvoiceRequests).where(eq(obraInvoiceRequests.projectId, project.id));
-    expect(requests).toHaveLength(1);
+    await svc.startChapter(ctx, project.id, "02", { date: "2026-07-01" });
+    await svc.correctChapter(ctx, project.id, "02", { actualEnd: "2026-08-02" });
+    expect((await milestone(ctx, project.id, "H2")).state).toBe("reached");
+    expect(await db.select().from(obraInvoiceRequests).where(eq(obraInvoiceRequests.projectId, project.id))).toEqual([]);
   });
 
   it("follows Sales after the request: invoiced, then collected only once paid", async () => {
     const { ctx, admin, project } = await setup();
     await finish(ctx, project.id, "03");
     const h3 = (await hitosService.listHitos(admin, project.id)).find((h) => h.code === "H3")!;
+    await hitosService.setSalesState(ctx, project.id, h3.id, { state: "requested" });
 
     await hitosService.uploadHitoFile(admin, project.id, h3.id, "invoice", {
       file: new File(["%PDF-1.7 factura"], "f.pdf", { type: "application/pdf" }),
@@ -606,8 +592,8 @@ describe("seedControl", () => {
     const state = (code: string) => control.chapters.find((c) => c.code === code)!.state;
     expect([state("01"), state("03"), state("06"), state("12")]).toEqual(["finished", "finished", "in_progress", "pending"]);
     expect(control.issues).toHaveLength(3);
-    // H2 and H3 were invoiced already; their requests are on record.
-    expect(control.milestones.find((m) => m.code === "H3")).toMatchObject({ state: "invoiced", request: { chapterCode: "03" } });
+    // H2 and H3 were invoiced already (seedObra); finishing their chapters asked for nothing.
+    expect(control.milestones.find((m) => m.code === "H3")).toMatchObject({ state: "invoiced", request: null });
   });
 });
 

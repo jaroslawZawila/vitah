@@ -14,10 +14,10 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("../../../actions/projects", () => ({ createProject: vi.fn() }));
 const { createProject } = await import("../../../actions/projects");
 
-const ana = { id: "client-1", name: "Ana García", email: "ana@example.com" };
-const luis = { id: "client-2", name: null, email: "luis@example.com" };
+const ana = { id: "client-1", code: "CLI001", name: "Ana García", hasApp: true };
+const luis = { id: "client-2", code: "CLI002", name: "Luis Pérez", hasApp: false };
 
-/** A manager: no client step. */
+/** A viewer-like user without Administración's roles: no customer step. */
 const staffOptions: ProjectFlowOptions = { canAssignClient: false, clients: [] };
 const adminOptions: ProjectFlowOptions = { canAssignClient: true, clients: [ana, luis] };
 
@@ -63,7 +63,7 @@ describe("NewProjectScreen", () => {
       address: "Calle Mayor 1, Santander",
       startDate: "2026-10-01",
       completionDate: "",
-      clientId: "",
+      customerId: "",
     });
   });
 
@@ -151,7 +151,7 @@ describe("NewProjectScreen", () => {
 });
 
 describe("NewProjectScreen client step", () => {
-  it("lets an admin pick a client and creates the project with them", async () => {
+  it("lets Administración's roles pick a customer and creates the project with them", async () => {
     vi.mocked(createProject).mockResolvedValue({ success: true, id: "new-id" });
     renderScreen(adminOptions);
 
@@ -163,10 +163,10 @@ describe("NewProjectScreen client step", () => {
     await userEvent.click(screen.getByRole("radio", { name: /Ana García/ }));
     await next();
 
-    expect(screen.getByText("Ana García (ana@example.com)")).toBeInTheDocument();
+    expect(screen.getByText("CLI001 · Ana García")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Crear proyecto" }));
     await waitFor(() =>
-      expect(createProject).toHaveBeenCalledWith(expect.objectContaining({ clientId: "client-1" })),
+      expect(createProject).toHaveBeenCalledWith(expect.objectContaining({ customerId: "client-1" })),
     );
   });
 
@@ -181,16 +181,16 @@ describe("NewProjectScreen client step", () => {
     expect(screen.getByText("Sin cliente por ahora")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Crear proyecto" }));
     await waitFor(() =>
-      expect(createProject).toHaveBeenCalledWith(expect.objectContaining({ clientId: "" })),
+      expect(createProject).toHaveBeenCalledWith(expect.objectContaining({ customerId: "" })),
     );
   });
 
   it("returns to the client step when the client is no longer available", async () => {
-    vi.mocked(createProject).mockResolvedValue({ error: "client_not_found" });
+    vi.mocked(createProject).mockResolvedValue({ error: "customer_not_found" });
     renderScreen(adminOptions);
     await fillDetails();
     await next();
-    await userEvent.click(screen.getByRole("radio", { name: /luis@example.com/ }));
+    await userEvent.click(screen.getByRole("radio", { name: /Luis Pérez/ }));
     await next();
 
     await userEvent.click(screen.getByRole("button", { name: "Crear proyecto" }));
@@ -211,20 +211,21 @@ describe("NewProjectScreen client step", () => {
   it("filters a long client list", async () => {
     const many = Array.from({ length: 8 }, (_, i) => ({
       id: `c${i}`,
+      code: `CLI00${i}`,
       name: `Cliente ${i}`,
-      email: `c${i}@example.com`,
+      hasApp: false,
     }));
     renderScreen({ canAssignClient: true, clients: many });
     await fillDetails();
     await next();
 
-    await userEvent.type(screen.getByLabelText("Buscar cliente"), "c7@");
+    await userEvent.type(screen.getByLabelText("Buscar cliente"), "cli007");
 
     expect(screen.getByRole("radio", { name: /Cliente 7/ })).toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: /Cliente 1/ })).not.toBeInTheDocument();
   });
 
-  it("is hidden from non-admins", async () => {
+  it("is hidden from those who don't keep customers", async () => {
     renderScreen(staffOptions);
     await fillDetails();
     await next();

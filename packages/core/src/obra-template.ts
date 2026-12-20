@@ -11,6 +11,8 @@ type HitoTemplate = {
   pctBp: number;
   scope: string;
   billingMoment: string;
+  /** Invoiced when the contract is signed (Ventas › Contratos puts it on the list to invoice). */
+  invoiceOnSigning?: boolean;
   chapterCodes: string[];
   checks: string[];
 };
@@ -36,6 +38,7 @@ export const HITO_TEMPLATE: HitoTemplate[] = [
     scope:
       "Firma del contrato. Blinda el precio del acero en fábrica y activa la apertura del expediente BIM y las gestiones de licencia.",
     billingMoment: "En la firma del contrato",
+    invoiceOnSigning: true,
     chapterCodes: [],
     checks: [],
   },

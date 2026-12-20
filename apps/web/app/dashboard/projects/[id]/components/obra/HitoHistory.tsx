@@ -54,13 +54,20 @@ function HitoEventText({ event }: { event: HitoEvent }) {
     }
     case "payment_cancelled":
       return t("paymentCancelled", payment(event.detail));
+    case "invoice_requested":
+      return t(`requested.${event.detail.source}`);
+    case "invoice_request_withdrawn":
+      return t("requestWithdrawn");
   }
 }
+
+/** The entries that name a PDF. */
+const FILE_ACTIONS = new Set<HitoEvent["action"]>(["acta_uploaded", "acta_removed", "invoice_uploaded", "invoice_removed"]);
 
 /** The PDFs an entry names, to download: the one it uploaded or removed, and the one an upload replaced. */
 function HitoEventFiles({ event, fileUrl }: { event: HitoEvent; fileUrl: HitoEventFileUrl }) {
   const t = useTranslations("obra.hito.history");
-  if (event.action === "payment_registered" || event.action === "payment_cancelled") return null;
+  if (!FILE_ACTIONS.has(event.action)) return null;
   const kind: HitoFileKind = event.action.startsWith("acta") ? "acta" : "invoice";
   const uploaded = event.action === "acta_uploaded" || event.action === "invoice_uploaded" ? event : null;
   const link = cn(textLink, touchLink);
@@ -81,7 +88,7 @@ function HitoEventFiles({ event, fileUrl }: { event: HitoEvent; fileUrl: HitoEve
 
 /**
  * Every acta, invoice and payment registered, corrected or cancelled on the
- * hito, newest first, with who did it, and every PDF it ever had to download
+ * hito, and each time it went on Ventas' list to invoice or back to «Pendiente», newest first, with who did it, and every PDF it ever had to download
  * (the current one marked). Staff only: the client's app has no such history.
  */
 export function HitoHistory({ events, fileUrl }: { events: HitoEvent[]; fileUrl: HitoEventFileUrl }) {

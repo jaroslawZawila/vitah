@@ -15,6 +15,7 @@ import {
 } from "@repo/db";
 import { projectClientNames, projectIdentity } from "./budget-identity";
 import { requireAdministration, type Ctx } from "./context";
+import { requestSigningInvoices } from "./hitos";
 import {
   MAX_DOCUMENT_BYTES,
   type ContractList,
@@ -488,11 +489,20 @@ export async function addContractFile(ctx: Ctx, contractId: string, input: Recor
 
 /**
  * Body: { companySigned: true, clientSigned: true }: Administración has checked both signatures on the signed copy,
- * which must be there (`missing_file`). The contract becomes «Firmado». → { contractId }
+ * which must be there (`missing_file`). The contract becomes «Firmado», and every hito invoiced at signing (H0) not
+ * invoiced yet goes on Ventas' list to invoice. → { contractId }
  */
 export async function confirmSigned(ctx: Ctx, contractId: string, input: Record<string, unknown>) {
   requireAdministration(ctx);
   parse(contractSignedSchema, input);
+  // The hitos invoiced at signing, priced and named before the transaction (as the hito list reads them).
+  const { contract: found } = await requireContract(ctx, contractId);
+  // Confirmed already (a double click, a resend): nothing to do, nothing to read.
+  if (found.status === "signed") return { contractId };
+  const [obra, names] = await Promise.all([
+    loadObra(ctx.tenantId, found.projectId),
+    projectClientNames(ctx.tenantId, [found.projectId]),
+  ]);
   await db.transaction(async (tx) => {
     const { contract } = await requireContract(ctx, contractId, tx, true);
     if (contract.status === "signed") return;
@@ -510,6 +520,8 @@ export async function confirmSigned(ctx: Ctx, contractId: string, input: Record<
         signedCheckedAt: new Date(),
       })
       .where(eq(salesContracts.id, contractId));
+    // H0 («Señal de reserva», billed at signing) goes on Ventas' list to invoice.
+    await requestSigningInvoices(tx, ctx, contract.projectId, obra, names.get(contract.projectId) ?? null);
   });
   return { contractId };
 }

@@ -140,8 +140,9 @@ mockups don't cover, extend the same visual language. Concept B on the canvas wa
 - The grafito sidebar is a sticky column from `lg`; below that it is a top bar of at most two rows: the brand mark,
   the sections scrolling sideways and the avatar's menu; then a project's tabs (led by the arrow back to the project
   list) or Subcontratas' / Compras' / Gerencia's pages, also scrolling sideways. The rail's sections, in order:
-  Proyectos · Compras · Ventas · Gerencia · Clientes · Usuarios (the last two admins only), then the "Red" group
-  (Subcontratas); Compras and Gerencia list their pages under them (`PagedSection` in `Sidebar.tsx`). A section with pages of its own renders that
+  Proyectos · Compras · Ventas · Gerencia · Usuarios (admins only), then the "Red" group
+  (Subcontratas); Compras and Gerencia list their pages under them (`PagedSection` in `Sidebar.tsx`); Ventas' pages
+  (Facturas y cobros · Contratos · Clientes) are tabs on top of each (`SalesTabs`), its badge the hitos to invoice. A section with pages of its own renders that
   second row marked `data-sub-row` (`SubList subRow`), and the bar makes room for it. The place strip (`Topbar`) and
   the project layout's "Volver a proyectos" show from `lg` only. A strip that scrolls sideways brings its current item
   into view (`useActiveInView`)
@@ -225,7 +226,13 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   signed-out visitor away: next-auth calls our handler even when `authorized` says no. The pages do that themselves (the dashboard layout, `read()` /
   `requireSession`, every server action via `getSessionContext()`), and the API routes authenticate per request: a new page or action must too
 - User roles: `admin`, `manager`, `viewer` (staff, portal only) and `client` (homeowner, mobile app only) — Postgres enum. Use `isStaffUser` / `isClientUser` / `STAFF_ROLES` from `@repo/db`. `Ctx` is staff-only: client tokens are rejected by `/api/v1`
-- Clients are created on the **Clients** tab (`/dashboard/clients`, admin only): first name, surnames, date of birth, address, phone, email and app password. Personal details live in `client_profiles`; login data stays on `users`. Client emails are unique across tenants. A project has at most one client, picked from the existing clients on the project page ("Client app access" card); removing them only detaches, the account stays. A client may have **several projects** (homes): see "Several homes" below
+- A project's buyer is a **customer** (Ventas › Clientes, below); their app login is a `users` row (role client) plus
+  `client_profiles`, set up by an admin from the customer's page (`customersService.createAppAccount`: email + first
+  password) and linked as `customers.user_id`. Client emails are unique across tenants. A project has at most one
+  customer and so one app client (`projects.client_user_id` follows `customer_id`: the customer's open account, or
+  none), picked on the project's General tab ("Cliente" card); removing it only detaches. The old Clientes page
+  (`/dashboard/clients`) redirects to Ventas › Clientes; `/api/v1/clients` and `assignProjectClient` still work (a client
+  made there gets a customer too). A client may have **several projects** (homes): see "Several homes" below
 - Mobile client API: `POST /api/mobile/auth` (clients only, returns a 30d JWT), `GET /api/mobile/projects` (all their homes, the default first), `GET /api/mobile/project`, `GET /api/mobile/documents` and `GET /api/mobile/documents/:id` (the PDF), `GET /api/mobile/photos` and `GET /api/mobile/photos/:id` (`?size=thumb`), `POST /api/mobile/password`, `GET`/`PUT /api/mobile/settings` (notification toggles, `deletionRequestedAt`), `POST`/`DELETE /api/mobile/account/deletion-request`, `POST`/`DELETE /api/mobile/push-token` (the phone's Expo push token + app language), `GET /api/mobile/obra` (the Obra tab: stage, progress, phases, payment hitos), `GET /api/mobile/obra/hitos/:id/:kind` (a hito's signed `acta` or `invoice` PDF), `GET /api/mobile/contact` (site manager + office, see "Contact"), `GET /api/mobile/approvals` and `POST /api/mobile/approvals/:id/decision` (a change to approve: see Budget) and `GET /api/mobile/changes` (change counters, see "Live updates") — all `Authorization: Bearer`, via `withMobileClient` in `apps/web/lib/api.ts`. Each request re-checks the client is still active. `project`, `obra`, `photos`, `documents`, `contact` and `changes` take `?projectId=` (`projectParam`), else the default home
 - Several homes: core `client-projects.ts` (`clientProjectsService`): `resolveClientProject` picks the one asked for (404
   `project_not_found` if not theirs) or the default, the newest not handed over (stage < 8, by start date, else created),
@@ -268,11 +275,11 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
 
 - **Driver:** `postgres` (postgres.js) — works with any PostgreSQL (local Docker, Vercel Postgres, AWS RDS, etc.)
 - Schema in `packages/db/src/schema/` by module (`tenants`, `users`, `projects`, `project-files`, `budget`, `budget-approvals`, `budget-exclusions`, `hitos`, `construction`, `ai`, `subcontractors`, `purchasing`, `purchase-requests`, `purchase-invoices`, `purchase-checks`, `planning`, `idempotency`, `warranty`, `relations`; `checks.ts` holds `COLUMN_VALUES`, `COLUMN_RANGES` and the CHECK helpers), re-exported by `packages/db/src/schema.ts`, the entry that drizzle-kit, the client, the test databases and `db:drift` read: a new module must be re-exported there — tables: `tenants`, `users`, `client_profiles`, `client_settings`, `push_tokens`, `accounts`, `sessions`, `verification_tokens`, `projects`, `project_documents`, `project_photos`, the construction control's `obra_chapter_progress`, `obra_progress_events`,
-  `obra_invoice_requests`, `obra_issues`, `obra_issue_files`, and the obra's `budget_revisions`, `budget_chapters`, `budget_lines`, `obra_hitos`, `obra_hito_chapters`, `obra_hito_checks`, `obra_hito_photos`, `obra_hito_events`, `budget_revision_changes`, `budget_approvals`, the tenant's `budget_exclusion_presets` (its library of "Gastos no incluidos"), plus `budget_generations` (AI runs) and `ai_usage` (one row per Claude call, with its cost), and the
+  `obra_invoice_requests`, `obra_issues`, `obra_issue_files`, and the obra's `budget_revisions`, `budget_chapters`, `budget_lines`, `obra_hitos`, `obra_hito_chapters`, `obra_hito_checks`, `obra_hito_photos`, `obra_hito_events`, `obra_hito_payments`, `budget_revision_changes`, `budget_approvals`, the tenant's `budget_exclusion_presets` (its library of "Gastos no incluidos"), plus `budget_generations` (AI runs) and `ai_usage` (one row per Claude call, with its cost), and the
   Subcontratas tables `subcontractors`, `subcontractor_workers`, `subcontractor_documents`, `subcontractor_document_versions`,
   `subcontractor_assignments`, `subcontractor_audit`, Compras' `purchase_orders`, `purchase_order_lines`,
   `purchase_order_events`, `purchase_order_documents`, `purchase_order_document_versions`, `purchase_order_milestones`, `purchase_invoices`, `purchase_invoice_lines`, `purchase_invoice_files`,
-  `purchase_payments`, `purchase_requests`, `purchase_request_lines`, `purchase_request_events`, `purchase_order_amendments`, `purchase_document_checks`, Planning's `planning_versions`, `planning_items`, Garantía's `warranty_claims`, `warranty_claim_photos`, `warranty_claim_events`, and `idempotency_keys`, `user_mfa` (`schema_migrations` is the migration runner's, not in `schema.ts`). A project is deliberately minimal — exactly what the mobile app shows: `ref`, `address`, `start_date`, `completion_date`, plus `client_user_id` linking it to its mobile app client (a client may have several)
+  `purchase_payments`, `purchase_requests`, `purchase_request_lines`, `purchase_request_events`, `purchase_order_amendments`, `purchase_document_checks`, Planning's `planning_versions`, `planning_items`, Garantía's `warranty_claims`, `warranty_claim_photos`, `warranty_claim_events`, Ventas' `customers`, `customer_files`, `customer_events`, and `idempotency_keys`, `user_mfa` (`schema_migrations` is the migration runner's, not in `schema.ts`). A project is deliberately minimal — exactly what the mobile app shows: `ref`, `address`, `start_date`, `completion_date`, plus `client_user_id` linking it to its mobile app client (a client may have several)
 - **Deletes are soft.** What a user deletes is never erased: a project (admins; it leaves the portal and the client's
   app, whatever it holds), a project document or photo, an incident's file, a subcontractor's assignment to an obra
   (assigning again takes the same row back, and an obra's CAE document counts only while the company is assigned to
@@ -354,8 +361,8 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   fixed keyword, and the path). Enforce by setting that constant once the log is quiet; a new origin the portal loads
   must be added to `pagePolicy`
 
-- Retries: the six creates that make a numbered or money record (a supplier payment, invoice or credit note, an
-  order, a purchase request, a modificado, an incident) take an idempotency key (`Idempotency-Key` header or
+- Retries: the creates that make a numbered or money record (a supplier payment, invoice or credit note, an
+  order, a purchase request, a modificado, an incident, a hito payment, a customer) take an idempotency key (`Idempotency-Key` header or
   `idempotencyKey` in the body; `idempotent` in `packages/core/src/idempotency.ts`, table `idempotency_keys`,
   kept 7 days): the same key answers with the first result and creates nothing; with a different request it is 409
   `idempotency_key_reused`. The portal's forms send one (`useIdempotencyKey`). Optional: without a key a create runs as
@@ -382,14 +389,15 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   thousandths. Staff then record each line's executed %; a change is a new revision (copied, compared with the
   previous). Only the accepted revision drives prices and progress. The budget itself is under "Budget" below
 - Hitos (`hitos.ts`): every project starts with the standard plan (`obra-template.ts`); staff set each hito's % and the
-  chapter codes it closes. The acta is signed on paper; staff upload it and the invoice (PDFs), then record the payment
-  (a day up to today, at least 1 cent). Every acta, invoice and payment registered, corrected or cancelled is logged in
+  chapter codes it closes, and whether it is invoiced at signing (`invoice_on_signing`, H0's). The acta is signed on
+  paper; staff upload it and the invoice (PDFs), then record the payments (Ventas, below). Every acta, invoice and
+  payment registered, corrected or cancelled, and each time it went on Ventas' list or back, is logged in
   `obra_hito_events` (append-only: who, when, what was there before) and no PDF is deleted: a replaced or removed one
   stays in the Blob store, its pathname in the event. `getHito` returns the history (`events`) for the portal's hito
   page (Historial); staff-only, never in the hito list nor in `/api/mobile`. Prod SQL: `packages/db/sql/2026-11-hito-events.sql`
 - `obra.ts` builds the portal's Obra page and the app's phases (pre-construction + one per hito); the arithmetic
   (progress, due dates, phases) is pure in `obra-calc.ts`, also used by the portal for live figures
-- Portal tabs Obra (construction control, below), Presupuesto and Pagos (`payments/[hitoId]`); the stage stepper is on
+- Portal tabs Obra (construction control, below), Presupuesto and Ventas (`payments/[hitoId]`, the tab once called Pagos); the stage stepper is on
   the project's General tab; app tab Obra with pushed screens under `app/(app)/obra/`. `pnpm db:seed` gives VTH-26-001 the real Caviedes budget (`seed/caviedes.ts`), its obra half built
 
 ### Construction control (the Obra tab)
@@ -407,9 +415,9 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   its planned end, or the forecast ends after the contract date, else `on_time`; `simulated` without a baseline (never
   on time or late); `no_dates`. The project list's schedule pill, Planificación's late pills (its parts `lateToStartDays` /
   `lateToFinishDays`) and the API (`schedule` of `GET …/obra/control` and `…/planning`) all read it; never compute it apart
-- Finishing the last chapter of a hito creates one `obra_invoice_requests` row for Administration (unique per hito:
-  never a second one, whatever is corrected); hito states pending → reached → requested → invoiced → collected follow
-  the Pagos tab's invoice and payment. `Hito.invoiceRequestedAt` shows it on Pagos. A finished chapter counts as 100 %
+- Finishing the last chapter of a hito only reaches it (`reached`); it asks for no invoice (since 2026-12-20: the
+  técnico marks it on Ventas, below; `invoiceRequested` stays null in the finish/correct answers). Hito states pending →
+  reached → requested → invoiced → collected (`milestoneState`) follow Ventas' list, the invoice and the payments. A finished chapter counts as 100 %
   built for the hitos and the client's app (`loadObra`), so start/finish/correct call `markChanged(["obra"])`
 - Planned dates are the approved Planning baseline (`loadObra`'s `planDates`, below; `sources.planning: "live"`). A
   project without one has them **simulated** in `control-calc.ts` (hitos in turn, each a share of the works' time like
@@ -597,6 +605,46 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   `packages/db/sql/2026-10-purchase-documents.sql`, `packages/db/sql/2026-10-purchase-requests.sql`,
   `packages/db/sql/2026-10-purchase-amendments.sql`,
   `packages/db/sql/2026-10-purchase-document-checks.sql`
+
+### Ventas (sales: hitos, invoicing, customers)
+
+- The spec: «Vitah — Ventas: Clientes y Facturación» (`doc/Vitah_Ventas_ES_EN_Clientes_y_Facturacion (1).docx`).
+  Web-only and staff-only, but a hito's payments reach the app's figures (`markChanged(["obra"])`)
+- A hito's Ventas state (`Hito.salesState`, `HITO_SALES_STATES`, `hitoSalesState` in `obra-calc.ts`): «Pendiente» →
+  «Hito alcanzado y facturar» → «Factura emitida» (also partly collected) → «Pago realizado» (collected in full)
+- The project's Ventas tab (`projects/[id]/payments`, `HitosScreen`, views `components/obra/HitoTable` + `SalesState`):
+  each hito's amount, state, invoice (PDF link), collected and outstanding (with VAT). The técnico (admins, managers:
+  `requireTechnician`) picks «Pendiente» / «Hito alcanzado y facturar» (`hitosService.setSalesState`, `PUT
+  …/hitos/:hitoId/sales-state`): one live `obra_invoice_requests` row per hito (`source` manual | signing | chapters,
+  the last only from before), back to «Pendiente» while its invoice isn't registered (`already_invoiced` after) the
+  request is withdrawn (`withdrawn_at`/`_by`), kept, and shows on Ventas › Facturas until Administración marks it seen
+  (`salesService.markWithdrawalSeen`, `POST /api/v1/sales/invoiceable/:requestId/seen`). Each step is a hito event
+- Signing: Ventas › Contratos' `confirmSigned` puts every hito with `invoice_on_signing` (H0 in the template) not
+  invoiced on the list (`requestSigningInvoices`, source signing)
+- Payments (`obra_hito_payments`; `addPayment`, `cancelHitoPayment`, `openPaymentProof`; `POST …/hitos/:hitoId/payments`
+  JSON or multipart `data` + `file`, `DELETE …/payments/:paymentId`, `GET …/payments/:paymentId/proof`): day, amount with
+  VAT (blank: what is still owed; past it `exceeds_amount`), note, proof (PDF or image ≤ 4 MB); partial ones add up,
+  cancelled ones stay. `obra_hitos.paid_on`/`paid_amount_cents` hold "collected in full" (the last payment's day, the
+  sum), kept by `settle`, so every older reader (stage, signals, app) still works. The old single payment (`PUT/DELETE
+  …/payment`, `registerPayment`/`cancelPayment`) replaces/cancels all of them and, as before, marks the hito paid
+  whatever its amount. A payment only on the hito's row (older code: a rollback, a Preview) becomes its first live
+  payment at the next payment write (`adoptLegacyPayment`). A payment takes an idempotency key. The Obra page's collected and
+  invoiced-unpaid figures count partial payments (`collectedBase`). The app shows only what it did (deferred)
+- Ventas › Facturas y cobros (`dashboard/ventas/facturas`): every obra's hitos to invoice, who marked each, the
+  corrections to mark seen (Administración's roles), and an obra picker showing one obra's hitos (`?obra=`). The rail's
+  Ventas badge is `salesService.salesCounts` (`GET /api/v1/sales/counts`)
+- Customers (Ventas › Clientes, `dashboard/ventas/clientes`; `customersService`, `packages/core/src/customers.ts`;
+  contract `contract/customers.ts`, inputs `inputs/customers.ts`): the person or company buying the home, numbered per
+  tenant (`customerCode`: CLI001, under an advisory lock, never reused, never deleted): name (or company), surnames,
+  NIF/NIE/CIF (checked; masked for viewers), email, phone, billing address. Admins, managers and Administración keep
+  it; each change field by field in `customer_events`; PDFs with their details in `customer_files` (none replaced).
+  The AI reading of that PDF is not built yet (a later step). Budgets, contracts and invoice requests name the
+  project's customer first (`projectIdentity`, `projectClientNames` in `budget-identity.ts`). The project's customer:
+  `setProjectCustomer` (`PUT /api/v1/projects/:id/customer`), the wizard's customer step (`createProject`'s
+  `customerId`). API `/api/v1/customers` (GET `?q=`, POST), `…/:id` (GET, PATCH), `…/:id/files` (POST),
+  `…/files/:fileId` (GET), `…/:id/app-account` (POST, admins)
+- Prod SQL (before the code): `packages/db/sql/2026-12-20-1000-ventas.sql` (copies each hito's payment and every app
+  client into the new tables; an old row that breaks a NOT VALID constraint is skipped with a notice)
 
 ### Planning (Planificación)
 

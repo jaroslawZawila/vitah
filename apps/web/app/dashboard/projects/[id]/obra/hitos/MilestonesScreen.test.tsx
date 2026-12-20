@@ -21,7 +21,7 @@ describe("MilestonesScreen", () => {
     expect(steps.getAllByRole("listitem").map((li) => li.firstChild?.textContent)).toEqual([
       "Pendiente",
       "Hito alcanzado",
-      "Factura solicitada",
+      "Hito alcanzado y facturar",
       "Facturado",
       "Cobrado",
     ]);
@@ -65,10 +65,10 @@ describe("MilestonesScreen", () => {
     expect(total.getByText("Pendiente", { selector: "dt" }).nextElementSibling?.firstElementChild).toHaveClass("text-warn");
   });
 
-  it("lists the invoice requests and where they stand", () => {
+  it("lists the hitos put on the list to invoice and where they stand", () => {
     renderScreen();
 
-    const requests = within(screen.getByRole("table", { name: "Solicitudes de factura" }));
+    const requests = within(screen.getByRole("table", { name: "Hitos para facturar" }));
     const row = requests.getByText("H3 Estructura Steel Frame (03)").closest("tr")!;
     expect(within(row).getByText("· Marta Ruiz Gómez")).toBeInTheDocument();
     expect(within(row).getByText("11 sept 2026")).toBeInTheDocument();
@@ -76,7 +76,7 @@ describe("MilestonesScreen", () => {
     expect(within(row).getByText("Facturada 25 sept 2026")).toBeInTheDocument();
 
     // On a phone, one entry per request with its amount labelled.
-    const entries = within(screen.getByRole("list", { name: "Solicitudes de factura" }));
+    const entries = within(screen.getByRole("list", { name: "Hitos para facturar" }));
     const entry = within(entries.getByText("H3 Estructura Steel Frame (03)").closest("li")!);
     expect(entry.getByText("Facturada 25 sept 2026")).toBeInTheDocument();
     expect(entry.getByText("Importe")).toBeInTheDocument();

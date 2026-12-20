@@ -25,13 +25,12 @@ export const CLIENT_MESSAGES = {
   dashboard: ["account", "confirmDialog", "navigation", "pager", "sidebar", "topbar", "vatBasis", "wizard"],
   // Choosing one's own password before the portal (an admin set it): app/password.
   password: ["account"],
-  "dashboard/clients": ["clientsPage"],
   "dashboard/users": ["usersPage"],
   "dashboard/eliminados": ["deletedPage"],
   "dashboard/contacto": ["officeContactPage"],
   // The project list (its budget and stage pills) and a new project; every project's tabs below.
   "dashboard/projects": ["budget.revisionPill", "budgetsOverview.pill", "construction.scheduleStatus", "newProjectPage", "obra", "projectsPage"],
-  "dashboard/projects/[id]": ["construction.photos", "projectDetailPage"],
+  "dashboard/projects/[id]": ["construction.photos", "customers.errors", "projectDetailPage"],
   "dashboard/projects/[id]/budget": ["budget", "construction.filters"],
   "dashboard/projects/[id]/obra": [
     "construction",
@@ -74,7 +73,9 @@ export const CLIENT_MESSAGES = {
   "dashboard/gerencia": ["purchasing.errors", "purchasing.invoice.payments", "purchasing.method", "purchasing.payments"],
   "dashboard/gerencia/remesas": ["remittances.list"],
   "dashboard/subcontratas": ["projectDetailPage", "subcontractors"],
-  "dashboard/ventas": ["sales"],
+  // The obra's hitos (an obra picked on Facturas y cobros) and its picker.
+  "dashboard/ventas": ["obra.errors", "obra.payments", "obra.salesState", "obraPicker", "sales"],
+  "dashboard/ventas/clientes": ["customers"],
   // A company's orders.
   "dashboard/subcontratas/empresas/[id]": [
     "purchasing.latePill",

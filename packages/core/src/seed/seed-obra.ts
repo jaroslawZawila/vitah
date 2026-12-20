@@ -163,8 +163,7 @@ const ISSUES = [
 
 /**
  * Construction control for the demo obra: the chapters' actual dates (up to
- * today) and a few issues and changes. Finishing H2's and H3's chapters asks
- * for their invoices, as staff would have.
+ * today) and a few issues and changes.
  */
 export async function seedControl(ctx: Ctx, projectId: string) {
   const today = todayInSpain();

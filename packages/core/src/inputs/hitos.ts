@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { MAX_CHAPTER_CODE, type HitoFileKind } from "../contract";
-import { basisPoints, calendarDate, cents, clippedOrNull, id, requiredText, textOrBlank, uploadedFile, workDate } from "./fields";
+import { basisPoints, calendarDate, cents, clippedOrNull, id, optionalText, requiredText, textOrBlank, uploadedFile, workDate, type WithIdempotencyKey } from "./fields";
 
 // The bodies of ../hitos' writes: the payment plan, a hito's checks, its acta
 // photos and files, and its payment. Fields are in the order the service
@@ -11,6 +11,7 @@ const MAX_NAME = 120;
 const MAX_TEXT = 2_000;
 const MAX_CHECK = 300;
 const MAX_INVOICE_NUMBER = 40;
+const MAX_NOTE = 500;
 
 /** One hito's changes; `chapterCodes` replaces the chapters it closes (repeated codes count once). */
 const hitoFields = {
@@ -19,6 +20,8 @@ const hitoFields = {
   scope: textOrBlank(MAX_TEXT).optional(),
   billingMoment: textOrBlank(MAX_TEXT).optional(),
   chapterCodes: z.array(requiredText(MAX_CHAPTER_CODE), { error: "invalid_input" }).optional(),
+  // Invoiced when the contract is signed (Ventas › Contratos).
+  invoiceOnSigning: z.boolean({ error: "invalid_input" }).optional(),
 };
 
 export const hitoChangesSchema = z.object(hitoFields);
@@ -53,8 +56,25 @@ export const hitoFileSchemas = {
   }),
 } satisfies Record<HitoFileKind, z.ZodType>;
 
-/** The day it was collected and the amount: the hito's price with VAT when missing or null. */
+/**
+ * The day it was collected and the amount: the hito's price with VAT when missing or null. The old single payment
+ * (PUT …/payment): it takes the place of every payment the hito has.
+ */
 export const hitoPaymentSchema = z.object({ paidOn: workDate, amountCents: cents(1).nullish() });
+
+/**
+ * One collection more (POST …/payments, multipart): its day, its amount (what is still to collect when missing or
+ * blank), a note and its proof (PDF or image, checked by the service).
+ */
+export const newHitoPaymentSchema = z.object({
+  paidOn: workDate,
+  amountCents: z.union([z.literal(""), cents(1)]).nullish(),
+  note: optionalText(MAX_NOTE),
+  file: uploadedFile,
+});
+
+/** The técnico's selector on the project's Ventas tab: «Pendiente» or «Hito alcanzado y facturar». */
+export const hitoSalesStateSchema = z.object({ state: z.enum(["pending", "requested"], { error: "invalid_input" }) });
 
 // ─── What callers send (re-exported by ../contract, types only) ──────────────
 
@@ -70,5 +90,9 @@ export type HitoCheckChangesInput = z.input<typeof checkChangesSchema>;
 export type ActaPhotosInput = z.input<typeof actaPhotosSchema>;
 /** PUT …/hitos/:hitoId/files/:kind (multipart), uploadHitoFileAction. */
 export type HitoFileInput = z.input<(typeof hitoFileSchemas)[HitoFileKind]>;
-/** PUT …/hitos/:hitoId/payment, registerPaymentAction. */
+/** PUT …/hitos/:hitoId/payment (the old single payment). */
 export type HitoPaymentInput = z.input<typeof hitoPaymentSchema>;
+/** POST …/hitos/:hitoId/payments (multipart), addHitoPaymentAction. */
+export type NewHitoPaymentInput = WithIdempotencyKey & z.input<typeof newHitoPaymentSchema>;
+/** PUT …/hitos/:hitoId/sales-state, setHitoSalesStateAction. */
+export type HitoSalesStateInput = z.input<typeof hitoSalesStateSchema>;

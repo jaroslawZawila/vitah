@@ -1,6 +1,6 @@
 "use client";
 
-// Ventas' pages, as tabs on top of each: Facturas y cobros · Contratos.
+// Ventas' pages, as tabs on top of each: Facturas y cobros · Contratos · Clientes.
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 const TABS = [
   { key: "invoices", href: "/dashboard/ventas/facturas" },
   { key: "contracts", href: "/dashboard/ventas/contratos" },
+  { key: "customers", href: "/dashboard/ventas/clientes" },
 ] as const;
 
 export default function SalesTabs() {
