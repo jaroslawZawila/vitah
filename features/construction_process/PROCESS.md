@@ -128,19 +128,16 @@ Work runs **by chapter**. Staff keep it under control **by partida** (§3):
 - **Overall progress** = Σ executed amounts ÷ PEC. This is the % the client sees.
 - A chapter is *pendiente* (0 %), *en curso* (1–99 %) or *terminado* (100 %).
 
-> **In the platform since 2026-12-29:** the conditions for the acta, the signed acta and its photos were removed from
-> the portal. A hito goes pendiente → hito alcanzado y facturar → factura emitida → pago realizado, and is due 5
-> business days after its invoice. What follows is the contract's own process.
-
-Each payment hito closes a set of chapters (see §4 below). When they are done, the hito is closed with an
-**acta fotográfica de conformidad** (photos + scope + both parties' signature). The acta is signed by hand
-outside the platform, and staff upload the signed PDF to the portal. Then:
+Each payment hito closes a set of chapters (see §4 below). When it is reached the técnico marks it, Administración
+issues and registers its invoice, then its payments:
 
 ```
- hito en curso → listo para acta → acta firmada → facturado → pagado
-                   (its chapters       (promotor       (invoice      (≤ 5 business days
-                    at 100 % + test)    + FRAMER)       issued)       after the acta)
+ pendiente → hito alcanzado y facturar → factura emitida → pago realizado
+              (marked by the técnico)     (invoice issued)   (≤ 5 business days after the invoice)
 ```
+
+Until 2026-12-29 a hito was closed with an *acta fotográfica de conformidad* and the term counted from it: contracts
+and PDFs issued before then still say so.
 
 Contract rules that apply during the works:
 - **Changes** (cl. 4ª): any change to the quality specification that alters price or term needs a written
@@ -197,7 +194,7 @@ hitos estándar, H2 pasa a ser *cimentación y plataforma*… H4 baja al 14 % y 
 | H7 | Climatización: Ecodan + suelo radiante + VMC | 8 % | 35.856,40 € | HVAC systems tested | 14 |
 | H8 | Acabados interiores + fachada + carp. interior | 19 % | 85.158,96 € | Interior and exterior finishes complete | 06, 08, 09, 11 |
 | H9 | Liquidación final: entrega de llaves | 3 % | 13.446,15 € | Against keys and CFO | 15, 16, 17 + handover documents |
-| | **Total** | **100 %** | **448.205,05 €** | Closed price · photo acta · pay within 5 business days | |
+| | **Total** | **100 %** | **448.205,05 €** | Closed price · pay within 5 business days of the invoice | |
 
 \* *The budgets do not state which chapters each hito closes. Staff set this per project. The mapping
 above is the default, taken from each hito's "Alcance" text.*
@@ -233,7 +230,7 @@ project ─┬─ stage (1–8), acta de inicio date, planned end date
          │    └─ chapters (code, name, order, flag ★/✦)
          │         └─ partidas (code, description, unit, quantity, unit price) ─ executed %
          └─ hitos H0–H9 (%, name, scope, billing moment, linked chapters/partidas)
-              └─ status, acta (photos, signed PDF, date), invoice (PDF), paid date
+              └─ status, invoice (PDF, number, date), payments (day, amount, proof)
 ```
 
 Derived, never stored: amounts (qty × price), chapter/overall %, hito amount (% × PEC), VAT, due date
@@ -272,7 +269,7 @@ look (`doc/platform-design/`).
 2. **Budgets:** in the future AI will generate each budget from the client's project, following the model.
    Until then staff enter and edit the budget in the portal (`P-Presupuesto`).
 3. **Hito ↔ chapter mapping:** staff set it per project. The mapping in §4 is only the default.
-4. **Acta de conformidad:** a manual process. It is signed outside the platform, then staff upload the signed
-   PDF to the portal. The app only shows it.
+4. **Acta de conformidad:** no longer used (decided 29/12/2026). A hito is invoiced once reached and the payment term
+   counts from its invoice.
 5. **What the client sees:** what Ruben said, the §2 chapter summary. In the app each phase shows its
    chapters as §2 does (name and amount), plus their progress.

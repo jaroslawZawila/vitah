@@ -385,7 +385,7 @@ function PaymentPlan({ d }: { d: BudgetPdfData }) {
         style={s.total}
       />
       <Text style={[s.note, { marginTop: 8 }]}>
-        Precios unitarios cerrados y fondo de imprevistos incluido · Las partidas opcionales que acepte el promotor se suman al precio y se pagan con los mismos hitos · Acta fotográfica de conformidad en cada hito · Plazo de pago de 5 días hábiles desde la entrega del acta.
+        Precios unitarios cerrados y fondo de imprevistos incluido · Las partidas opcionales que acepte el promotor se suman al precio y se pagan con los mismos hitos · Cada hito se factura al alcanzarse · Plazo de pago de 5 días hábiles desde la fecha de la factura.
       </Text>
     </View>
   );

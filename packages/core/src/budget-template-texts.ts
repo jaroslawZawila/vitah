@@ -47,7 +47,7 @@ export const CONTRACT_CLAUSES: { title: string; text: string }[] = [
   },
   {
     title: "Precio y Forma de Pago",
-    text: "El precio ofertado, calculado con precios unitarios cerrados sobre las mediciones del presupuesto, asciende a {price}, IVA no incluido. Dicho importe incluye el fondo de Imprevistos previsto en el presupuesto y las partidas opcionales aceptadas por el PROMOTOR. El IVA aplicable es del 10 % en régimen de autopromoción de vivienda habitual (Art. 91.Uno.3.º LIVA). Los pagos se realizarán mediante transferencia bancaria según el Plan de Pagos por Hitos H0–H9 recogido en el Anexo I del presente contrato. Cada hito se facturará una vez documentado fotográficamente y firmada el acta de conformidad por ambas partes. El PROMOTOR dispondrá de 5 días hábiles desde la entrega del acta para efectuar el pago. El cuadro de precios unitarios por capítulo se incorpora como Anexo II y forma parte inseparable de este contrato.",
+    text: "El precio ofertado, calculado con precios unitarios cerrados sobre las mediciones del presupuesto, asciende a {price}, IVA no incluido. Dicho importe incluye el fondo de Imprevistos previsto en el presupuesto y las partidas opcionales aceptadas por el PROMOTOR. El IVA aplicable es del 10 % en régimen de autopromoción de vivienda habitual (Art. 91.Uno.3.º LIVA). Los pagos se realizarán mediante transferencia bancaria según el Plan de Pagos por Hitos H0–H9 recogido en el Anexo I del presente contrato. Cada hito se facturará una vez alcanzado. El PROMOTOR dispondrá de 5 días hábiles desde la fecha de la factura para efectuar el pago. El cuadro de precios unitarios por capítulo se incorpora como Anexo II y forma parte inseparable de este contrato.",
   },
   {
     title: "Plazo de Ejecución",

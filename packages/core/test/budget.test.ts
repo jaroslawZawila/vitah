@@ -851,6 +851,9 @@ describe("revisions", () => {
     expect(fill(contract, values)).not.toMatch(/[{}]/);
     // The clause the first one points at is still the measurements'.
     expect(CONTRACT_CLAUSES[0]!.text).toContain("conforme a la Cláusula 4ª");
+    // The payment term counts from the invoice, as the portal and the app say (`paymentDueOn`), not from an acta.
+    expect(CONTRACT_CLAUSES[1]!.text).toContain("5 días hábiles desde la fecha de la factura");
+    expect(CONTRACT_CLAUSES[1]!.text).not.toMatch(/\bacta\b/i);
     expect(CONTRACT_CLAUSES[3]!.title).toMatch(/^Liquidación por Mediciones Reales/);
   });
 });

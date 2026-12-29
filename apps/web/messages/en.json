@@ -1845,7 +1845,7 @@
       "amount": "Amount",
       "when": "Invoiced",
       "total": "Total",
-      "paymentTerm": "payment within 5 working days of the certificate",
+      "paymentTerm": "due 5 business days after the invoice",
       "bothPdfs": "Both PDFs",
       "exclusions": "Costs not included in the budget",
       "exclusion": "Exclusion {n} of this budget",

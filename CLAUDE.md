@@ -392,7 +392,8 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   chapter codes it closes, and whether it is invoiced at signing (`invoice_on_signing`, H0's; API only now). Staff
   mark it to invoice, upload the invoice (PDF), then record the payments (Ventas, below). Its status (`hitoStatus`):
   pending → active (its chapters have progress) → ready (marked, or its chapters at 100 %) → invoiced → paid, and it
-  falls due 5 business days after its **invoice**. The conditions for the acta (checks), the signed acta and its photos
+  falls due 5 business days after its **invoice** (said the same in the budget PDFs, their contract clause 2, the
+  portal and the app; PDFs issued before keep their acta wording). The conditions for the acta (checks), the signed acta and its photos
   are **retired** (2026-12-29): the portal has none of them, no status or due date reads them, `buildPhases` sends the
   app no checks; what is stored stays (the app still opens an old acta; Garantía starts on H9's) and their
   `/api/v1` routes still work, deprecated. Every acta, invoice and

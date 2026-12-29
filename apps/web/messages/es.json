@@ -1845,7 +1845,7 @@
       "amount": "Importe",
       "when": "Se factura",
       "total": "Total",
-      "paymentTerm": "pago a 5 días hábiles desde el acta",
+      "paymentTerm": "pago a 5 días hábiles desde la factura",
       "bothPdfs": "Los dos PDF",
       "exclusions": "Gastos no incluidos en el presupuesto",
       "exclusion": "Exclusión {n} de este presupuesto",
