@@ -135,16 +135,15 @@ describe("OrderFormScreen", () => {
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/dashboard/projects/p-1/compras/order-57"));
   });
 
-  it("sends the terms its invoices start from: days to pay, retention and VAT", async () => {
+  it("sends the terms its invoices start from: days to pay and retention; VAT is left to its kind", async () => {
     renderScreen();
     await fillSubcontract();
-    expect(screen.getByRole("combobox", { name: "IVA de sus facturas" })).toHaveDisplayValue("Según el tipo (Inversión del sujeto pasivo)");
+    expect(document.body).not.toHaveTextContent("IVA");
     await userEvent.type(screen.getByRole("textbox", { name: "Días de pago" }), "60");
     await userEvent.type(screen.getByRole("textbox", { name: "Retención de garantía (%)" }), "5");
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "IVA de sus facturas" }), "vat21");
     await userEvent.click(screen.getByRole("button", { name: "Guardar y marcar contratado" }));
 
-    expect(actions.createPurchaseAction).toHaveBeenCalledWith("p-1", expect.objectContaining({ paymentDays: 60, retentionBp: 500, vatKind: "vat21" }));
+    expect(actions.createPurchaseAction).toHaveBeenCalledWith("p-1", expect.objectContaining({ paymentDays: 60, retentionBp: 500, vatKind: null }));
     await waitFor(() => expect(router.push).toHaveBeenCalled());
   });
 
@@ -259,6 +258,21 @@ describe("OrderFormScreen", () => {
       }),
     );
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/dashboard/projects/p-1/compras/order-49"));
+  });
+
+  it("keeps an edited order's VAT, unless its kind changes: then it goes by the new kind", async () => {
+    const pending = { ...editForm, editing: { ...editForm.editing!, status: "pending" as const, orderedOn: null, vatKind: "vat10" as const } };
+    const { unmount } = renderScreen({ form: pending, chapter: undefined });
+    await userEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    expect(actions.updatePurchaseAction).toHaveBeenLastCalledWith("p-1", "order-49", expect.objectContaining({ vatKind: "vat10" }));
+    unmount();
+
+    renderScreen({ form: pending, chapter: undefined });
+    await userEvent.click(screen.getByRole("radio", { name: /Subcontrato/ }));
+    await userEvent.click(screen.getByRole("radio", { name: /Pedido de material/ }));
+    await userEvent.click(suppliers().getAllByRole("button")[0]!);
+    await userEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    expect(actions.updatePurchaseAction).toHaveBeenLastCalledWith("p-1", "order-49", expect.objectContaining({ vatKind: null }));
   });
 
   it("says so when the payment schedule can't take an edit's cut", async () => {

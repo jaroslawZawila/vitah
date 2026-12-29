@@ -34,8 +34,7 @@ import {
 } from "../projects/[id]/components/purchasing/links";
 
 // The rail's sections, in its order: Proyectos · Compras · Ventas · Gerencia · Usuarios, then the "Red" group
-// (Subcontratas). Compras and Gerencia list their pages under them (PagedSection); Ventas' pages (Facturas y cobros,
-// Contratos, Clientes) are tabs on top of each.
+// (Subcontratas). Compras, Ventas and Gerencia list their pages under them (PagedSection).
 type NavItem = { key: "projects" | "users"; href: string; icon: LucideIcon };
 const PROJECTS: NavItem = { key: "projects", href: "/dashboard/projects", icon: FolderKanban };
 const SALES_HREF = "/dashboard/ventas";
@@ -73,6 +72,12 @@ const MANAGEMENT_TABS = [
   { key: "remittances", href: REMITTANCES_LIST_HREF },
 ] as const satisfies readonly PageTab[];
 
+/** Ventas' pages: the hitos to invoice and collect, and the customers. */
+const SALES_TABS = [
+  { key: "invoices", href: `${SALES_HREF}/facturas` },
+  { key: "customers", href: `${SALES_HREF}/clientes` },
+] as const;
+
 type PageTab = { key: string; href: string; count?: keyof PurchasingCounts };
 
 const navLinkClass = (active: boolean) =>
@@ -90,7 +95,7 @@ const navLinkClass = (active: boolean) =>
 const stripClass = "max-lg:overflow-x-auto max-lg:[scrollbar-width:none]";
 
 /**
- * Below `lg`, the top bar's second row (a project's tabs, or Subcontratas', Compras' or Gerencia's pages). It is
+ * Below `lg`, the top bar's second row (a project's tabs, or Subcontratas', Compras', Ventas' or Gerencia's pages). It is
  * nested in the sections' strip (under its section, as the column shows it from `lg` up), so it is
  * placed at the foot of the bar, absolute to it and not clipped by that strip. Whatever renders one
  * marks it `data-sub-row`, and the bar then keeps room for it (`has-[[data-sub-row]]`).
@@ -100,7 +105,7 @@ const subRowClass = "max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:px-
 /**
  * The grafito rail. From `lg` up it is a sticky column; below, a top bar of at most two rows: the
  * brand mark, the sections scrolling sideways and the settings menu; then, inside a project, its
- * tabs (or Subcontratas', Compras' or Gerencia's pages), also scrolling sideways. The section and the tab the
+ * tabs (or Subcontratas', Compras', Ventas' or Gerencia's pages), also scrolling sideways. The section and the tab the
  * user is on are scrolled into view.
  */
 export default function Sidebar({
@@ -439,14 +444,22 @@ function SalesNav({ pathname, counts }: { pathname: string; counts: SalesCounts 
   const t = useTranslations("sidebar");
   const waiting = (counts?.toInvoice ?? 0) + (counts?.withdrawn ?? 0);
   return (
-    <SectionHead href={SALES_HREF} icon={Receipt} label={t("sales")} active={pathname.startsWith(SALES_HREF)}>
-      {waiting > 0 && (
-        <span className="ml-auto rounded-full bg-bad px-1.5 font-mono text-xs text-destructive-foreground">
-          {waiting}
-          <span className="sr-only"> · {t("salesCount", { count: waiting })}</span>
-        </span>
-      )}
-    </SectionHead>
+    <PagedSection
+      href={SALES_HREF}
+      icon={Receipt}
+      label={t("sales")}
+      listLabel={t("salesTabs.label")}
+      tabs={SALES_TABS.map((tab) => ({ ...tab, label: t(`salesTabs.${tab.key}`), count: tab.key === "invoices" ? counts?.toInvoice : undefined }))}
+      pathname={pathname}
+      badge={
+        waiting > 0 && (
+          <span className="ml-auto rounded-full bg-bad px-1.5 font-mono text-xs text-destructive-foreground">
+            {waiting}
+            <span className="sr-only"> · {t("salesCount", { count: waiting })}</span>
+          </span>
+        )
+      }
+    />
   );
 }
 

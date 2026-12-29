@@ -61,14 +61,12 @@ export default function IssueDialog({
         onSubmit({ issuedOn, validUntil, shareWithClient: share, ...(first ? {} : { changeReason: reason }) });
       }}
     >
-      {/* Two amounts side by side; the contents, longer, get their own row. */}
-      <div className="grid gap-2.5 sm:grid-cols-2">
+      <div className="grid gap-2.5 sm:grid-cols-[1fr_2fr]">
         {[
           [t("pec"), f.money(revision.totalCents)],
-          [t("withVat"), f.money(revision.totalCents + revision.vatCents)],
           [t("contents"), t("contentsValue", { lines, options: revision.options.length })],
-        ].map(([label, value], i) => (
-          <div key={label} className={cn("min-w-0 rounded-[10px] bg-raise px-3 py-2.5", i === 2 && "sm:col-span-2")}>
+        ].map(([label, value]) => (
+          <div key={label} className="min-w-0 rounded-[10px] bg-raise px-3 py-2.5">
             <span className="eyebrow">{label}</span>
             <div className="num text-[15px] font-semibold whitespace-normal">{value}</div>
           </div>

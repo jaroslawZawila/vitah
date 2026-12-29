@@ -99,8 +99,6 @@ export default function AcceptDialog({
         <dd className="num">{f.signedMoney(delta)}</dd>
         <dt className="border-t pt-1.5 font-bold">{t("contract")}</dt>
         <dd className="num border-t pt-1.5 font-bold">{f.money(contract)}</dd>
-        <dt className="text-muted-foreground">{t("withVat", { rate: f.share(revision.vatRateBp) })}</dt>
-        <dd className="num text-muted-foreground">{f.money(contract + ofBp(contract, revision.vatRateBp))}</dd>
       </dl>
 
       {approval?.decidedAt && (

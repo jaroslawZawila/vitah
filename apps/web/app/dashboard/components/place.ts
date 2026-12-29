@@ -37,7 +37,7 @@ export type PlacePart =
   | `purchaseTabs.${"flow" | "invoices" | "suppliers"}`
   | `managementTabs.${"payments" | "remittances"}`
   | `subcontractorTabs.${"companies" | "workers"}`
-  | `salesTabs.${"invoices" | "contracts" | "customers"}`;
+  | `salesTabs.${"invoices" | "customers"}`;
 
 export type Place = { title: PlaceTitle; part?: PlacePart };
 
@@ -70,7 +70,6 @@ const SUBCONTRACTOR_TABS: Record<string, PlacePart> = {
 
 const SALES_TABS: Record<string, PlacePart> = {
   facturas: "salesTabs.invoices",
-  contratos: "salesTabs.contracts",
   clientes: "salesTabs.customers",
 };
 

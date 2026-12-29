@@ -20,9 +20,9 @@ seed. In the app every string goes through i18n (`es` + `en`), and data comes fr
 | `A-Login.dc.html` | Acceso | Sign in (client), ES/EN switch, forgot password | App start |
 | `A-Home.dc.html` | Inicio | Project details + progress summary, latest update, shortcuts | Tab **Inicio** |
 | `A-Progress.dc.html` | Avance de obra | **One screen, no scrolling:** overall %, week, status, delivery date, next payment, and the 9 phases (pre-construction + hitos H2–H9) with done / current % / pending | Tab **Obra** |
-| `A-Fase.dc.html` | Fase de obra | One phase: %, the budget chapters in it with their %, latest photos, what is left to close it, the payment it triggers | Obra › a phase |
+| `A-Fase.dc.html` | Fase de obra | One phase: %, the budget chapters in it with their %, latest photos, the payment it triggers | Obra › a phase |
 | `A-Obra-Pagos.dc.html` | Pagos | Paid so far, next payment, H0–H9 timeline (paid · to pay · in progress · pending) | Obra › "Próximo pago", Fase › payment |
-| `A-Hito.dc.html` | Hito de pago | One hito: amount + VAT, due date, scope, chapters, acta photos, signed acta and invoice (read-only) | Pagos |
+| `A-Hito.dc.html` | Hito de pago | One hito: amount + VAT, due date, scope, chapters and invoice (read-only; the acta and its photos only on hitos that had them before 2026-12-29) | Pagos |
 | `A-Gallery.dc.html` | Fotografías | Site photos grouped by week/phase, filter chips | Tab **Fotos** |
 | `A-Documents.dc.html` | Documentos | Search, category chips, recent + project docs, download, "NUEVO" badge, locked docs | Tab **Documentos** |
 | `A-Settings.dc.html` | Ajustes / Perfil | Profile, language (ES/EN), change password, Face ID, notification toggles, help, logout | Tab **Perfil** |

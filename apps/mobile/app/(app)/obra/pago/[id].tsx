@@ -16,8 +16,8 @@ import { useObra } from "../../../../lib/use-obra";
 import { usePhotos } from "../../../../lib/use-photos";
 
 // A payment hito — doc/mobile-app-design/A-Hito.dc.html: amount with VAT, due
-// date, what it covers, the acta's photos, and the signed acta and invoice
-// (read-only: the acta is signed on paper, PROCESS.md §8.4).
+// date, what it covers and its invoice. A hito from before 2026-12-29 may also
+// hold a signed acta and its photos: they stay, and are shown while it does.
 
 export default function PagoScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -116,7 +116,7 @@ export default function PagoScreen() {
               <Text style={{ color: colors.muted }}>{chapter.code}</Text> {chapter.name}
             </Text>
             {chapter.progressPct === 100 ? (
-              <CheckMark done />
+              <CheckMark />
             ) : (
               <Text style={type.meta}>{chapter.progressPct} %</Text>
             )}

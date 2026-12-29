@@ -60,14 +60,10 @@ export function ProgressFigure({ pct, className }: { pct: number; className?: st
   );
 }
 
-/** One reason as a sentence: "2 solicitudes por aprobar". */
+/** One reason as a sentence: "1 hito por facturar". */
 function useReasonText() {
   const t = useTranslations("projectsPage.signals.reasons");
-  const f = useControlFormat();
-  return (reason: ProjectAttention) =>
-    reason.amountCents !== undefined
-      ? t(reason.kind, { count: reason.count, amount: f.money(reason.amountCents) })
-      : t(reason.kind, { count: reason.count });
+  return (reason: ProjectAttention) => t(reason.kind, { count: reason.count });
 }
 
 /**

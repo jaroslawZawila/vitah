@@ -315,7 +315,6 @@ export function OrderData({
   editHref?: string;
 }) {
   const t = useTranslations("purchasing.order.data");
-  const tv = useTranslations("purchasing.vat");
   const f = usePurchaseFormat();
   const material = order.kind === "material";
   const works =
@@ -348,7 +347,6 @@ export function OrderData({
     ],
     [t("paymentTerms"), t("paymentDays", { days: order.terms.paymentDays })],
     [t("retention"), order.terms.retentionBp > 0 ? t("retentionValue", { pct: f.share(order.terms.retentionBp) }) : t("noRetention")],
-    [t("vat"), tv(order.terms.vatKind)],
     ...(order.notes ? ([[t("notes"), <span key="notes" className="whitespace-pre-line">{order.notes}</span>]] as [string, React.ReactNode][]) : []),
     [t("createdBy"), `${order.createdBy ?? "—"} · ${f.date(day(order.createdAt))}`],
   ];

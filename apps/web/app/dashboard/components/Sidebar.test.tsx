@@ -116,7 +116,7 @@ describe("Sidebar", () => {
     ["/dashboard/subcontratas/empresas", true],
     ["/dashboard/compras/facturas", true],
     ["/dashboard/gerencia/remesas", true],
-    ["/dashboard/ventas/facturas", false],
+    ["/dashboard/ventas/facturas", true],
   ])("on %s, the phone's top bar keeps room for a second row: %s", (pathname, second) => {
     const { container } = renderAt(pathname);
     // The bar makes room for whatever marks itself as its second row (`has-[[data-sub-row]]`).
@@ -213,6 +213,18 @@ describe("Sidebar", () => {
       </NextIntlClientProvider>,
     );
     expect(screen.getByRole("link", { name: /^Ventas/ })).toHaveTextContent("3 · 3 avisos en Ventas");
+    expect(screen.queryByRole("list", { name: "Secciones de ventas" })).not.toBeInTheDocument();
+  });
+
+  it("lists Facturas y cobros and Clientes under Ventas, as Compras its pages, and no Contratos", () => {
+    renderAt("/dashboard/ventas/clientes/c-1");
+    const sections = within(screen.getByRole("list", { name: "Secciones de ventas" }));
+    expect(sections.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Facturas y cobros", "/dashboard/ventas/facturas"],
+      ["Clientes", "/dashboard/ventas/clientes"],
+    ]);
+    expect(sections.getByRole("link", { name: "Clientes" })).toHaveAttribute("aria-current", "page");
+    expect(sections.getByRole("link", { name: "Facturas y cobros" })).not.toHaveAttribute("aria-current");
   });
 
   it("has the company-wide Compras for every staff member", () => {

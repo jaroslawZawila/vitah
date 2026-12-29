@@ -170,17 +170,15 @@ describe("checks", () => {
     expect((await find(ctx, project.id, "H4")).checks[0]?.done).toBe(true);
   });
 
-  it("adds, ticks and removes checks; a hito is ready once they are done", async () => {
+  it("adds, ticks and removes checks for API clients; a hito no longer waits for them", async () => {
     const { project, ctx, byCode } = await setup();
     await progress(ctx, project.id, { "05": 100 });
     const h4 = byCode("H4");
-    expect((await find(ctx, project.id, "H4")).status).toBe("active");
+    expect(await find(ctx, project.id, "H4")).toMatchObject({ status: "ready", checks: [{ done: false }] });
 
     await svc.updateCheck(ctx, project.id, h4.checks[0]!.id, { done: true });
-    expect((await find(ctx, project.id, "H4")).status).toBe("ready");
-
     const { checkId } = await svc.addCheck(ctx, project.id, h4.id, { label: "Persianas motorizadas" });
-    expect((await find(ctx, project.id, "H4")).status).toBe("active");
+    expect((await find(ctx, project.id, "H4")).checks.map((c) => c.done)).toEqual([true, false]);
     await svc.deleteCheck(ctx, project.id, checkId);
     expect((await find(ctx, project.id, "H4")).checks.map((c) => c.label)).toEqual(["Prueba de estanqueidad provisional"]);
   });
@@ -193,10 +191,11 @@ describe("acta, invoice and payment", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-09-24T10:00:00Z") });
     try {
       await svc.uploadHitoFile(ctx, project.id, h3.id, "acta", { file: pdf(), date: "2026-09-24" });
-      expect(await find(ctx, project.id, "H3")).toMatchObject({ status: "signed", actaSignedOn: "2026-09-24", dueOn: "2026-10-01" });
+      // An acta on its own (API only) is kept, but owes nothing: the payment falls due from the invoice.
+      expect(await find(ctx, project.id, "H3")).toMatchObject({ status: "pending", actaSignedOn: "2026-09-24", dueOn: null });
 
       await svc.uploadHitoFile(ctx, project.id, h3.id, "invoice", { file: pdf("%PDF-factura") });
-      expect(await find(ctx, project.id, "H3")).toMatchObject({ status: "invoiced", invoicedOn: "2026-09-24" });
+      expect(await find(ctx, project.id, "H3")).toMatchObject({ status: "invoiced", invoicedOn: "2026-09-24", dueOn: "2026-10-01" });
 
       await svc.registerPayment(ctx, project.id, h3.id, { paidOn: "2026-09-24" });
       // Defaults to the amount with VAT.

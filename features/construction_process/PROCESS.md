@@ -128,6 +128,10 @@ Work runs **by chapter**. Staff keep it under control **by partida** (§3):
 - **Overall progress** = Σ executed amounts ÷ PEC. This is the % the client sees.
 - A chapter is *pendiente* (0 %), *en curso* (1–99 %) or *terminado* (100 %).
 
+> **In the platform since 2026-12-29:** the conditions for the acta, the signed acta and its photos were removed from
+> the portal. A hito goes pendiente → hito alcanzado y facturar → factura emitida → pago realizado, and is due 5
+> business days after its invoice. What follows is the contract's own process.
+
 Each payment hito closes a set of chapters (see §4 below). When they are done, the hito is closed with an
 **acta fotográfica de conformidad** (photos + scope + both parties' signature). The acta is signed by hand
 outside the platform, and staff upload the signed PDF to the portal. Then:
@@ -212,7 +216,7 @@ any work). Hitos measure payments. Chapters measure progress.
 | Chapters (§2) | ✔ inside each phase: name, amount and % executed | ✔ |
 | Partidas (§3) | ✘ ("nosotros vemos el punto 3") | ✔ edit budget, set executed % |
 | Overall progress | ✔ | ✔ |
-| Hitos (§4) | ✔ status, amount + VAT, due date, acta photos, signed acta and invoice (read-only) | ✔ prepare acta, upload the signed acta, upload invoice, register payment |
+| Hitos (§4) | ✔ status, amount + VAT, due date and invoice (read-only) | ✔ mark it to invoice, upload invoice, register payments |
 | Revisions | Accepted revision only | ✔ all, with change justification |
 | Handover documents (§7) | ✔ in Documentos once delivered | ✔ checklist on H9 |
 | Warranty (§6) | ✔ Garantía screen | ✔ |
@@ -233,7 +237,7 @@ project ─┬─ stage (1–8), acta de inicio date, planned end date
 ```
 
 Derived, never stored: amounts (qty × price), chapter/overall %, hito amount (% × PEC), VAT, due date
-(acta + 5 business days), days of delay.
+(invoice + 5 business days), days of delay.
 
 > **Prod note:** the reverted obra slice (`ab6047b`, `4389e03`) created tables in prod through
 > `packages/db/sql/2026-09-obra.sql` (`obras`, `budget_chapters`, `budget_lines`, …). They are still there.
@@ -250,14 +254,14 @@ look (`doc/platform-design/`).
 | Screen | Surface | Shows |
 |--------|---------|-------|
 | `A-Progress`, tab **Obra** | App | One screen, no scroll: overall %, week, delivery, next payment, 9 phases |
-| `A-Fase` | App | One phase: its budget chapters and %, photos, what closes it, its payment |
+| `A-Fase` | App | One phase: its budget chapters and %, photos, its payment |
 | `A-Obra-Pagos` | App | H0–H9 timeline: paid / to pay / next / pending, totals |
-| `A-Hito` | App | One hito: scope, amount + VAT, due date, acta photos, signed acta, invoice |
+| `A-Hito` | App | One hito: scope, amount + VAT, due date, invoice |
 | `P-Obra` | Portal | Project process stepper, KPIs, chapters with progress, next hito |
 | `P-Presupuesto` | Portal | Revisions, §2 chapter summary, §3 partidas, change notes |
 | `P-Capitulo` | Portal | One chapter's partidas with executed %: the site control |
 | `P-Hitos` | Portal | H0–H9 with status pipeline, linked chapters' readiness |
-| `P-Hito` | Portal | Acta de conformidad: checks, photos, signed acta, invoice, payment |
+| `P-Hito` | Portal | Its state, invoice, payments and history |
 
 ---
 

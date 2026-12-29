@@ -19,10 +19,10 @@ export type BudgetRevisionStatus = "draft" | "issued" | "accepted" | "rejected" 
 /** A chapter's, phase's or line's progress. */
 export type ProgressStatus = "pending" | "active" | "done";
 /**
- * A payment hito's statuses, in order: work under way → ready for its acta
- * (chapters at 100 % and checks done) → acta signed → invoiced → paid.
+ * A payment hito's statuses, in order: work under way → reached (its chapters at
+ * 100 %, or marked by the técnico) → invoiced → paid.
  */
-export const HITO_STATUSES = ["pending", "active", "ready", "signed", "invoiced", "paid"] as const;
+export const HITO_STATUSES = ["pending", "active", "ready", "invoiced", "paid"] as const;
 export type HitoStatus = (typeof HITO_STATUSES)[number];
 
 /**
@@ -35,8 +35,8 @@ export type HitoSalesState = (typeof HITO_SALES_STATES)[number];
 /** What the técnico's selector sets: the other two follow the invoice and the payments. */
 export type HitoSalesChoice = Extract<HitoSalesState, "pending" | "requested">;
 
-/** A hito the client owes: its acta is signed or its invoice issued, not yet paid. */
-export const isAwaitingPayment = (status: HitoStatus) => status === "signed" || status === "invoiced";
+/** A hito the client owes: its invoice is issued, not yet paid. */
+export const isAwaitingPayment = (status: HitoStatus) => status === "invoiced";
 
 /** The stages of the process that a standard hito closes (PROCESS.md §2). */
 export const STAGE_HITOS: Partial<Record<ObraStage, string>> = { 4: "H0", 5: "H1", 7: "H9" };
@@ -65,7 +65,7 @@ export type Hito = {
   totalCents: number;
   scope: string;
   billingMoment: string;
-  /** Invoiced when the contract is signed (H0): Ventas › Contratos confirming the signatures puts it on the list. */
+  /** Invoiced when the contract is signed (H0): confirming its signatures (API only) puts it on the list. */
   invoiceOnSigning: boolean;
   status: HitoStatus;
   /** Its place in Ventas. */
@@ -73,16 +73,17 @@ export type Hito = {
   /** How far its chapters are, weighted by their amounts. */
   readyPct: number;
   chapters: { code: string; name: string; totalCents: number; progressPct: number }[];
+  /** The old conditions for the acta. Deprecated: nothing reads them. */
   checks: { id: string; label: string; done: boolean }[];
-  /** Photos of the acta fotográfica. */
+  /** Photos of the acta fotográfica (none new since 2026-12-29). */
   photoIds: string[];
-  /** Set while the signed acta (PDF) is uploaded. */
+  /** Set while the signed acta (PDF) is uploaded (none new since 2026-12-29). */
   actaSignedOn: string | null;
   /** Set while the invoice (PDF) is uploaded. */
   invoicedOn: string | null;
   /** The invoice's number, as Administración issued it (Ventas). */
   invoiceNumber: string | null;
-  /** 5 business days after the acta (or the invoice, without one). */
+  /** 5 business days after the invoice. */
   dueOn: string | null;
   /** The day it was collected in full (the payment that completed `totalCents`); null until then. */
   paidOn: string | null;

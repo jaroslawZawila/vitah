@@ -104,7 +104,7 @@ describe("ProjectsListClient", () => {
     expect(
       within(first!).getByRole("button", {
         // Money is formatted with a non-breaking space before the €.
-        name: /^Qué necesita atención en VTH-1: 1 hito por facturar, 2 facturas de proveedor vencidas \(12\.345,00\s€\), 3 entregas de material con retraso$/,
+        name: /^Qué necesita atención en VTH-1: 1 hito por facturar, 2 facturas de proveedor vencidas, 3 entregas de material con retraso$/,
       }),
     ).toHaveTextContent("6 avisos");
     // No contract: no schedule nor progress; a CAE warning still counts.
@@ -120,7 +120,7 @@ describe("ProjectsListClient", () => {
     fireEvent.click(within(first!).getByRole("button", { name: /Qué necesita atención en VTH-1/ }));
 
     expect(await screen.findByRole("link", { name: "1 hito por facturar" })).toHaveAttribute("href", "/dashboard/projects/p-1/obra/hitos");
-    expect(screen.getByRole("link", { name: /^2 facturas de proveedor vencidas \(12\.345,00\s€\)$/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /^2 facturas de proveedor vencidas$/ })).toHaveAttribute(
       "href",
       "/dashboard/compras/facturas?estado=overdue&obra=p-1",
     );

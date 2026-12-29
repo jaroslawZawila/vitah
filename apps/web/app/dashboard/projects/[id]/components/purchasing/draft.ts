@@ -29,10 +29,11 @@ export type OrderDraft = {
   lines: Record<string, LineDraft>;
   /** A PDF to upload once the order exists (new orders only). */
   file: File | null;
-  /** Its invoices' terms: days to pay ("" = the default), retention % as typed, VAT ("" = by kind). */
+  /** Its invoices' terms: days to pay ("" = the default), retention % as typed, and the VAT an edited order already has
+   *  (null = by its kind; not on the form). */
   paymentDays: string;
   retention: string;
-  vatKind: PurchaseVatKind | "";
+  vatKind: PurchaseVatKind | null;
 };
 
 /** Reads typed euros into cents; NaN when it isn't an amount. */
@@ -63,7 +64,7 @@ export function newOrderDraft(form: PurchaseForm, chapter?: string): OrderDraft 
     file: null,
     paymentDays: "",
     retention: "",
-    vatKind: "",
+    vatKind: null,
   };
 }
 
@@ -89,7 +90,7 @@ export function orderDraftFrom(
     file: null,
     paymentDays: order.paymentDays === null ? "" : String(order.paymentDays),
     retention: order.retentionBp ? pctInput(order.retentionBp) : "",
-    vatKind: order.vatKind ?? "",
+    vatKind: order.vatKind,
   };
 }
 
@@ -161,6 +162,6 @@ export function orderInput(draft: OrderDraft, parse: ParseAmount, placed: boolea
     paymentDays: draft.paymentDays.trim() === "" ? null : /^\d+$/.test(draft.paymentDays.trim()) ? Number(draft.paymentDays.trim()) : NaN,
     // A % in hundredths is basis points.
     retentionBp: draft.retention.trim() === "" ? 0 : parse(draft.retention),
-    vatKind: draft.vatKind || null,
+    vatKind: draft.vatKind,
   };
 }

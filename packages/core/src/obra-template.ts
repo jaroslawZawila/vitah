@@ -11,7 +11,7 @@ type HitoTemplate = {
   pctBp: number;
   scope: string;
   billingMoment: string;
-  /** Invoiced when the contract is signed (Ventas › Contratos puts it on the list to invoice). */
+  /** Invoiced when the contract is signed (confirming the contract's signatures, API only, puts it on the list to invoice). */
   invoiceOnSigning?: boolean;
   chapterCodes: string[];
   checks: string[];

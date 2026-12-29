@@ -1,8 +1,7 @@
 "use client";
 
 // Ventas › Facturas y cobros (container: the only part that calls server actions). Every obra's hitos the técnico
-// marked «Hito alcanzado y facturar» (or whose contract was signed) without an invoice, the oldest first: each opens
-// its hito's page, where Administración registers the invoice (number, date, PDF) and the payments. Above them, the
+// marked «Hito alcanzado y facturar» without an invoice, the oldest first: each row opens its hito's page, where Administración registers the invoice (number, date, PDF) and the payments. Above them, the
 // hitos the técnico put back to «Pendiente», until Administración marks each seen. The obra picker shows one obra's
 // hitos and payments instead (`?obra=`).
 
@@ -10,8 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { Hito, InvoiceableHito, ProjectObra, WithdrawnInvoiceRequest } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, cardVariants } from "@/components/ui/card";
 import { useFormat } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -21,8 +19,8 @@ import { stretchedLink, touchLink } from "../../components/touch";
 import ObraPicker from "../../projects/components/ObraPicker";
 import type { ObraOption } from "../../projects/components/obra-options";
 import HitoTable, { HitoCards } from "../../projects/[id]/components/obra/HitoTable";
+import { SalesStatePill } from "../../projects/[id]/components/obra/SalesState";
 import { useObraAction } from "../../projects/[id]/components/obra/useObraAction";
-import SalesTabs from "../SalesTabs";
 
 const hitoHref = (hito: Pick<InvoiceableHito, "projectId" | "hitoId">) =>
   `/dashboard/projects/${hito.projectId}/payments/${hito.hitoId}`;
@@ -31,6 +29,7 @@ export default function InvoiceableScreen({
   hitos,
   withdrawn,
   canMarkSeen,
+  canBill,
   options,
   obra,
 }: {
@@ -38,6 +37,8 @@ export default function InvoiceableScreen({
   withdrawn: WithdrawnInvoiceRequest[];
   /** Administración's roles mark a correction seen. */
   canMarkSeen: boolean;
+  /** Registers invoices and payments: «Tramitar factura» on each hito, else «Ver hito». */
+  canBill: boolean;
   options: ObraOption[];
   /** The obra picked (`?obra=`): its hitos and payments instead of the list. */
   obra: { id: string; data: ProjectObra } | null;
@@ -52,7 +53,6 @@ export default function InvoiceableScreen({
         <h1 className="mt-1.5">{t("title")}</h1>
         <p className="mt-1 max-w-[640px] text-sm text-muted-foreground">{t("description")}</p>
       </header>
-      <SalesTabs />
       <ObraPicker
         options={options}
         currentId={obra?.id ?? ""}
@@ -70,7 +70,7 @@ export default function InvoiceableScreen({
               onSeen={canMarkSeen ? (request) => run(() => markWithdrawalSeenAction(request.requestId)) : undefined}
             />
           )}
-          <ToInvoice hitos={hitos} />
+          <ToInvoice hitos={hitos} canBill={canBill} />
         </>
       )}
     </div>
@@ -85,6 +85,7 @@ function ObraSales({ obra }: { obra: { id: string; data: ProjectObra } }) {
     totalCents: obra.data.budget?.totalCents ?? 0,
     hitoHref: (hito: Hito) => hitoHref({ projectId: obra.id, hitoId: hito.id }),
     invoiceHref: (hito: Hito) => `/api/v1/projects/${obra.id}/hitos/${hito.id}/files/invoice`,
+    withVat: true,
   };
   return (
     <>
@@ -153,13 +154,20 @@ function Withdrawn({
   );
 }
 
-/** Every obra's hitos to invoice, the oldest first. */
-function ToInvoice({ hitos }: { hitos: InvoiceableHito[] }) {
+/** Every obra's hitos to invoice, the oldest first: the whole row (or card) opens the page where each is invoiced. */
+function ToInvoice({ hitos, canBill }: { hitos: InvoiceableHito[]; canBill: boolean }) {
   const t = useTranslations("sales.invoiceable");
   const f = useFormat();
   const total = hitos.reduce((sum, h) => sum + h.amountCents, 0);
   const how = (hito: InvoiceableHito) =>
     t(`source.${hito.source}`, { date: f.date(hito.reachedAt), name: hito.requestedBy ?? "—" });
+  const action = t(canBill ? "process" : "view");
+  // The row's or card's own link covers it: this is what says so, not a second stop for the keyboard.
+  const cue = (
+    <span aria-hidden className={cn(buttonVariants({ variant: canBill ? "default" : "outline", size: "sm" }), "w-fit")}>
+      {action}
+    </span>
+  );
   return (
     <>
       <Card className="flex flex-col gap-1">
@@ -174,15 +182,16 @@ function ToInvoice({ hitos }: { hitos: InvoiceableHito[] }) {
             <ul className="flex flex-col gap-2.5 md:hidden">
               {hitos.map((hito) => (
                 <li key={hito.requestId} className="relative flex flex-col gap-1 rounded-[12px] border p-3.5">
-                  <Link href={hitoHref(hito)} className={cn("font-semibold", stretchedLink)}>
+                  <Link href={hitoHref(hito)} title={action} className={cn("font-semibold", stretchedLink)}>
                     {hito.projectRef} · {hito.code} {hito.name}
                   </Link>
                   <span className="text-sm">{hito.clientName ?? "—"}</span>
                   <span className="flex flex-wrap items-center justify-between gap-2">
-                    <Badge variant="yel">{t("met")}</Badge>
+                    <SalesStatePill state="requested" />
                     <span className="num text-sm">{f.money(hito.amountCents)}</span>
                   </span>
                   <span className="text-meta text-muted-foreground">{how(hito)}</span>
+                  {cue}
                 </li>
               ))}
             </ul>
@@ -195,27 +204,31 @@ function ToInvoice({ hitos }: { hitos: InvoiceableHito[] }) {
                     <th className="py-2.5 pr-3 font-semibold">{t("hito")}</th>
                     <th className="py-2.5 pr-3 text-right font-semibold">{t("amount")}</th>
                     <th className="py-2.5 pr-3 font-semibold">{t("metOn")}</th>
-                    <th className="py-2.5 font-semibold">{t("state")}</th>
+                    <th className="py-2.5 pr-3 font-semibold">{t("state")}</th>
+                    <th className="py-2.5">
+                      <span className="sr-only">{t("action")}</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {hitos.map((hito) => (
-                    <tr key={hito.requestId} className="border-b align-top hover:bg-raise">
+                    <tr key={hito.requestId} className="relative border-b align-top hover:bg-raise">
                       <td className="py-3 pr-3">
                         {hito.projectRef}
                         <span className="block text-meta text-muted-foreground">{hito.address}</span>
                       </td>
                       <td className="py-3 pr-3">{hito.clientName ?? "—"}</td>
                       <td className="py-3 pr-3">
-                        <Link href={hitoHref(hito)} className={cn("font-semibold hover:underline", touchLink)}>
+                        <Link href={hitoHref(hito)} title={action} className={cn("font-semibold hover:underline", stretchedLink)}>
                           {hito.code} · {hito.name}
                         </Link>
                       </td>
                       <td className="num py-3 pr-3 text-right">{f.money(hito.amountCents)}</td>
                       <td className="py-3 pr-3 text-meta text-muted-foreground">{how(hito)}</td>
-                      <td className="py-3">
-                        <Badge variant="yel">{t("met")}</Badge>
+                      <td className="py-3 pr-3">
+                        <SalesStatePill state="requested" />
                       </td>
+                      <td className="py-2 text-right whitespace-nowrap">{cue}</td>
                     </tr>
                   ))}
                 </tbody>

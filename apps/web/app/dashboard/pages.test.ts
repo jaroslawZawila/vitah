@@ -6,6 +6,7 @@ import { NOT_FOUND, TO_FORBIDDEN, TO_LOGIN, redirectTo } from "../../test/naviga
 import { signInAs } from "../../test/session";
 import ClientsPage from "./clients/page";
 import NewCustomerPage from "./ventas/clientes/nuevo/page";
+import OldContractsPage from "./ventas/contratos/[[...rest]]/page";
 import InvoicePage from "./compras/facturas/[invoiceId]/page";
 import InvoicesPage from "./compras/facturas/page";
 import OldPaymentsPage from "./compras/pagos/page";
@@ -140,6 +141,10 @@ describe("an old address", () => {
     expect(() => ClientsPage()).toThrow(expect.objectContaining({ digest: expect.stringContaining("/dashboard/ventas/clientes") }));
     await setup("viewer");
     await expect(NewCustomerPage()).rejects.toEqual(TO_FORBIDDEN);
+  });
+
+  it("sends the old Ventas › Contratos, and a contract's page, to Facturas y cobros", () => {
+    expect(() => OldContractsPage()).toThrow(expect.objectContaining({ digest: expect.stringContaining("/dashboard/ventas/facturas") }));
   });
 });
 

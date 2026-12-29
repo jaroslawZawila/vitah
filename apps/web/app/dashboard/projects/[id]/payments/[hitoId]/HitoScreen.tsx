@@ -5,16 +5,12 @@
 
 import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { HitoSalesChoice, Hito, HitoEvent, HitoFileKind, HitoPayment, NewHitoPaymentInput, ProjectPhoto } from "@repo/core/contract";
+import type { HitoSalesChoice, Hito, HitoEvent, HitoFileKind, HitoPayment, NewHitoPaymentInput } from "@repo/core/contract";
 import {
-  addCheckAction,
   addHitoPaymentAction,
   cancelHitoPaymentAction,
-  deleteCheckAction,
   removeHitoFileAction,
-  setActaPhotosAction,
   setHitoSalesStateAction,
-  updateCheckAction,
   updateHitoAction,
   uploadHitoFileAction,
 } from "../../../../../actions/obra";
@@ -23,31 +19,25 @@ import type { ObraState } from "../../../../../actions/run";
 import FormError from "../../../../components/FormError";
 import { useConfirm, type ConfirmRequest } from "../../../../components/useConfirm";
 import Modal from "../../components/Modal";
-import { muted } from "../../components/obra/classes";
 import FieldsForm from "../../components/obra/FieldsForm";
 import { useObraFormat } from "../../components/obra/format";
 import {
-  HitoConditions,
-  HitoFileCard,
-  HitoFileForm,
-  HitoNotes,
   HitoSteps,
+  InvoiceCard,
+  InvoiceForm,
   PaymentsCard,
-  PhotoPicker,
   SalesCard,
 } from "../../components/obra/HitoParts";
 import { HitoHistory } from "../../components/obra/HitoHistory";
-import PhotoStrip from "../../components/obra/PhotoStrip";
 import { useObraAction } from "../../components/obra/useObraAction";
-import { projectPhotoUrl } from "../../components/photoUrl";
 import TabHeader from "../../components/TabHeader";
 import BackLink from "../../../../components/BackLink";
 import { useIdempotencyKey } from "../../../../components/useIdempotencyKey";
 import { formWithFile } from "../../../../compras/components/invoice-draft";
 
-type Dialog = "photos" | "edit" | HitoFileKind;
+type Dialog = "edit" | "invoice";
 
-/** A payment hito: its conditions, the signed acta, the invoice, its state in Ventas, the payments and their history. */
+/** A payment hito: its invoice, its state in Ventas, the payments and their history. */
 export default function HitoScreen({
   projectId,
   projectRef,
@@ -55,7 +45,6 @@ export default function HitoScreen({
   payments,
   events,
   today,
-  photos,
   canManage,
   canBill = canManage,
 }: {
@@ -68,8 +57,6 @@ export default function HitoScreen({
   events: HitoEvent[];
   /** Today in Spain. */
   today: string;
-  /** The project's photos, to pick the acta's from. */
-  photos: ProjectPhoto[];
   canManage: boolean;
   /** Issues the invoice and records the payments: the técnico's roles and Administración. */
   canBill?: boolean;
@@ -86,11 +73,8 @@ export default function HitoScreen({
     reset();
     setDialogState(next);
   };
-  const fileUrl = (kind: HitoFileKind) => `/api/v1/projects/${projectId}/hitos/${hito.id}/files/${kind}`;
   const eventFileUrl = (kind: HitoFileKind, eventId: string, previous = false) =>
-    `${fileUrl(kind)}?eventId=${encodeURIComponent(eventId)}${previous ? "&previous=1" : ""}`;
-  const thumbUrl = (photo: ProjectPhoto) => projectPhotoUrl(projectId, photo.id, "thumb");
-  const actaPhotos = photos.filter((p) => hito.photoIds.includes(p.id));
+    `/api/v1/projects/${projectId}/hitos/${hito.id}/files/${kind}?eventId=${encodeURIComponent(eventId)}${previous ? "&previous=1" : ""}`;
   /** Staff-only callbacks: undefined for viewers, so the views stay read-only. */
   const editor = <T,>(fn: T) => (canManage ? fn : undefined);
   /** The invoice and the payment: Administración records them too. */
@@ -106,13 +90,12 @@ export default function HitoScreen({
       action,
     });
   };
-  const removeFile = (kind: HitoFileKind) =>
-    (kind === "invoice" ? biller : editor)(() => ask(`removeDialog.${kind}`, { code: hito.code }, () => removeHitoFileAction(projectId, hito.id, kind)));
+  const removeInvoice = biller(() =>
+    ask("removeDialog.invoice", { code: hito.code }, () => removeHitoFileAction(projectId, hito.id, "invoice")),
+  );
 
   const titles: Record<Dialog, string> = {
-    photos: t("pickerTitle"),
     edit: t("editTitle"),
-    acta: t("uploadActa"),
     invoice: t("uploadInvoice"),
   };
 
@@ -122,12 +105,7 @@ export default function HitoScreen({
       <TabHeader
         projectRef={t("label", { ref: projectRef, code: hito.code, pct: f.share(hito.pctBp) })}
         title={hito.name}
-        summary={t("summary", {
-          moment: hito.billingMoment,
-          amount: f.money(hito.amountCents),
-          vat: f.money(hito.vatCents),
-          total: f.money(hito.totalCents),
-        })}
+        summary={t("summary", { moment: hito.billingMoment, amount: f.money(hito.amountCents) })}
         action={
           canManage && (
             <Button type="button" variant="outline" onClick={() => setDialog("edit")}>
@@ -141,49 +119,12 @@ export default function HitoScreen({
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
-          <HitoConditions
+          <InvoiceCard
             hito={hito}
-            onToggle={editor((id: string, done: boolean) => run(() => updateCheckAction(projectId, id, { done })))}
-            onAdd={editor((label: string) => run(() => addCheckAction(projectId, hito.id, label)))}
-            onDelete={editor((id: string) => run(() => deleteCheckAction(projectId, id)))}
-          />
-          <HitoFileCard
-            title={t("actaTitle")}
-            href={hito.actaSignedOn && fileUrl("acta")}
-            fileName={t("actaFile", { code: hito.code })}
-            detail={hito.actaSignedOn ? t("actaSigned", { date: f.date(hito.actaSignedOn) }) : ""}
-            empty={t("noActa")}
-            uploadLabel={t("uploadActa")}
-            onUpload={editor(() => setDialog("acta"))}
-            onRemove={removeFile("acta")}
-          >
-            {canManage && (
-              <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => setDialog("photos")}>
-                {t("choosePhotos")}
-              </Button>
-            )}
-            {actaPhotos.length > 0 ? (
-              <PhotoStrip photos={actaPhotos} thumbUrl={thumbUrl} />
-            ) : (
-              <span className={muted}>{t("noActaPhotos")}</span>
-            )}
-          </HitoFileCard>
-          <HitoFileCard
-            title={t("invoiceTitle")}
-            href={hito.invoicedOn && fileUrl("invoice")}
-            fileName={t("invoiceFile", { code: hito.code })}
-            detail={
-              hito.invoicedOn
-                ? `${hito.invoiceNumber ? `${t("invoiceNumbered", { number: hito.invoiceNumber })} · ` : ""}${t("invoiceIssued", { date: f.date(hito.invoicedOn), amount: f.money(hito.totalCents) })}`
-                : ""
-            }
-            empty={t("noInvoice")}
-            uploadLabel={t("uploadInvoice")}
+            href={`/api/v1/projects/${projectId}/hitos/${hito.id}/files/invoice`}
             onUpload={biller(() => setDialog("invoice"))}
-            onRemove={removeFile("invoice")}
-          >
-            {hito.dueOn && <span className={muted}>{t("dueNote", { date: f.date(hito.dueOn) })}</span>}
-          </HitoFileCard>
+            onRemove={removeInvoice}
+          />
           <HitoHistory events={events} fileUrl={eventFileUrl} />
         </div>
 
@@ -192,7 +133,6 @@ export default function HitoScreen({
             hito={hito}
             pending={pending}
             onSalesState={editor((next: HitoSalesChoice) => run(() => setHitoSalesStateAction(projectId, hito.id, { state: next })))}
-            onInvoiceOnSigning={editor((on: boolean) => run(() => updateHitoAction(projectId, hito.id, { invoiceOnSigning: on })))}
           />
           <PaymentsCard
             hito={hito}
@@ -218,26 +158,13 @@ export default function HitoScreen({
               ),
             )}
           />
-          <HitoNotes hito={hito} />
         </aside>
       </div>
       {confirm.dialog}
 
       {dialog && (
         <Modal open onOpenChange={(isOpen) => !isOpen && close()} title={titles[dialog]}>
-          {dialog === "photos" && (
-            <PhotoPicker
-              photos={photos}
-              initial={hito.photoIds}
-              thumbUrl={thumbUrl}
-              pending={pending}
-              onCancel={close}
-              onSave={(ids) => run(() => setActaPhotosAction(projectId, hito.id, ids), close)}
-            />
-          )}
-          {(dialog === "acta" || dialog === "invoice") && (
-            <UploadFile projectId={projectId} hitoId={hito.id} kind={dialog} onDone={close} />
-          )}
+          {dialog === "invoice" && <UploadInvoice projectId={projectId} hitoId={hito.id} onDone={close} />}
           {dialog === "edit" && (
             <FieldsForm
               pending={pending}
@@ -261,26 +188,14 @@ export default function HitoScreen({
 }
 
 /** Mounted only while the modal is open, so each upload starts afresh. */
-function UploadFile({
-  projectId,
-  hitoId,
-  kind,
-  onDone,
-}: {
-  projectId: string;
-  hitoId: string;
-  kind: HitoFileKind;
-  onDone: () => void;
-}) {
+function UploadInvoice({ projectId, hitoId, onDone }: { projectId: string; hitoId: string; onDone: () => void }) {
   const [state, upload, uploading] = useActionState(
     async (prev: ObraState, formData: FormData) => {
-      const result = await uploadHitoFileAction(projectId, hitoId, kind, prev, formData);
+      const result = await uploadHitoFileAction(projectId, hitoId, "invoice", prev, formData);
       if (result?.success) onDone();
       return result;
     },
     null,
   );
-  return (
-    <HitoFileForm kind={kind} action={upload} pending={uploading} error={state?.error} onCancel={onDone} />
-  );
+  return <InvoiceForm action={upload} pending={uploading} error={state?.error} onCancel={onDone} />;
 }

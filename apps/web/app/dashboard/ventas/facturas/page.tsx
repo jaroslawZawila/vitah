@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { canAdminister } from "@repo/core";
+import { canAdminister, canKeepPurchases } from "@repo/core";
 import { getProjectObra } from "../../../actions/obra";
 import { getProjects } from "../../../actions/projects";
 import { getInvoiceableHitos } from "../../../actions/sales";
@@ -25,6 +25,7 @@ export default async function SalesInvoicesPage({ searchParams }: { searchParams
       hitos={result?.hitos ?? []}
       withdrawn={result?.withdrawn ?? []}
       canMarkSeen={result ? canAdminister(result.role) : false}
+      canBill={result ? canKeepPurchases(result.role) : false}
       options={options}
       obra={obraId && obra ? { id: obraId, data: obra.obra } : null}
     />

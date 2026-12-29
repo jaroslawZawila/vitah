@@ -58,7 +58,6 @@ export default function SummaryKpis({
         hints={[
           t("workHint", { cost: f.money(revision.costCents), count: revision.lineCount }),
           t("grossMargin", { pct: f.ratio(revision.totalCents - revision.costCents, revision.totalCents) }),
-          t("withVat", { rate: f.share(revision.vatRateBp), total: f.money(revision.totalCents + revision.vatCents) }),
           ...(withOptions ? [t("contract", { amount: f.money(revision.contractTotalCents) })] : []),
         ]}
       />

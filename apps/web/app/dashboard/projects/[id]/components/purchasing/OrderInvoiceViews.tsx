@@ -10,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import FormError from "../../../../components/FormError";
-import { useVatLabel } from "../../../../components/vat-basis";
 import { usePurchaseFormat } from "./format";
 import { invoiceHref } from "./links";
 import { InvoiceStatePill, ProgressPill } from "./pills";
@@ -243,12 +242,11 @@ export function MilestonesCard({
   );
 }
 
-/** The order's invoices and credit notes, newest first, each with where it stands. */
+/** The order's invoices and credit notes, newest first, each with its amount and where it stands. */
 export function OrderInvoices({ order, registerHref }: { order: PurchaseOrderDetail; registerHref?: string }) {
   const t = useTranslations("purchasing.orderInvoices");
   const ti = useTranslations("purchasing.invoices");
   const f = usePurchaseFormat();
-  const vat = useVatLabel();
   return (
     <section className={cn(cardVariants({ size: "flush" }), "pt-4 pb-1.5")} aria-labelledby="order-invoices-title">
       <div className="flex flex-wrap items-baseline justify-between gap-2.5 px-[18px] pb-2.5">
@@ -265,7 +263,7 @@ export function OrderInvoices({ order, registerHref }: { order: PurchaseOrderDet
         <p className="px-[18px] pb-3 text-sm text-muted-foreground">{t("none")}</p>
       ) : (
         <>
-          <Table className={cn(phone.block, "md:min-w-[860px]")}>
+          <Table className={cn(phone.block, "md:min-w-[640px]")}>
             <TableHeader className="max-md:hidden">
               <TableRow>
                 <TableHead className="pl-[18px]">{t("number")}</TableHead>
@@ -273,8 +271,6 @@ export function OrderInvoices({ order, registerHref }: { order: PurchaseOrderDet
                 <TableHead>{t("issuedOn")}</TableHead>
                 <TableHead>{t("dueOn")}</TableHead>
                 <TableHead className="text-right">{t("base")}</TableHead>
-                <TableHead className="text-right">{vat(t("payable"))}</TableHead>
-                <TableHead className="text-right">{vat(t("paid"))}</TableHead>
                 <TableHead className="pr-[18px]">{t("state")}</TableHead>
               </TableRow>
             </TableHeader>
@@ -305,14 +301,6 @@ export function OrderInvoices({ order, registerHref }: { order: PurchaseOrderDet
                     <span className={phone.label}>{t("base")}</span>
                     {f.amount(invoice.baseCents)}
                   </TableCell>
-                  <TableCell className={cn("num text-right", phone.cell)}>
-                    <span className={phone.label}>{vat(t("payable"))}</span>
-                    {f.amount(invoice.payableCents)}
-                  </TableCell>
-                  <TableCell className={cn("num text-right", phone.cell)}>
-                    <span className={phone.label}>{vat(t("paid"))}</span>
-                    {invoice.kind === "invoice" ? f.amount(invoice.paidCents) : "—"}
-                  </TableCell>
                   <TableCell className="pr-[18px] max-md:-order-1 max-md:justify-self-end max-md:p-0">
                     <InvoiceStatePill state={invoice.state} />
                   </TableCell>
@@ -320,7 +308,6 @@ export function OrderInvoices({ order, registerHref }: { order: PurchaseOrderDet
               ))}
             </TableBody>
           </Table>
-          <p className="mx-[18px] mt-2.5 mb-1 text-meta text-muted-foreground">{t("note")}</p>
         </>
       )}
     </section>

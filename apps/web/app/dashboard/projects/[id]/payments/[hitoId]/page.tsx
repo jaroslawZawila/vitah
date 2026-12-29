@@ -4,7 +4,7 @@ import { getProjectHito } from "../../../../../actions/obra";
 import { getProject } from "../../../../../actions/projects";
 import HitoScreen from "./HitoScreen";
 
-/** A payment hito: its acta, invoice, state in Ventas and payments, and their history. A hito that isn't there is "No encontrado". */
+/** A payment hito: its invoice, state in Ventas and payments, and their history. A hito that isn't there is "No encontrado". */
 export default async function ProjectHitoPage({
   params,
 }: {
@@ -23,7 +23,6 @@ export default async function ProjectHitoPage({
       payments={payments}
       events={events}
       today={todayInSpain()}
-      photos={result.photos}
       canManage={result.canManage}
       canBill={result.canBill}
     />

@@ -262,21 +262,20 @@ describe("OrderScreen", () => {
       expect(within(second).getByRole("link", { name: "MSN-2026/148" })).toHaveAttribute("href", "/dashboard/compras/facturas/inv-148");
       expect(schedule.getByText("✓ Cuadra con el pedido")).toBeInTheDocument();
       expect(schedule.getByText("28.200,00")).toBeInTheDocument();
-      // The schedule's invoicing is without VAT; each invoice's "A pagar" and "Pagado" with it.
       expect(schedule.getByText("Facturación")).toBeInTheDocument();
 
       const invoices = within(screen.getByRole("region", { name: /Facturas del pedido/ }));
       const row = invoices.getByRole("link", { name: "MSN-2026/148" }).closest("tr")!;
       expect(within(row).getByText("Pago parcial")).toBeInTheDocument();
-      expect(within(row).getByText("28.500,00")).toBeInTheDocument();
-      for (const name of ["Base", "A pagar · IVA incl.", "Pagado · IVA incl."]) {
-        expect(invoices.getByRole("columnheader", { name })).toBeInTheDocument();
-      }
+      // Its amount without VAT; what is paid with VAT is on the invoice's own page (Compras › Facturas).
+      expect(invoices.getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Factura", "Hito", "Fecha", "Vence", "Importe", "Estado"]);
+      expect(within(row).queryByText("28.500,00")).not.toBeInTheDocument();
 
       const data = within(screen.getByRole("region", { name: "Datos" }));
       expect(data.getByText("30 días desde la factura")).toBeInTheDocument();
       expect(data.getByText("5 % de garantía")).toBeInTheDocument();
-      expect(data.getByText("Inversión del sujeto pasivo")).toBeInTheDocument();
+      expect(document.body).not.toHaveTextContent("IVA");
+      expect(data.queryByText("Inversión del sujeto pasivo")).not.toBeInTheDocument();
     });
 
     it("edits the schedule: an invoiced milestone stays, the others add up to the order", async () => {

@@ -188,36 +188,24 @@ function addDays(date: string, days: number) {
 }
 
 describe("hitoStatus", () => {
-  const base = {
-    chapterCount: 1,
-    readyPct: 100,
-    checks: [{ done: true }],
-    actaSignedOn: null,
-    invoicedOn: null,
-    paidOn: null,
-  };
+  const base = { chapterCount: 1, readyPct: 100, requested: false, invoicedOn: null, paidOn: null };
 
   it("follows the payment pipeline", () => {
     expect(hitoStatus({ ...base, paidOn: "2026-10-01" })).toBe("paid");
     expect(hitoStatus({ ...base, invoicedOn: "2026-09-24" })).toBe("invoiced");
-    expect(hitoStatus({ ...base, actaSignedOn: "2026-09-24" })).toBe("signed");
     expect(hitoStatus(base)).toBe("ready");
   });
 
-  it("is not ready while a chapter or a check is open", () => {
-    expect(hitoStatus({ ...base, checks: [{ done: false }] })).toBe("active");
-    expect(hitoStatus({ ...base, readyPct: 60, checks: [] })).toBe("active");
-    expect(hitoStatus({ ...base, readyPct: 0, checks: [{ done: false }] })).toBe("pending");
+  it("is not reached while a chapter is open, unless the técnico marked it", () => {
+    expect(hitoStatus({ ...base, readyPct: 60 })).toBe("active");
+    expect(hitoStatus({ ...base, readyPct: 0 })).toBe("pending");
+    expect(hitoStatus({ ...base, readyPct: 60, requested: true })).toBe("ready");
   });
 
-  it("is ready without chapters once its checks are done", () => {
-    expect(hitoStatus({ ...base, chapterCount: 0, readyPct: 0 })).toBe("ready");
-    expect(hitoStatus({ ...base, chapterCount: 0, readyPct: 0, checks: [{ done: false }] })).toBe("pending");
-  });
-
-  it("is pending without chapters or checks until invoiced", () => {
-    const empty = { ...base, chapterCount: 0, readyPct: 0, checks: [] };
+  it("without chapters, is pending until marked or invoiced", () => {
+    const empty = { ...base, chapterCount: 0, readyPct: 0 };
     expect(hitoStatus(empty)).toBe("pending");
+    expect(hitoStatus({ ...empty, requested: true })).toBe("ready");
     expect(hitoStatus({ ...empty, invoicedOn: "2026-02-03" })).toBe("invoiced");
   });
 });
@@ -269,6 +257,22 @@ describe("buildPhases", () => {
     ["05", [{ id: "p2", createdAt: 2 }]],
   ]);
 
+  it("ends a phase the day its last chapter ended, else the day it was paid", () => {
+    const done = (over: Partial<Hito>) => hito("H4", { readyPct: 100, status: "ready", chapters: [chapter("05", 100), chapter("06", 100)], ...over });
+    const end = (h: Hito, ended?: Map<string, string>) => buildPhases(6, [h], new Map(), null, ended)[0]!.finishedOn;
+    const ended = new Map([["05", "2026-10-02"], ["06", "2026-09-18"]]);
+    expect(end(done({}), ended)).toBe("2026-10-02");
+    expect(end(done({ paidOn: "2026-10-20" }), ended)).toBe("2026-10-02");
+    // A chapter built by its lines' % has no end recorded: no guess from the others.
+    expect(end(done({ paidOn: "2026-10-20" }), new Map([["06", "2026-09-18"]]))).toBe("2026-10-20");
+    expect(end(done({}), new Map([["06", "2026-09-18"]]))).toBeNull();
+    // Chapter 20 (contingency) is never recorded.
+    expect(end(done({ chapters: [chapter("05", 100), chapter("20", 100)] }), ended)).toBe("2026-10-02");
+    expect(end(done({}))).toBeNull();
+    // An older hito keeps the day of its acta.
+    expect(end(done({ actaSignedOn: "2026-10-05" }), ended)).toBe("2026-10-05");
+  });
+
   it("groups the hitos before the first chapter into one pre-construction phase", () => {
     const phases = buildPhases(6, hitos, photos);
 
@@ -282,21 +286,21 @@ describe("buildPhases", () => {
     expect(phases[1]).toMatchObject({ name: "Hito H2", hitoIds: ["id-H2"], finishedOn: "2026-07-20" });
   });
 
-  it("gives each phase its chapters, checks and newest photos", () => {
+  it("gives each phase its chapters and newest photos, never the old conditions for the acta", () => {
     const [, , h3] = buildPhases(6, hitos, photos);
 
     expect(h3).toMatchObject({
       chapters: [chapter("04", 40)],
-      checks: [{ id: "c", label: "Prueba", done: false }],
+      checks: [],
       photoIds: ["p3", "p1"],
       photoCount: 2,
     });
   });
 
   it("closes a later hito without chapters by its status", () => {
-    const withChecks = [...hitos, hito("H9", { checks: [{ id: "d", label: "CFO", done: true }], status: "ready" })];
-    expect(buildPhases(6, withChecks, photos).at(-1)).toMatchObject({ key: "H9", status: "done" });
-    const open = [...hitos, hito("H9", { checks: [{ id: "d", label: "CFO", done: true }], status: "active" })];
+    const reached = [...hitos, hito("H9", { status: "ready" })];
+    expect(buildPhases(6, reached, photos).at(-1)).toMatchObject({ key: "H9", status: "done" });
+    const open = [...hitos, hito("H9", { status: "active" })];
     expect(buildPhases(6, open, photos).at(-1)).toMatchObject({ key: "H9", status: "active" });
   });
 

@@ -124,16 +124,11 @@ function TimelineRow({ hito, last, onPress }: { hito: Hito; last: boolean; onPre
               <Text style={type.meta}>{share}</Text>
               <Text style={type.row}>{formatMoney(hito.totalCents, language)}</Text>
             </View>
-            {hito.actaSignedOn && hito.dueOn && (
-              <Text style={type.meta}>
-                {t("pagos.actaSigned", {
-                  date: formatMediumDate(hito.actaSignedOn, language),
-                  due: formatMediumDate(hito.dueOn, language),
-                })}
-              </Text>
+            {hito.dueOn && (
+              <Text style={type.meta}>{t("pagos.due", { date: formatMediumDate(hito.dueOn, language) })}</Text>
             )}
-            <View style={[obraStyles.between, styles.seeActa]}>
-              <Text style={styles.link}>{t("pagos.seeActa")}</Text>
+            <View style={[obraStyles.between, styles.seeInvoice]}>
+              <Text style={styles.link}>{t("pagos.seeInvoice")}</Text>
               <Feather name="chevron-right" size={18} color={colors.verdeOlivaLight} />
             </View>
           </View>
@@ -186,6 +181,6 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 12,
   },
-  seeActa: { borderTopWidth: 1, borderColor: colors.surfaceBorder, paddingTop: 10, alignItems: "center" },
+  seeInvoice: { borderTopWidth: 1, borderColor: colors.surfaceBorder, paddingTop: 10, alignItems: "center" },
   link: { fontSize: 14, color: colors.verdeOlivaLight },
 });

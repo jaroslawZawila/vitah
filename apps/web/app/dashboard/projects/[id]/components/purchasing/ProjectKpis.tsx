@@ -95,7 +95,6 @@ export function DueBanner({
               {t("item", {
                 number: invoice.number,
                 supplier: invoice.supplierName,
-                amount: f.money(Math.max(0, invoice.outstandingCents)),
               })}
             </Link>{" "}
             {invoice.dueOn &&

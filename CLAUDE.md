@@ -139,10 +139,10 @@ mockups don't cover, extend the same visual language. Concept B on the canvas wa
 - Test at 320px, 480px, 768px, 1024px breakpoints
 - The grafito sidebar is a sticky column from `lg`; below that it is a top bar of at most two rows: the brand mark,
   the sections scrolling sideways and the avatar's menu; then a project's tabs (led by the arrow back to the project
-  list) or Subcontratas' / Compras' / Gerencia's pages, also scrolling sideways. The rail's sections, in order:
+  list) or Subcontratas' / Compras' / Ventas' / Gerencia's pages, also scrolling sideways. The rail's sections, in order:
   Proyectos · Compras · Ventas · Gerencia · Usuarios (admins only), then the "Red" group
-  (Subcontratas); Compras and Gerencia list their pages under them (`PagedSection` in `Sidebar.tsx`); Ventas' pages
-  (Facturas y cobros · Contratos · Clientes) are tabs on top of each (`SalesTabs`), its badge the hitos to invoice. A section with pages of its own renders that
+  (Subcontratas); Compras, Ventas (Facturas y cobros · Clientes; its badge the hitos to invoice) and Gerencia list
+  their pages under them (`PagedSection` in `Sidebar.tsx`). A section with pages of its own renders that
   second row marked `data-sub-row` (`SubList subRow`), and the bar makes room for it. The place strip (`Topbar`) and
   the project layout's "Volver a proyectos" show from `lg` only. A strip that scrolls sideways brings its current item
   into view (`useActiveInView`)
@@ -389,8 +389,13 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   thousandths. Staff then record each line's executed %; a change is a new revision (copied, compared with the
   previous). Only the accepted revision drives prices and progress. The budget itself is under "Budget" below
 - Hitos (`hitos.ts`): every project starts with the standard plan (`obra-template.ts`); staff set each hito's % and the
-  chapter codes it closes, and whether it is invoiced at signing (`invoice_on_signing`, H0's). The acta is signed on
-  paper; staff upload it and the invoice (PDFs), then record the payments (Ventas, below). Every acta, invoice and
+  chapter codes it closes, and whether it is invoiced at signing (`invoice_on_signing`, H0's; API only now). Staff
+  mark it to invoice, upload the invoice (PDF), then record the payments (Ventas, below). Its status (`hitoStatus`):
+  pending → active (its chapters have progress) → ready (marked, or its chapters at 100 %) → invoiced → paid, and it
+  falls due 5 business days after its **invoice**. The conditions for the acta (checks), the signed acta and its photos
+  are **retired** (2026-12-29): the portal has none of them, no status or due date reads them, `buildPhases` sends the
+  app no checks; what is stored stays (the app still opens an old acta; Garantía starts on H9's) and their
+  `/api/v1` routes still work, deprecated. Every acta, invoice and
   payment registered, corrected or cancelled, and each time it went on Ventas' list or back, is logged in
   `obra_hito_events` (append-only: who, when, what was there before) and no PDF is deleted: a replaced or removed one
   stays in the Blob store, its pathname in the event. `getHito` returns the history (`events`) for the portal's hito
@@ -613,13 +618,15 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
 - A hito's Ventas state (`Hito.salesState`, `HITO_SALES_STATES`, `hitoSalesState` in `obra-calc.ts`): «Pendiente» →
   «Hito alcanzado y facturar» → «Factura emitida» (also partly collected) → «Pago realizado» (collected in full)
 - The project's Ventas tab (`projects/[id]/payments`, `HitosScreen`, views `components/obra/HitoTable` + `SalesState`):
-  each hito's amount, state, invoice (PDF link), collected and outstanding (with VAT). The técnico (admins, managers:
+  each hito's amount, state, invoice (PDF link), collected and outstanding (without VAT; `HitoTable withVat` is Ventas › Facturas'). The técnico (admins, managers:
   `requireTechnician`) picks «Pendiente» / «Hito alcanzado y facturar» (`hitosService.setSalesState`, `PUT
   …/hitos/:hitoId/sales-state`): one live `obra_invoice_requests` row per hito (`source` manual | signing | chapters,
   the last only from before), back to «Pendiente» while its invoice isn't registered (`already_invoiced` after) the
   request is withdrawn (`withdrawn_at`/`_by`), kept, and shows on Ventas › Facturas until Administración marks it seen
   (`salesService.markWithdrawalSeen`, `POST /api/v1/sales/invoiceable/:requestId/seen`). Each step is a hito event
-- Signing: Ventas › Contratos' `confirmSigned` puts every hito with `invoice_on_signing` (H0 in the template) not
+- No Contratos page (retired 2026-12-29; `dashboard/ventas/contratos/**` redirects to Facturas y cobros): the técnico
+  marks H0 by hand like any hito. The contracts made stay stored; `contractsService` and `/api/v1/sales/contracts*`
+  still work, deprecated, API only: its `confirmSigned` puts every hito with `invoice_on_signing` (H0 in the template) not
   invoiced on the list (`requestSigningInvoices`, source signing)
 - Payments (`obra_hito_payments`; `addPayment`, `cancelHitoPayment`, `openPaymentProof`; `POST …/hitos/:hitoId/payments`
   JSON or multipart `data` + `file`, `DELETE …/payments/:paymentId`, `GET …/payments/:paymentId/proof`): day, amount with
@@ -631,7 +638,8 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   payment at the next payment write (`adoptLegacyPayment`). A payment takes an idempotency key. The Obra page's collected and
   invoiced-unpaid figures count partial payments (`collectedBase`). The app shows only what it did (deferred)
 - Ventas › Facturas y cobros (`dashboard/ventas/facturas`): every obra's hitos to invoice, who marked each, the
-  corrections to mark seen (Administración's roles), and an obra picker showing one obra's hitos (`?obra=`). The rail's
+  corrections to mark seen (Administración's roles), and an obra picker showing one obra's hitos (`?obra=`). A hito to
+  invoice is one link to its page, row or card, with a «Tramitar factura» cue («Ver hito» for who can't bill). The rail's
   Ventas badge is `salesService.salesCounts` (`GET /api/v1/sales/counts`)
 - Customers (Ventas › Clientes, `dashboard/ventas/clientes`; `customersService`, `packages/core/src/customers.ts`;
   contract `contract/customers.ts`, inputs `inputs/customers.ts`): the person or company buying the home, numbered per
@@ -822,7 +830,7 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   signals, for every project in a fixed 14 queries sent at once (`loadObraSummaries`: each chapter's line totals summed
   in SQL, no lines; `countProjectsAttention`; never a query per project, never a list of document ids): with a contract, the
   schedule (`scheduleStatus`, via `projectSchedule`) and the built %; and the reasons: hitos to
-  invoice (reached/requested), hito payments past due, supplier invoices overdue (with what they owe), late material
+  invoice (reached/requested), hito payments past due, supplier invoices overdue (what they owe, which includes VAT, only in the API), late material
   deliveries (opening Compras' list on `?retraso=1`), CAE document warnings (purchase requests to approve were retired
   with their circuit, CV-07). Rows add the budget pill
   (opens the budget; a failed AI run says so, filed under no budget, not an attention reason), the stage pill
@@ -1025,9 +1033,13 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   (`apps/web/lib/format.ts`). Never `Intl.*`, `toLocale*String` or next-intl's formatter in a view (ESLint fails). An
   amount is **without VAT unless it says otherwise** and takes no mark (2026-12-14: "sin IVA" left every label); one
   that includes VAT (Facturas', Pagos' and Remesas' amounts, what a supplier is owed) says so with `useVatLabel()`
-  (`dashboard/components/vat-basis.ts`: "Pendiente · IVA incl."). Still worded "sin IVA": the budget's contract labels
-  (PEC, contract price, beside their "Con IVA"), the hints of the forms where an amount is typed, the CSV export's
-  column heading (a file is read out of context) and the PDFs
+  (`dashboard/components/vat-basis.ts`: "Pendiente · IVA incl."). Still worded "sin IVA": the hints of Compras' forms where an amount is typed, the CSV export's
+  column heading (a file is read out of context) and the PDFs.
+  **Under Proyectos no amount includes VAT and nothing mentions it** (2026-12-29), except where a hito's invoice and
+  payments are recorded (its page's invoice and payments cards) and the VAT rate chosen when a budget starts (the
+  client's PDF needs it): an order's page shows its invoices without VAT, its VAT kind goes by the kind of order (one
+  set otherwise before, or by the API, is kept), and a
+  figure that only exists with VAT (what a supplier is owed) is left to Compras and Gerencia
 - **Shared portal behaviour** (`app/dashboard/components/`): `useConfirm` (the confirmation dialog for anything that
   deletes, cancels or cannot be undone; never the browser's `confirm`), `useUrlState` (a view's filters and open
   groups kept in the URL, replaced not pushed; long tables fold by chapter with `FoldRow`), and `place.ts`

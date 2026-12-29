@@ -318,6 +318,24 @@ const cases: Case[] = [
     async ({ ctx, project, hito }) => () => hitosService.updateHito(ctx, project.id, hito.id, {}),
   ],
   [
+    "setSalesState",
+    ["obra"],
+    async ({ ctx, project, hito }) => () => hitosService.setSalesState(ctx, project.id, hito.id, { state: "requested" }),
+  ],
+  [
+    "setSalesState (put back)",
+    ["obra"],
+    async ({ ctx, project, hito }) => {
+      await hitosService.setSalesState(ctx, project.id, hito.id, { state: "requested" });
+      return () => hitosService.setSalesState(ctx, project.id, hito.id, { state: "pending" });
+    },
+  ],
+  [
+    "setSalesState without changes",
+    [],
+    async ({ ctx, project, hito }) => () => hitosService.setSalesState(ctx, project.id, hito.id, { state: "pending" }),
+  ],
+  [
     "addCheck",
     ["obra"],
     async ({ ctx, project, hito }) => () => hitosService.addCheck(ctx, project.id, hito.id, { label: "Prueba" }),
@@ -573,8 +591,7 @@ describe("writes the client sees", () => {
     // Reads behind Proyectos › Presupuestos (budget-overview.ts).
     "toSummary",
     "revisionChecks",
-    // Ventas' list to invoice (the técnico's selector, a contract signed): staff-only, the app shows none of it.
-    "setSalesState",
+    // A helper: its caller (contracts.ts › confirmSigned) marks.
     "requestSigningInvoices",
     // Linking changes to a revision: staff-only until the client is asked, and frozen from then on.
     "linkChange",

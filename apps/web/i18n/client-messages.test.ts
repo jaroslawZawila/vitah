@@ -216,15 +216,14 @@ describe("pickMessages", () => {
 
 describe("scopeMessages", () => {
   it("sends a level's own paths less those of the levels above it", () => {
-    expect(pathsAbove("dashboard/projects/[id]/obra")).toEqual(expect.arrayContaining(["construction.scheduleStatus", "construction.photos"]));
+    expect(pathsAbove("dashboard/projects/[id]/obra")).toEqual(expect.arrayContaining(["construction.scheduleStatus"]));
     const obra = scopeMessages(es, "dashboard/projects/[id]/obra");
     const construction = lookup(obra, "construction") as Messages;
     expect(construction.scheduleStatus).toBeUndefined();
-    expect(construction.photos).toBeUndefined();
+    expect(construction.photos).toEqual(es.construction.photos);
     expect(construction.tabs).toEqual(es.construction.tabs);
     // The catalogue itself is untouched.
     expect(es.construction.scheduleStatus).toBeDefined();
-    expect(es.construction.photos).toBeDefined();
   });
 
   it("sends the root's paths as they are", () => {

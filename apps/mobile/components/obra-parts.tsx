@@ -137,13 +137,9 @@ export function LinkCard({
   );
 }
 
-/** A ✓ when done, an open ring when not (checklists). */
-export function CheckMark({ done }: { done: boolean }) {
-  return done ? (
-    <Feather name="check" size={18} color={colors.verdeOlivaLight} />
-  ) : (
-    <View style={styles.ring} />
-  );
+/** A ✓ before what is done. */
+export function CheckMark() {
+  return <Feather name="check" size={18} color={colors.verdeOlivaLight} />;
 }
 
 /** A small label over a figure, aligned right (the Obra tab's week and handover, a phase's end). */
@@ -184,5 +180,4 @@ const styles = StyleSheet.create({
   link: { minHeight: 44, justifyContent: "center" },
   linkText: { fontSize: 13, color: colors.verdeOlivaLight },
   linkCard: { ...card, padding: 20, flexDirection: "row", alignItems: "center", gap: 12 },
-  ring: { width: 12, height: 12, margin: 3, borderRadius: 6, borderWidth: 1.5, borderColor: colors.faint },
 });

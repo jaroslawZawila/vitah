@@ -20,7 +20,7 @@ const hitoFields = {
   scope: textOrBlank(MAX_TEXT).optional(),
   billingMoment: textOrBlank(MAX_TEXT).optional(),
   chapterCodes: z.array(requiredText(MAX_CHAPTER_CODE), { error: "invalid_input" }).optional(),
-  // Invoiced when the contract is signed (Ventas › Contratos).
+  // Invoiced when the contract is signed (its signatures confirmed: API only).
   invoiceOnSigning: z.boolean({ error: "invalid_input" }).optional(),
 };
 

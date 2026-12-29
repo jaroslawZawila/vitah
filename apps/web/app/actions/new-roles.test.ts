@@ -21,13 +21,6 @@ import {
   setBankAccountAction,
   verifyBankAccountAction,
 } from "./remittances";
-import {
-  addContractFileAction,
-  confirmSignedAction,
-  generateContractAction,
-  getContract,
-  getContracts,
-} from "./contracts";
 import { getInvoiceableHitos } from "./sales";
 import { getInvoice } from "./purchase-invoices";
 
@@ -221,40 +214,10 @@ describe("bank account, review and remittance actions", () => {
   });
 });
 
-describe("contract and sales actions", () => {
-  it("generate a contract for Administración, keep its signed copy and confirm it; list the hitos to invoice", async () => {
+describe("sales actions", () => {
+  it("list the hitos to invoice, for whoever reads the portal", async () => {
     const s = await setup();
-    signInAs(s.viewer);
-    expect(await generateContractAction(s.project.id)).toEqual({
-      error: "forbidden",
-    });
-    expect((await getContracts())!.canWrite).toBe(false);
-    signInAs(s.tech);
-    expect((await getContracts())!.canWrite).toBe(true);
-
     signInAs(s.office);
-    const made = await generateContractAction(s.project.id);
-    expect(made).toEqual({ success: true, contractId: expect.any(String) });
-    const form = new FormData();
-    form.set("kind", "signed");
-    form.set(
-      "file",
-      new File(["%PDF-1.4 firmado"], "firmado.pdf", {
-        type: "application/pdf",
-      }),
-    );
-    expect(await addContractFileAction(made!.contractId!, form)).toEqual({
-      success: true,
-    });
-    expect(
-      await confirmSignedAction(made!.contractId!, {
-        companySigned: true,
-        clientSigned: true,
-      }),
-    ).toEqual({ success: true });
-    expect((await getContract(made!.contractId!))!.contract.status).toBe("signed");
-    expect(await getInvoiceableHitos()).toMatchObject({
-      hitos: expect.any(Array),
-    });
+    expect(await getInvoiceableHitos()).toMatchObject({ hitos: expect.any(Array), withdrawn: expect.any(Array) });
   });
 });

@@ -64,7 +64,7 @@ const wrap = (node: React.ReactNode) => (
 );
 
 describe("FaseScreen", () => {
-  it("shows a phase: its chapters, photos, what closes it and its payment", async () => {
+  it("shows a phase: its chapters, photos and payment, and no conditions for an acta", async () => {
     mockParams = { key: "H4" };
     render(wrap(<FaseScreen />));
 
@@ -73,7 +73,8 @@ describe("FaseScreen", () => {
     expect(screen.getByText(/Thermochip en fachada y cubierta/)).toBeOnTheScreen();
     expect(screen.getByText("Capítulo 05 · 86.304,39 €")).toBeOnTheScreen();
     expect(screen.getByText("80 %")).toBeOnTheScreen();
-    expect(screen.getByText("Prueba de estanqueidad provisional")).toBeOnTheScreen();
+    expect(screen.queryByText("Prueba de estanqueidad provisional")).toBeNull();
+    expect(screen.queryByText(/acta/i)).toBeNull();
     expect(screen.getByText(/^Paneles de cubierta · 25 sept?/)).toBeOnTheScreen();
 
     fireEvent.press(screen.getByRole("button", { name: /Pago al cerrar la fase · H4/ }));
@@ -241,7 +242,7 @@ describe("PagosScreen", () => {
     expect(screen.getByText("Próximo pago · vence 1 oct")).toBeOnTheScreen();
     expect(screen.getByText("Pagado el 3 feb 2026")).toBeOnTheScreen();
     expect(screen.getByText("Por pagar")).toBeOnTheScreen();
-    expect(screen.getByText("Acta firmada el 24 sept 2026 · vence el 1 oct 2026")).toBeOnTheScreen();
+    expect(screen.getByText("Vence el 1 oct 2026")).toBeOnTheScreen();
     expect(screen.getByText("En curso")).toBeOnTheScreen();
 
     fireEvent.press(screen.getByRole("button", { name: /H3 · Estructura Steel Frame/ }));
@@ -250,7 +251,7 @@ describe("PagosScreen", () => {
 });
 
 describe("PagoScreen", () => {
-  it("shows the amounts, the acta's photos and its documents", async () => {
+  it("shows the amounts, the invoice, and the acta and photos an older hito still has", async () => {
     mockParams = { id: "h3" };
     render(wrap(<PagoScreen />));
 
@@ -296,7 +297,7 @@ describe("PagoScreen", () => {
     expect(mockPush).toHaveBeenCalledWith("/contact");
   });
 
-  it("has no documents before the acta", async () => {
+  it("has no documents before the invoice", async () => {
     mockParams = { id: "h4" };
     render(wrap(<PagoScreen />));
     expect(await screen.findByRole("header", { name: "Envolvente estanca" })).toBeOnTheScreen();

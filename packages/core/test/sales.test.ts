@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { db, eq, projects } from "@repo/db";
 import { createTestProject, createTestTenant, createTestUser, resetDatabase } from "@repo/db/testing";
 import { budgetService, constructionService, contractsService, hitosService, salesService, type Ctx } from "../src";
 import { contractDocx } from "../src/contracts";
@@ -171,7 +172,11 @@ describe("a contract signed (Ventas › Contratos)", () => {
     const s = await setup();
     const h0 = (await hitosService.listHitos(s.admin, s.project.id)).find((h) => h.code === "H0")!;
     expect(h0.invoiceOnSigning).toBe(true);
+    const rev = async () => (await db.select({ rev: projects.obraRev }).from(projects).where(eq(projects.id, s.project.id)))[0]!.rev;
+    const before = await rev();
     const contractId = await sign(s);
+    // The client's open app reloads: H0 is reached now.
+    expect(await rev()).toBeGreaterThan(before);
     const { hitos } = await salesService.listInvoiceableHitos(s.office);
     expect(hitos).toMatchObject([{ hitoId: h0.id, code: "H0", source: "signing", clientName: "Javier Ortega" }]);
     // Confirmed again (a resend): nothing more.

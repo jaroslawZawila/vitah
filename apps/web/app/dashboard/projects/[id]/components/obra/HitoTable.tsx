@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { HitoSalesChoice, Hito } from "@repo/core/contract";
+import { balanceBase, collectedBase } from "@repo/core/obra-calc";
 import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useObraFormat } from "./format";
@@ -25,7 +26,22 @@ export type HitoViewProps = {
   invoiceHref: (hito: Hito) => string;
   onSalesState?: (hito: Hito, state: HitoSalesChoice) => void;
   pending?: boolean;
+  /**
+   * Collected and outstanding with VAT, as the invoice and the bank have them (Ventas › Facturas y cobros). Without it
+   * they are without VAT, like every amount under Proyectos.
+   */
+  withVat?: boolean;
 };
+
+/** What a hito has collected and still owes, and how those two figures are labelled. */
+function useCollection(withVat: boolean) {
+  const vat = useVatLabel();
+  return {
+    label: (text: string) => (withVat ? vat(text) : text),
+    collected: (hito: Hito) => (withVat ? hito.collectedCents : collectedBase(hito)),
+    balance: (hito: Hito) => (withVat ? hito.balanceCents : balanceBase(hito)),
+  };
+}
 
 /** When a hito went on the list, was paid or falls due, or how ready it is. */
 function useHitoNotes() {
@@ -40,10 +56,8 @@ function useHitoNotes() {
   };
 }
 
-/** The hito's chapters with how far each is, and its checks: what is still missing. */
+/** The hito's chapters with how far each is: what is still missing. */
 function HitoTags({ hito }: { hito: Hito }) {
-  const t = useTranslations("obra.payments");
-  const done = hito.checks.filter((c) => c.done).length;
   return (
     <>
       {hito.chapters.map((chapter) => (
@@ -52,7 +66,6 @@ function HitoTags({ hito }: { hito: Hito }) {
           <span className="text-muted-foreground">{chapter.progressPct} %</span>
         </span>
       ))}
-      {hito.checks.length > 0 && <span className={TAG}>{t("checks", { done, total: hito.checks.length })}</span>}
     </>
   );
 }
@@ -69,12 +82,13 @@ function InvoiceLink({ hito, href }: { hito: Hito; href: string }) {
 }
 
 /** Presentational: the payment plan H0–H9 on the Ventas tab, each hito with its state, invoice and collection (from 768px). */
-export default function HitoTable({ hitos, totalCents, hitoHref, invoiceHref, onSalesState, pending }: HitoViewProps) {
+export default function HitoTable({ hitos, totalCents, hitoHref, invoiceHref, onSalesState, pending, withVat = false }: HitoViewProps) {
   const t = useTranslations("obra.payments");
   const f = useObraFormat();
   const note = useHitoNotes();
-  const vat = useVatLabel();
+  const money = useCollection(withVat);
   const sum = (pick: (h: Hito) => number) => hitos.reduce((total, h) => total + pick(h), 0);
+  const collected = sum(money.collected);
 
   return (
     <div role="table" aria-label={t("title")} className={table.root} style={columns(COLUMNS)}>
@@ -85,8 +99,8 @@ export default function HitoTable({ hitos, totalCents, hitoHref, invoiceHref, on
         <span role="columnheader" className={table.right}>{t("amount")}</span>
         <span role="columnheader">{t("state")}</span>
         <span role="columnheader">{t("invoice")}</span>
-        <span role="columnheader" className={table.right}>{vat(t("collectedColumn"))}</span>
-        <span role="columnheader" className={table.right}>{vat(t("balance"))}</span>
+        <span role="columnheader" className={table.right}>{money.label(t("collectedColumn"))}</span>
+        <span role="columnheader" className={table.right}>{money.label(t("balance"))}</span>
       </div>
       {hitos.map((hito) => (
         <div role="row" key={hito.id} className={table.row}>
@@ -96,7 +110,7 @@ export default function HitoTable({ hitos, totalCents, hitoHref, invoiceHref, on
               {hito.name}
             </Link>
             <span className={muted}>{hito.billingMoment}</span>
-            {(hito.chapters.length > 0 || hito.checks.length > 0) && (
+            {hito.chapters.length > 0 && (
               <span className="flex flex-wrap gap-1.5">
                 <HitoTags hito={hito} />
               </span>
@@ -115,9 +129,9 @@ export default function HitoTable({ hitos, totalCents, hitoHref, invoiceHref, on
           <span role="cell">
             <InvoiceLink hito={hito} href={invoiceHref(hito)} />
           </span>
-          <span role="cell" className={`num ${table.right}`}>{f.money(hito.collectedCents)}</span>
+          <span role="cell" className={`num ${table.right}`}>{f.money(money.collected(hito))}</span>
           <span role="cell" className={`num ${table.right} ${hito.balanceCents > 0 && hito.invoicedOn ? "text-warn" : ""}`}>
-            {f.money(hito.balanceCents)}
+            {f.money(money.balance(hito))}
           </span>
         </div>
       ))}
@@ -128,8 +142,8 @@ export default function HitoTable({ hitos, totalCents, hitoHref, invoiceHref, on
         <span role="cell" className={`num ${table.right}`}>{f.money(totalCents)}</span>
         <span role="cell" />
         <span role="cell" />
-        <span role="cell" className={`num ${table.right}`}>{f.money(sum((h) => h.collectedCents))}</span>
-        <span role="cell" className={`num ${table.right}`}>{f.money(sum((h) => h.balanceCents))}</span>
+        <span role="cell" className={`num ${table.right}`}>{f.money(collected)}</span>
+        <span role="cell" className={`num ${table.right}`}>{f.money(withVat ? sum(money.balance) : totalCents - collected)}</span>
       </div>
     </div>
   );
@@ -137,8 +151,7 @@ export default function HitoTable({ hitos, totalCents, hitoHref, invoiceHref, on
 
 /**
  * Presentational, below 768px: a card per hito: its name (the link), its state (the técnico's selector), share and
- * amount, its invoice, what it collected and still owes (with VAT), what is still missing (its chapters' progress
- * and its checks) and when it was paid or falls due; then the plan's total.
+ * amount, its invoice, what it collected and still owes, what is still missing (its chapters' progress) and when it was paid or falls due; then the plan's total.
  */
 export function HitoCards({
   hitos,
@@ -147,12 +160,13 @@ export function HitoCards({
   invoiceHref,
   onSalesState,
   pending,
+  withVat = false,
   className,
 }: HitoViewProps & { className?: string }) {
   const t = useTranslations("obra.payments");
   const f = useObraFormat();
   const note = useHitoNotes();
-  const vat = useVatLabel();
+  const money = useCollection(withVat);
   return (
     <div className={cn("flex flex-col gap-2.5", className)}>
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0" aria-label={t("title")}>
@@ -188,16 +202,16 @@ export function HitoCards({
                   </dd>
                 </div>
                 <div className="flex flex-col">
-                  <dt className={muted}>{vat(t("collectedColumn"))}</dt>
-                  <dd className="num m-0">{f.money(hito.collectedCents)}</dd>
+                  <dt className={muted}>{money.label(t("collectedColumn"))}</dt>
+                  <dd className="num m-0">{f.money(money.collected(hito))}</dd>
                 </div>
                 <div className="flex flex-col">
-                  <dt className={muted}>{vat(t("balance"))}</dt>
-                  <dd className="num m-0">{f.money(hito.balanceCents)}</dd>
+                  <dt className={muted}>{money.label(t("balance"))}</dt>
+                  <dd className="num m-0">{f.money(money.balance(hito))}</dd>
                 </div>
               </dl>
             )}
-            {(hito.chapters.length > 0 || hito.checks.length > 0) && (
+            {hito.chapters.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 <HitoTags hito={hito} />
               </div>

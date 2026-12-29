@@ -3,17 +3,16 @@
 // Presentational parts of a hito's page (P-Hito). They take data and
 // callbacks only; HitoScreen wires them to the server actions.
 
-import { Check, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { type HitoSalesChoice,
-  HITO_STATUSES,
+import {
+  HITO_SALES_STATES,
   MAX_DOCUMENT_BYTES,
   type Hito,
-  type HitoFileKind,
   type HitoPayment,
+  type HitoSalesChoice,
+  type HitoSalesState,
   type NewHitoPaymentInput,
-  type ProjectPhoto,
 } from "@repo/core/contract";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
@@ -22,24 +21,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import FormError from "../../../../components/FormError";
-import { cardHead, checkLabel, checkRow, codeChip, muted, textLink } from "./classes";
+import { cardHead, muted, textLink } from "./classes";
 import { useObraFormat } from "./format";
-import PhotoStrip from "./PhotoStrip";
 import Stepper from "./Stepper";
 import { touchLink } from "../../../../components/touch";
 import { useVatLabel } from "../../../../components/vat-basis";
 import { SalesStateControl } from "./SalesState";
 
-/** The steps shown: every status after "pending". */
-const STEPS = HITO_STATUSES.slice(1);
-
-/** The hito's way to payment: in progress → ready → signed → invoiced → paid. */
+/** The hito's way to payment, as Ventas names it: pending → reached, to invoice → invoiced → collected. */
 export function HitoSteps({ hito }: { hito: Hito }) {
   const t = useTranslations("obra.hito");
+  const ts = useTranslations("obra.salesState");
   const f = useObraFormat();
-  const reached = STEPS.indexOf(hito.status as (typeof STEPS)[number]);
-  const meta: Partial<Record<(typeof STEPS)[number], string | null>> = {
-    signed: hito.actaSignedOn && f.date(hito.actaSignedOn),
+  const at = HITO_SALES_STATES.indexOf(hito.salesState);
+  const meta: Partial<Record<HitoSalesState, string | null>> = {
+    requested: hito.invoiceRequestedAt && f.date(hito.invoiceRequestedAt),
     invoiced: hito.invoicedOn && f.date(hito.invoicedOn),
     paid: hito.paidOn ? f.date(hito.paidOn) : hito.dueOn && t("stepDue", { date: f.date(hito.dueOn) }),
   };
@@ -47,156 +43,46 @@ export function HitoSteps({ hito }: { hito: Hito }) {
     <section className={cardVariants()}>
       <Stepper
         label={t("stepsLabel")}
-        steps={STEPS.map((step, index) => ({
+        steps={HITO_SALES_STATES.map((step, index) => ({
           key: step,
-          label: t(`steps.${step}`),
+          label: ts(step),
           meta: meta[step] ?? undefined,
-          state: index <= reached ? "done" : index === reached + 1 ? "current" : "todo",
+          // Collected is the end of it: nothing left to wait for.
+          state: index < at || hito.salesState === "paid" ? "done" : index === at ? "current" : "todo",
         }))}
       />
     </section>
   );
 }
 
-/** The hito's chapters (from the budget) and its checks, which staff tick. */
-export function HitoConditions({
+/** The hito's invoice: its PDF as a download row with its number, day and amount with VAT, or a note that it isn't there yet. */
+export function InvoiceCard({
   hito,
-  onToggle,
-  onAdd,
-  onDelete,
+  href,
+  onUpload,
+  onRemove,
 }: {
   hito: Hito;
-  /** Omitted for read-only users. */
-  onToggle?: (checkId: string, done: boolean) => void;
-  onAdd?: (label: string) => void;
-  onDelete?: (checkId: string) => void;
-}) {
-  const t = useTranslations("obra.hito");
-  const [label, setLabel] = useState("");
-  const tick = (met: boolean) => (
-    <span
-      className={cn(
-        "grid size-5 flex-none place-items-center rounded-sm border-[1.5px]",
-        met && "border-good bg-good text-card",
-      )}
-      aria-hidden
-    >
-      {met && <Check size={13} strokeWidth={3} />}
-    </span>
-  );
-
-  return (
-    <section className={cardVariants()}>
-      <h2>{t("conditions")}</h2>
-      <p className={muted}>{hito.scope}</p>
-      <div>
-        {hito.chapters.map((chapter) => (
-          <div key={chapter.code} className={checkRow}>
-            {tick(chapter.progressPct === 100)}
-            <span className={checkLabel}>
-              <span className={codeChip}>{chapter.code}</span> {chapter.name}
-            </span>
-            <span className="num text-muted-foreground">{chapter.progressPct} %</span>
-          </div>
-        ))}
-        {hito.checks.map((check) => (
-          <div key={check.id} className={checkRow}>
-            <label className={cn(checkLabel, "cursor-pointer")}>
-              <input
-                type="checkbox"
-                className="size-5 flex-none accent-good"
-                checked={check.done}
-                disabled={!onToggle}
-                onChange={(event) => onToggle?.(check.id, event.target.checked)}
-              />
-              {check.label}
-            </label>
-            {onDelete && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="hover:text-bad"
-                aria-label={t("deleteCheck", { label: check.label })}
-                onClick={() => onDelete(check.id)}
-              >
-                <Trash2 aria-hidden />
-              </Button>
-            )}
-          </div>
-        ))}
-        <div className={checkRow}>
-          {tick(hito.photoIds.length > 0)}
-          <span className={checkLabel}>{t("photosChosen")}</span>
-          <span className="num text-muted-foreground">{hito.photoIds.length}</span>
-        </div>
-      </div>
-      {onAdd && (
-        <form
-          className="flex flex-wrap gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!label.trim()) return;
-            onAdd(label.trim());
-            setLabel("");
-          }}
-        >
-          <Input
-            className="flex-[1_1_200px]"
-            aria-label={t("newCheck")}
-            placeholder={t("newCheck")}
-            value={label}
-            onChange={(event) => setLabel(event.target.value)}
-          />
-          <Button type="submit" variant="outline">
-            {t("addCheck")}
-          </Button>
-        </form>
-      )}
-    </section>
-  );
-}
-
-/**
- * A card for one of the hito's PDFs (the signed acta or the invoice): the file
- * as a download row, or a note that it isn't there yet.
- */
-export function HitoFileCard({
-  title,
-  href,
-  fileName,
-  detail,
-  empty,
-  onUpload,
-  uploadLabel,
-  onRemove,
-  children,
-}: {
-  title: string;
-  /** Null until the file is uploaded. */
-  href: string | null;
-  fileName: string;
-  detail: string;
-  empty: string;
+  /** The invoice's PDF, once it has one. */
+  href: string;
   /** Omitted for read-only users. */
   onUpload?: () => void;
-  uploadLabel: string;
   onRemove?: () => void;
-  children?: React.ReactNode;
 }) {
   const t = useTranslations("obra.hito");
+  const f = useObraFormat();
   return (
     <section className={cardVariants()}>
       <div className={cn(cardHead, "items-center")}>
-        <h2>{title}</h2>
-        {onUpload && !href && (
+        <h2>{t("invoiceTitle")}</h2>
+        {onUpload && !hito.invoicedOn && (
           <Button type="button" variant="outline" size="sm" onClick={onUpload}>
-            {uploadLabel}
+            {t("uploadInvoice")}
           </Button>
         )}
       </div>
-      {children}
-      {href ? (
+      {hito.dueOn && <span className={muted}>{t("dueNote", { date: f.date(hito.dueOn) })}</span>}
+      {hito.invoicedOn ? (
         // On a phone the buttons wrap under the file rather than squeeze its name.
         <div className="flex flex-wrap items-center gap-3 border-b py-2.5 text-sm last:border-b-0 sm:grid sm:grid-flow-col sm:auto-cols-auto sm:grid-cols-[auto_minmax(0,1fr)]">
           <span
@@ -212,9 +98,12 @@ export function HitoFileCard({
               rel="noreferrer"
               className={cn("font-medium text-info [overflow-wrap:anywhere] hover:underline", touchLink)}
             >
-              {fileName}
+              {t("invoiceFile", { code: hito.code })}
             </a>
-            <span className="text-meta text-muted-foreground">{detail}</span>
+            <span className="text-meta text-muted-foreground">
+              {hito.invoiceNumber && `${t("invoiceNumbered", { number: hito.invoiceNumber })} · `}
+              {t("invoiceIssued", { date: f.date(hito.invoicedOn), amount: f.money(hito.totalCents) })}
+            </span>
           </div>
           {onUpload && (
             <Button type="button" variant="ghost" size="sm" onClick={onUpload}>
@@ -228,21 +117,19 @@ export function HitoFileCard({
           )}
         </div>
       ) : (
-        <span className={muted}>{empty}</span>
+        <span className={muted}>{t("noInvoice")}</span>
       )}
     </section>
   );
 }
 
-/** Upload the signed acta or the invoice (shown in a modal). */
-export function HitoFileForm({
-  kind,
+/** Upload the invoice (shown in a modal). */
+export function InvoiceForm({
   action,
   pending,
   error,
   onCancel,
 }: {
-  kind: HitoFileKind;
   action: (formData: FormData) => void;
   pending: boolean;
   error?: string;
@@ -265,17 +152,15 @@ export function HitoFileForm({
         <FieldDescription>{t("fileHint")}</FieldDescription>
       </Field>
       <Field>
-        <Label htmlFor="hito-date">{kind === "acta" ? t("signedOn") : t("invoiceDate")}</Label>
-        {/* The acta's date is when it was signed; an invoice defaults to today. */}
-        <Input id="hito-date" name="date" type="date" required={kind === "acta"} />
+        <Label htmlFor="hito-date">{t("invoiceDate")}</Label>
+        {/* Left empty: today. */}
+        <Input id="hito-date" name="date" type="date" />
       </Field>
-      {kind === "invoice" && (
-        <Field>
-          <Label htmlFor="hito-number">{t("invoiceNumber")}</Label>
-          <Input id="hito-number" name="number" maxLength={40} />
-          <FieldDescription>{t("invoiceNumberHint")}</FieldDescription>
-        </Field>
-      )}
+      <Field>
+        <Label htmlFor="hito-number">{t("invoiceNumber")}</Label>
+        <Input id="hito-number" name="number" maxLength={40} />
+        <FieldDescription>{t("invoiceNumberHint")}</FieldDescription>
+      </Field>
       <FormError namespace="obra.errors" error={tooLarge ? "file_too_large" : error} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onCancel}>
@@ -286,53 +171,6 @@ export function HitoFileForm({
         </Button>
       </FormActions>
     </form>
-  );
-}
-
-/** Pick the project photos of the acta fotográfica (shown in a modal). */
-export function PhotoPicker({
-  photos,
-  initial,
-  thumbUrl,
-  pending,
-  onSave,
-  onCancel,
-}: {
-  photos: ProjectPhoto[];
-  initial: string[];
-  thumbUrl: (photo: ProjectPhoto) => string;
-  pending: boolean;
-  onSave: (ids: string[]) => void;
-  onCancel: () => void;
-}) {
-  const t = useTranslations("obra.hito");
-  const [selected, setSelected] = useState(() => new Set(initial));
-  if (photos.length === 0) return <p className={muted}>{t("pickerEmpty")}</p>;
-
-  function toggle(photo: ProjectPhoto) {
-    setSelected((current) => {
-      const next = new Set(current);
-      if (!next.delete(photo.id)) next.add(photo.id);
-      return next;
-    });
-  }
-
-  return (
-    <div className="flex flex-col gap-4">
-      <PhotoStrip photos={photos} thumbUrl={thumbUrl} selected={selected} onToggle={toggle} />
-      <FormActions>
-        <Button type="button" variant="outline" onClick={onCancel}>
-          {t("cancel")}
-        </Button>
-        <Button
-          type="button"
-          disabled={pending}
-          onClick={() => onSave(photos.filter((p) => selected.has(p.id)).map((p) => p.id))}
-        >
-          {t("pickerSave")}
-        </Button>
-      </FormActions>
-    </div>
   );
 }
 
@@ -461,19 +299,14 @@ export function PaymentsCard({
   );
 }
 
-/**
- * The hito in Ventas: its state, the técnico's selector (admins, managers) while its invoice isn't registered, and
- * whether it is invoiced when the contract is signed.
- */
+/** The hito in Ventas: its state, and the técnico's selector (admins, managers) while its invoice isn't registered. */
 export function SalesCard({
   hito,
   onSalesState,
-  onInvoiceOnSigning,
   pending,
 }: {
   hito: Hito;
   onSalesState?: (state: HitoSalesChoice) => void;
-  onInvoiceOnSigning?: (on: boolean) => void;
   pending: boolean;
 }) {
   const t = useTranslations("obra.hito");
@@ -491,35 +324,6 @@ export function SalesCard({
             ? t(onSalesState ? "salesPendingHint" : "salesPendingReadOnly")
             : t("salesLocked")}
       </span>
-      <label className="flex min-h-11 items-center gap-2.5 text-sm">
-        <input
-          type="checkbox"
-          className="size-4 accent-primary"
-          checked={hito.invoiceOnSigning}
-          disabled={!onInvoiceOnSigning || pending}
-          onChange={(event) => onInvoiceOnSigning?.(event.target.checked)}
-        />
-        {t("invoiceOnSigning")}
-      </label>
     </section>
-  );
-}
-
-/** What the client sees of the hito, and the contract terms around payment. */
-export function HitoNotes({ hito }: { hito: Hito }) {
-  const t = useTranslations("obra.hito");
-  // A hito nobody has started reads as "in progress" to the client too.
-  const status = hito.status === "pending" ? "active" : hito.status;
-  return (
-    <>
-      <section className={cn(cardVariants(), "gap-2")}>
-        <span className="eyebrow">{t("appTitle")}</span>
-        <span className={muted}>{t("appText", { status: t(`steps.${status}`) })}</span>
-      </section>
-      <section className={cn(cardVariants(), "gap-2")}>
-        <span className="eyebrow">{t("contractTitle")}</span>
-        <span className={muted}>{t("contractText")}</span>
-      </section>
-    </>
   );
 }

@@ -20,7 +20,7 @@ import {
   requireProject,
   type ObraProject,
 } from "./obra-data";
-import { buildPhases, collectedBase, obraTerm, shareBp, todayInSpain } from "./obra-calc";
+import { balanceBase, buildPhases, collectedBase, obraTerm, shareBp, todayInSpain } from "./obra-calc";
 import { evidenceOf, loadFirstDays } from "./obra-stage";
 import { clientDates } from "./planning-calc";
 import { listPhotos, photosByChapter } from "./photos";
@@ -47,7 +47,7 @@ const collectedCents = (hitos: Hito[]) => hitos.reduce((sum, h) => sum + collect
 
 /** What the invoiced hitos not collected in full still owe, without VAT. */
 const invoicedUnpaid = (hitos: Hito[]) =>
-  hitos.filter((h) => h.status === "invoiced").reduce((sum, h) => sum + h.amountCents - collectedBase(h), 0);
+  hitos.filter((h) => h.status === "invoiced").reduce((sum, h) => sum + balanceBase(h), 0);
 
 /** Which hito closes each chapter code. */
 const hitoByChapter = (hitos: Hito[]) =>
@@ -152,14 +152,15 @@ export async function getClientObra(
   const project = await resolveClientProject(tenantId, clientUserId, projectId);
   if (!project) return null;
   const stage = asStage(project.obraStage);
-  const [{ progress, vatRateBp, hitos, planDates }, photos] = await Promise.all([
+  const [{ progress, vatRateBp, hitos, planDates, progressRows }, photos] = await Promise.all([
     loadObra(tenantId, project.id),
     photosByChapter(tenantId, project.id),
   ]);
   // The client sees the calendar of the dates they're told (the approved plan's,
   // else the project's).
   const told = clientDates(planDates, projectDates(project));
-  const phases = hitos.length > 0 ? buildPhases(stage, hitos, photos, planDates) : [];
+  const ended = new Map(progressRows.flatMap((r) => (r.actualEnd ? [[r.chapterCode, r.actualEnd] as const] : [])));
+  const phases = hitos.length > 0 ? buildPhases(stage, hitos, photos, planDates, ended) : [];
 
   return {
     stage,

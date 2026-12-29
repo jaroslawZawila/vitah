@@ -12,18 +12,20 @@ import type {
   ProgressStatus,
   StageEvidence,
 } from "./contract";
-import { EXECUTION_STAGE, STAGE_HITOS, lineAmountCents } from "./contract";
+import { CONTINGENCY_CHAPTER, EXECUTION_STAGE, STAGE_HITOS, lineAmountCents } from "./contract";
 
 // ─── Obra arithmetic ─────────────────────────────────────────────────────────
 // Pure functions behind the budget, hitos and obra services: progress, dates
 // and the app's phases. No database.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Contract cl. 2ª: payment is due 5 business days after the acta. */
 const PAYMENT_TERM_BUSINESS_DAYS = 5;
 
-/** When a hito's payment falls due: 5 business days after its acta (or invoice). */
+/** When a hito's payment falls due: 5 business days after its invoice. */
 export const paymentDueOn = (from: string) => addBusinessDays(from, PAYMENT_TERM_BUSINESS_DAYS);
+
+/** When a hito falls due: counted from its invoice; null without one. */
+export const hitoDueOn = (hito: { invoicedOn: string | null }) => (hito.invoicedOn ? paymentDueOn(hito.invoicedOn) : null);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const toTime = (date: string) => Date.parse(`${date}T00:00:00Z`);
@@ -223,25 +225,21 @@ export function obraTerm(startDate: string, completionDate: string, today: strin
 
 /**
  * A hito's place in the payment pipeline (see `HitoStatus`). `readyPct` is its
- * chapters' progress, which reads 100 only once every line is done.
+ * chapters' progress, which reads 100 only once every line is done; `requested`,
+ * the técnico marked it «Hito alcanzado y facturar» (all a hito without chapters
+ * has to say it is reached).
  */
 export function hitoStatus(hito: {
   chapterCount: number;
   readyPct: number;
-  checks: { done: boolean }[];
-  actaSignedOn: string | null;
+  requested: boolean;
   invoicedOn: string | null;
   paidOn: string | null;
 }): HitoStatus {
   if (hito.paidOn) return "paid";
   if (hito.invoicedOn) return "invoiced";
-  if (hito.actaSignedOn) return "signed";
-  const { chapterCount, readyPct, checks } = hito;
-  const chaptersDone = chapterCount === 0 || readyPct === 100;
-  const hasWork = chapterCount > 0 || checks.length > 0;
-  if (hasWork && chaptersDone && checks.every((c) => c.done)) return "ready";
-  if (readyPct > 0 || checks.some((c) => c.done)) return "active";
-  return "pending";
+  if (hito.requested || (hito.chapterCount > 0 && hito.readyPct === 100)) return "ready";
+  return hito.readyPct > 0 ? "active" : "pending";
 }
 
 /**
@@ -262,10 +260,22 @@ export function collectedBase(hito: { amountCents: number; totalCents: number; c
   return Math.min(hito.amountCents, Math.round((hito.collectedCents * hito.amountCents) / hito.totalCents));
 }
 
+/** What a hito still owes, without VAT. */
+export const balanceBase = (hito: Parameters<typeof collectedBase>[0]) => hito.amountCents - collectedBase(hito);
+
 /** Photo ids and upload times, grouped by the chapter they show. */
 export type PhotosByChapter = Map<string, { id: string; createdAt: number }[]>;
 
 const PHASE_PHOTOS = 3;
+
+/**
+ * The day a hito's last chapter ended; null while one of them has no end recorded (built by its lines' % alone).
+ * Chapter 20, the contingency, is never recorded.
+ */
+function lastEnd(hito: Hito, ended: ReadonlyMap<string, string>) {
+  const ends = hito.chapters.filter((c) => c.code !== CONTINGENCY_CHAPTER).map((c) => ended.get(c.code));
+  return ends.every((end) => end !== undefined) ? (ends.sort().at(-1) ?? null) : null;
+}
 
 /**
  * The app's phases: the hitos before the first one with chapters (contract,
@@ -278,6 +288,8 @@ export function buildPhases(
   photos: PhotosByChapter,
   /** The approved Planning baseline's dates by chapter code, if any. */
   plan: ReadonlyMap<string, { end: string }> | null = null,
+  /** The day each finished chapter really ended, by code. */
+  ended: ReadonlyMap<string, string> = new Map(),
 ): MobilePhase[] {
   const firstWorks = hitos.findIndex((h) => h.chapters.length > 0);
   const leading = firstWorks === -1 ? hitos : hitos.slice(0, firstWorks);
@@ -306,7 +318,7 @@ export function buildPhases(
     const chapterPhotos = hito.chapters
       .flatMap((c) => photos.get(c.code) ?? [])
       .sort((a, b) => b.createdAt - a.createdAt);
-    // A hito without chapters (only checks) is done once it is ready for its acta.
+    // A hito without chapters is done once it is reached (the técnico marked it, or it is invoiced).
     const done =
       hito.chapters.length > 0 ? hito.readyPct === 100 : hito.status !== "pending" && hito.status !== "active";
     phases.push({
@@ -314,12 +326,13 @@ export function buildPhases(
       name: hito.name,
       status: done ? "done" : hito.readyPct > 0 || hito.status === "active" ? "active" : "pending",
       progressPct: hito.readyPct,
-      finishedOn: done ? (hito.actaSignedOn ?? hito.paidOn) : null,
+      finishedOn: done ? (hito.actaSignedOn ?? lastEnd(hito, ended) ?? hito.paidOn) : null,
       // Its last chapter's planned end (a chapter the plan leaves out, like 20, has none).
       plannedEnd: hito.chapters.flatMap((c) => plan?.get(c.code)?.end ?? []).sort().at(-1) ?? null,
       hitoIds: [hito.id],
       chapters: hito.chapters,
-      checks: hito.checks,
+      // The conditions for the acta are no longer kept (2026-12-29): installed apps then show none.
+      checks: [],
       photoIds: chapterPhotos.slice(0, PHASE_PHOTOS).map((p) => p.id),
       photoCount: chapterPhotos.length,
     });

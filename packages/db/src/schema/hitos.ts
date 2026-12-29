@@ -29,8 +29,8 @@ export const obraHitos = pgTable(
     // "Alcance / contenido" and "Momento de facturación".
     scope: text("scope").notNull(),
     billingMoment: text("billing_moment").notNull(),
-    // Invoiced when the contract is signed (H0, «Señal de reserva»): Ventas › Contratos confirming the signatures puts
-    // it on the list to invoice.
+    // Invoiced when the contract is signed (H0, «Señal de reserva»): confirming the signatures (API only)
+    // puts it on the list to invoice.
     invoiceOnSigning: boolean("invoice_on_signing").default(false).notNull(),
     position: integer("position").notNull(),
     // The signed acta fotográfica de conformidad (PDF, private Blob store).

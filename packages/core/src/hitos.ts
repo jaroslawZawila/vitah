@@ -61,10 +61,13 @@ import { isPdf, openStoredFile, projectFolder, sha256Hex, storeFiles, UnusedFile
 import type { Tx } from "./project-client";
 
 // ─── Payment hitos (H0–H9) ───────────────────────────────────────────────────
-// The project's payment plan. Each hito closes some budget chapters; once they
-// are built and its checks are done, the acta fotográfica de conformidad is
-// signed on paper and staff upload it, then the invoice, then record the
-// payment (PROCESS.md §3.6, §8.4). What is collected from a client leaves a
+// The project's payment plan. Each hito closes some budget chapters; once it is
+// reached the técnico marks it, Administración uploads its invoice and records
+// the payments. The conditions for the acta (checks), the acta fotográfica and
+// its photos left the portal on 2026-12-29: no rule reads them any more (but the
+// warranty, which still starts on an acta H9 holds, and the app's phases, which
+// keep an old acta's day as their end); their functions stay,
+// deprecated, for `/api/v1`. What is collected from a client leaves a
 // trace: every acta, invoice and payment registered, corrected or cancelled is
 // logged in `obra_hito_events` with what was there before, and no PDF is
 // deleted. Nothing here updates or deletes that table's rows.
@@ -378,7 +381,7 @@ export async function updatePlan(ctx: Ctx, projectId: string, input: Record<stri
   return { updated: plan.length };
 }
 
-// ─── Checks ──────────────────────────────────────────────────────────────────
+// ─── Checks (deprecated: API only) ──────────────────────────────────────────────────────────────────
 
 /** Body: { label } */
 export async function addCheck(
@@ -447,7 +450,7 @@ export async function deleteCheck(ctx: Ctx, projectId: string, checkId: string, 
   return { checkId };
 }
 
-// ─── Acta photos ─────────────────────────────────────────────────────────────
+// ─── Acta photos (deprecated: API only) ─────────────────────────────────────────────────────────────
 
 /** Body: { photoIds } — the project's photos for the acta fotográfica (replaces the set). */
 export async function setActaPhotos(
@@ -804,12 +807,15 @@ export async function setSalesState(ctx: Ctx, projectId: string, hitoId: string,
     await logEvent(tx, ctx, projectId, hitoId, "invoice_request_withdrawn", { source: live.source });
     return true;
   });
+  // Marked, the app shows it reached.
+  if (changed) await obraChanged(ctx, projectId);
   return { hitoId, state, changed };
 }
 
 /**
  * In `tx`, after a contract of the project was confirmed signed: every hito invoiced at signing (H0) that is not
- * invoiced and not on the list goes on it. `obra` and `clientName` are read by the caller before its transaction.
+ * invoiced and not on the list goes on it. `obra` and `clientName` are read by the caller before its transaction;
+ * after it, the caller marks the `obra` counter.
  */
 export async function requestSigningInvoices(
   tx: Tx,

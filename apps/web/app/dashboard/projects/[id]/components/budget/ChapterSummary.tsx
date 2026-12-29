@@ -113,9 +113,7 @@ export default function ChapterSummary({
         <span>{t("total", { number: revision.number })}</span>
         <span className="num text-rail-accent">{f.money(revision.totalCents)}</span>
       </div>
-      <p className={muted}>
-        {t("vatNote", { rate: f.share(revision.vatRateBp), vat: f.money(revision.vatCents), total: f.money(revision.totalCents + revision.vatCents) })}
-      </p>
+      <p className={muted}>{t("priceNote")}</p>
     </section>
   );
 }

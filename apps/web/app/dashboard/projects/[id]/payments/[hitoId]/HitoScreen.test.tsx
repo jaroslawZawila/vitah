@@ -10,10 +10,6 @@ import HitoScreen from "./HitoScreen";
 
 vi.mock("../../../../../actions/obra", () => ({
   updateHitoAction: vi.fn(),
-  addCheckAction: vi.fn(),
-  updateCheckAction: vi.fn(),
-  deleteCheckAction: vi.fn(),
-  setActaPhotosAction: vi.fn(),
   uploadHitoFileAction: vi.fn(),
   removeHitoFileAction: vi.fn(),
   addHitoPaymentAction: vi.fn(),
@@ -22,16 +18,12 @@ vi.mock("../../../../../actions/obra", () => ({
 }));
 const actions = await import("../../../../../actions/obra");
 
-const photos = [
-  { id: "ph-1", caption: "Estructura", sizeBytes: 1, uploadedAt: "2026-09-20T10:00:00Z", uploadedBy: "Laura", chapterCode: null, takenOn: "2026-09-20", visibleToClient: true },
-  { id: "ph-2", caption: "Cubierta", sizeBytes: 1, uploadedAt: "2026-09-21T10:00:00Z", uploadedBy: "Laura", chapterCode: null, takenOn: "2026-09-21", visibleToClient: true },
-];
 const h3 = hitos.find((h) => h.code === "H3")!;
 
 function renderScreen(props: Partial<Parameters<typeof HitoScreen>[0]> = {}) {
   return render(
     <NextIntlClientProvider locale="es" messages={messages} timeZone="Europe/Madrid">
-      <HitoScreen projectId="p-1" projectRef="VTH-26-001" hito={hito()} payments={[]} events={[]} today="2026-10-20" photos={photos} canManage {...props} />
+      <HitoScreen projectId="p-1" projectRef="VTH-26-001" hito={hito()} payments={[]} events={[]} today="2026-10-20" canManage {...props} />
     </NextIntlClientProvider>,
   );
 }
@@ -42,56 +34,46 @@ beforeEach(() => {
 });
 
 describe("HitoScreen", () => {
-  it("shows the hito's pipeline, conditions and amounts", () => {
+  it("shows the hito's pipeline, invoice and amounts: with VAT only where its payments are recorded", () => {
     renderScreen({ hito: h3 });
 
     expect(screen.getByRole("heading", { name: "Estructura Steel Frame" })).toBeInTheDocument();
     expect(screen.getByText("VTH-26-001 · Hito H3 · 15 %")).toBeInTheDocument();
     const steps = within(screen.getByRole("list", { name: "Estado del hito" }));
-    expect(steps.getByText("Pagado").closest("li")).toHaveAttribute("aria-current", "step");
-    expect(steps.getByText("Vence el 1 oct 2026")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Acta de conformidad H3 \(firmada\)/ })).toHaveAttribute("href", "/api/v1/projects/p-1/hitos/hito-h3/files/acta");
+    expect(steps.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Pendiente",
+      "Hito alcanzado y facturar",
+      "Factura emitida24 sept 2026",
+      "Pago realizadoVence el 1 oct 2026",
+    ]);
+    expect(steps.getByText("Factura emitida").closest("li")).toHaveAttribute("aria-current", "step");
+    expect(screen.getByText(/^Se factura: .* · 67\.230,75 €$/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Factura H3/ })).toHaveAttribute("href", "/api/v1/projects/p-1/hitos/hito-h3/files/invoice");
-    expect(screen.getByText(/Vence el 1 oct 2026: 5 días hábiles/)).toBeInTheDocument();
+    expect(screen.getByText(/Vence el 1 oct 2026: 5 días hábiles desde la factura/)).toBeInTheDocument();
     expect(screen.getByLabelText("Importe cobrado (€, IVA incluido)")).toHaveValue("73.953,83");
   });
 
-  it("ticks, adds and removes conditions", async () => {
-    renderScreen();
-
-    await userEvent.click(screen.getByRole("checkbox", { name: "Prueba de estanqueidad provisional" }));
-    expect(actions.updateCheckAction).toHaveBeenCalledWith("p-1", "check-1", { done: true });
-
-    await userEvent.type(screen.getByLabelText("Nueva condición"), "Persianas motorizadas");
-    await userEvent.click(screen.getByRole("button", { name: "Añadir" }));
-    expect(actions.addCheckAction).toHaveBeenCalledWith("p-1", "hito-h4", "Persianas motorizadas");
-
-    await userEvent.click(screen.getByRole("button", { name: "Quitar «Prueba de estanqueidad provisional»" }));
-    expect(actions.deleteCheckAction).toHaveBeenCalledWith("p-1", "check-1");
+  it("shows no conditions for the acta, no acta and no notes on the app or the contract", () => {
+    renderScreen({ hito: h3 });
+    for (const gone of ["Condiciones para el acta", "Acta fotográfica de conformidad", "En la app del cliente", "Contrato"]) {
+      expect(screen.queryByText(gone)).not.toBeInTheDocument();
+    }
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Acta/ })).not.toBeInTheDocument();
   });
 
-  it("picks the acta's photos", async () => {
+  it("uploads the invoice with its number and date", async () => {
     renderScreen();
 
-    await userEvent.click(screen.getByRole("button", { name: "Elegir fotos" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "Fotos del acta" }));
-    await userEvent.click(dialog.getByRole("checkbox", { name: "Cubierta" }));
-    await userEvent.click(dialog.getByRole("button", { name: "Guardar selección" }));
-    expect(actions.setActaPhotosAction).toHaveBeenCalledWith("p-1", "hito-h4", ["ph-2"]);
-  });
-
-  it("uploads the signed acta", async () => {
-    renderScreen();
-
-    await userEvent.click(screen.getByRole("button", { name: "Subir acta firmada" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "Subir acta firmada" }));
-    await userEvent.upload(dialog.getByLabelText("Archivo PDF"), new File(["%PDF-"], "acta.pdf", { type: "application/pdf" }));
-    fireEvent.change(dialog.getByLabelText("Fecha de firma"), { target: { value: "2026-10-20" } });
+    await userEvent.click(screen.getByRole("button", { name: "Subir factura" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Subir factura" }));
+    await userEvent.upload(dialog.getByLabelText("Archivo PDF"), new File(["%PDF-"], "factura.pdf", { type: "application/pdf" }));
+    fireEvent.change(dialog.getByLabelText("Fecha de la factura"), { target: { value: "2026-10-20" } });
     fireEvent.submit(dialog.getByRole("button", { name: "Subir" }).closest("form")!);
 
     await vi.waitFor(() => expect(actions.uploadHitoFileAction).toHaveBeenCalled());
     const [projectId, hitoId, kind, , form] = vi.mocked(actions.uploadHitoFileAction).mock.calls[0]!;
-    expect([projectId, hitoId, kind]).toEqual(["p-1", "hito-h4", "acta"]);
+    expect([projectId, hitoId, kind]).toEqual(["p-1", "hito-h4", "invoice"]);
     expect((form as FormData).get("date")).toBe("2026-10-20");
   });
 
@@ -136,13 +118,11 @@ describe("HitoScreen", () => {
     expect(actions.cancelHitoPaymentAction).toHaveBeenCalledWith("p-1", "hito-h3", "pay-1");
   });
 
-  it("lets the técnico mark the hito to invoice and say it is billed at signing; read-only for others", async () => {
+  it("lets the técnico mark the hito to invoice", async () => {
     renderScreen();
     const sales = within(screen.getByRole("region", { name: "En Ventas" }));
     await userEvent.selectOptions(sales.getByRole("combobox", { name: "Estado de H4 en Ventas" }), "requested");
     expect(actions.setHitoSalesStateAction).toHaveBeenCalledWith("p-1", "hito-h4", { state: "requested" });
-    await userEvent.click(sales.getByRole("checkbox", { name: /Se factura a la firma del contrato/ }));
-    expect(actions.updateHitoAction).toHaveBeenCalledWith("p-1", "hito-h4", { invoiceOnSigning: true });
   });
 
   it("shows the hito's Ventas state without the selector once invoiced, or to a viewer", () => {
@@ -154,22 +134,22 @@ describe("HitoScreen", () => {
     renderScreen({ canManage: false, canBill: false });
     const readOnly = within(screen.getAllByRole("region", { name: "En Ventas" })[1]!);
     expect(readOnly.queryByRole("combobox")).not.toBeInTheDocument();
-    expect(readOnly.getByRole("checkbox")).toBeDisabled();
+    expect(readOnly.getByText("El técnico lo marca cuando se puede facturar.")).toBeInTheDocument();
   });
 
-  it("takes the signed acta off only once confirmed", async () => {
+  it("takes the invoice off only once confirmed", async () => {
     renderScreen({ hito: h3 });
 
-    await userEvent.click(screen.getAllByRole("button", { name: "Quitar" })[0]!);
-    const dialog = within(await screen.findByRole("alertdialog", { name: "¿Quitar el acta firmada del H3?" }));
+    await userEvent.click(screen.getByRole("button", { name: "Quitar" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "¿Quitar la factura del H3?" }));
     expect(dialog.getByText(/El PDF se conserva y la retirada queda en el historial del hito\./)).toBeInTheDocument();
     await userEvent.click(dialog.getByRole("button", { name: "Cancelar" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(actions.removeHitoFileAction).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getAllByRole("button", { name: "Quitar" })[0]!);
-    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Quitar acta" }));
-    expect(actions.removeHitoFileAction).toHaveBeenCalledWith("p-1", "hito-h3", "acta");
+    await userEvent.click(screen.getByRole("button", { name: "Quitar" }));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Quitar factura" }));
+    expect(actions.removeHitoFileAction).toHaveBeenCalledWith("p-1", "hito-h3", "invoice");
   });
 
   it("takes no payment dated after today", () => {
@@ -226,8 +206,8 @@ describe("HitoScreen", () => {
 
   it("is read-only for viewers", () => {
     renderScreen({ canManage: false });
-    expect(screen.getByRole("checkbox", { name: "Prueba de estanqueidad provisional" })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Subir acta firmada" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Editar hito" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Subir factura" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Registrar pago" })).not.toBeInTheDocument();
   });
 });

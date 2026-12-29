@@ -105,9 +105,6 @@ describe("Ventas › Clientes", () => {
   it("lists the customers, each opening its record, and searches on the server", async () => {
     wrap(<CustomersScreen customers={[ana]} q="" canCreate />);
     expect(
-      screen.getByRole("link", { name: "Clientes", current: "page" }),
-    ).toBeInTheDocument();
-    expect(
       screen.getByRole("link", { name: "+ Nuevo cliente" }),
     ).toHaveAttribute("href", "/dashboard/ventas/clientes/nuevo");
     const table = within(screen.getByRole("table"));

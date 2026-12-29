@@ -81,8 +81,8 @@
     "sales": "Ventas",
     "salesTabs": {
       "invoices": "Facturas y cobros",
-      "contracts": "Contratos",
-      "customers": "Clientes"
+      "customers": "Clientes",
+      "label": "Secciones de ventas"
     },
     "management": "Gerencia",
     "managementTabs": {
@@ -262,7 +262,7 @@
       "reasons": {
         "to_invoice": "{count, plural, one {# hito por facturar} other {# hitos por facturar}}",
         "collection_overdue": "{count, plural, one {# cobro de hito vencido} other {# cobros de hito vencidos}}",
-        "supplier_overdue": "{count, plural, one {# factura de proveedor vencida} other {# facturas de proveedor vencidas}} ({amount})",
+        "supplier_overdue": "{count, plural, one {# factura de proveedor vencida} other {# facturas de proveedor vencidas}}",
         "late_deliveries": "{count, plural, one {# entrega de material con retraso} other {# entregas de material con retraso}}",
         "documents": "{count, plural, one {# aviso de documentación CAE} other {# avisos de documentación CAE}}"
       }
@@ -591,7 +591,7 @@
     },
     "payments": {
       "title": "Ventas",
-      "summary": "Plan de pagos por hitos H0–H9 · {total} · precio cerrado · pago a 5 días hábiles desde el acta",
+      "summary": "Plan de pagos por hitos H0–H9 · {total} · precio cerrado · pago a 5 días hábiles desde la factura",
       "noBudget": "Sin presupuesto aceptado: los importes aparecen al aceptar una revisión.",
       "editPlan": "Editar % y capítulos",
       "collected": "Cobrado",
@@ -611,8 +611,7 @@
       "total": "TOTAL PLAN H0–H9",
       "pctWarning": "Los porcentajes suman {pct}, no el 100 %.",
       "pipelineLabel": "Cada hito:",
-      "pipeline": "Pendiente → Hito alcanzado y facturar (el técnico lo marca: Administración lo ve en Ventas › Facturas y cobros) → Factura emitida (también con cobros parciales) → Pago realizado (cobrado el importe íntegro con IVA)",
-      "checks": "Comprobaciones {done}/{total}",
+      "pipeline": "Pendiente → Hito alcanzado y facturar (el técnico lo marca: Administración lo ve en Ventas › Facturas y cobros) → Factura emitida (también con cobros parciales) → Pago realizado (cobrado el importe íntegro)",
       "due": "Vence {date}",
       "paidOn": "{date}",
       "ready": "{pct} % listo",
@@ -631,37 +630,17 @@
     },
     "hito": {
       "label": "{ref} · Hito {code} · {pct}",
-      "summary": "Se factura: {moment} · {amount} + IVA {vat} = {total}",
+      "summary": "Se factura: {moment} · {amount}",
       "registerPayment": "Registrar pago",
       "edit": "Editar hito",
-      "steps": {
-        "active": "En curso",
-        "ready": "Listo para acta",
-        "signed": "Acta firmada",
-        "invoiced": "Facturado",
-        "paid": "Pagado"
-      },
       "stepDue": "Vence el {date}",
-      "conditions": "Condiciones para el acta",
-      "addCheck": "Añadir",
-      "newCheck": "Nueva condición",
-      "deleteCheck": "Quitar «{label}»",
-      "photosChosen": "Fotos del acta elegidas",
-      "actaTitle": "Acta fotográfica de conformidad",
-      "choosePhotos": "Elegir fotos",
-      "uploadActa": "Subir acta firmada",
       "replace": "Sustituir",
       "remove": "Quitar",
-      "actaFile": "Acta de conformidad {code} (firmada)",
-      "actaSigned": "Firmada el {date}",
-      "noActa": "Aún no se ha subido el acta firmada.",
-      "noActaPhotos": "Aún no hay fotos elegidas.",
-      "signedOn": "Fecha de firma",
       "invoiceTitle": "Factura",
       "uploadInvoice": "Subir factura",
       "invoiceFile": "Factura {code}",
       "invoiceIssued": "Emitida el {date} · {amount} IVA incluido",
-      "dueNote": "Vence el {date}: 5 días hábiles desde la entrega del acta (cl. 2ª del contrato).",
+      "dueNote": "Vence el {date}: 5 días hábiles desde la factura.",
       "noInvoice": "Aún no se ha subido la factura.",
       "invoiceDate": "Fecha de la factura",
       "file": "Archivo PDF",
@@ -670,11 +649,6 @@
       "uploading": "Subiendo…",
       "cancel": "Cancelar",
       "removeDialog": {
-        "acta": {
-          "title": "¿Quitar el acta firmada del {code}?",
-          "description": "El hito se queda sin acta firmada, en el portal y en la app del cliente. El PDF se conserva y la retirada queda en el historial del hito.",
-          "confirm": "Quitar acta"
-        },
         "invoice": {
           "title": "¿Quitar la factura del {code}?",
           "description": "El hito deja de constar como facturado, en el portal y en la app del cliente. El PDF se conserva y la retirada queda en el historial del hito.",
@@ -689,14 +663,6 @@
         "description": "Se anula el cobro de {amount} del {date}: deja de contar en lo cobrado, en el portal y en la app del cliente. El cobro y su justificante se conservan y la anulación queda en el historial del hito.",
         "confirm": "Anular cobro"
       },
-      "appTitle": "En la app del cliente",
-      "appText": "Lo ve como «{status}»: importe con IVA, vencimiento, las fotos del acta, el acta firmada y la factura.",
-      "contractTitle": "Contrato",
-      "contractText": "Dos hitos vencidos e impagados seguidos permiten al constructor resolver el contrato (cláusula «Resolución del Contrato»).",
-      "pickerTitle": "Fotos del acta",
-      "pickerSave": "Guardar selección",
-      "pickerEmpty": "El proyecto todavía no tiene fotos. Súbelas en la pestaña Fotos.",
-      "pickPhoto": "Foto del {date}",
       "editTitle": "Editar hito",
       "name": "Denominación",
       "pct": "% del presupuesto",
@@ -747,8 +713,7 @@
       "salesRequested": "En la lista de Administración para facturar desde el {date}. Puedes devolverlo a «Pendiente» mientras la factura no esté registrada.",
       "salesPendingHint": "Elige «Hito alcanzado y facturar» cuando se pueda facturar: Administración lo verá en Ventas › Facturas y cobros.",
       "salesPendingReadOnly": "El técnico lo marca cuando se puede facturar.",
-      "salesLocked": "Con la factura registrada ya no vuelve a «Pendiente».",
-      "invoiceOnSigning": "Se factura a la firma del contrato (al confirmar las firmas en Ventas › Contratos pasa a la lista para facturar)"
+      "salesLocked": "Con la factura registrada ya no vuelve a «Pendiente»."
     },
     "errors": {
       "missing_fields": "Rellena los campos obligatorios.",
@@ -1654,15 +1619,14 @@
       "done": "Revisado",
       "all": "Ver los {count} puntos →",
       "totalTitle": "Total del presupuesto copiado",
-      "totalDetail": "El documento da {document}; sus partidas copiadas suman {copied} a sus precios; el borrador, {draft} en los capítulos 01–19. Todo sin IVA; el capítulo 20 (imprevistos) va aparte.",
-      "totalNoDocument": "El documento no da un total; sus partidas copiadas suman {copied} a sus precios; el borrador, {draft} en los capítulos 01–19. Todo sin IVA; el capítulo 20 (imprevistos) va aparte.",
+      "totalDetail": "El documento da {document}; sus partidas copiadas suman {copied} a sus precios; el borrador, {draft} en los capítulos 01–19. El capítulo 20 (imprevistos) va aparte.",
+      "totalNoDocument": "El documento no da un total; sus partidas copiadas suman {copied} a sus precios; el borrador, {draft} en los capítulos 01–19. El capítulo 20 (imprevistos) va aparte.",
       "unmappedDetail": "No encaja en ningún capítulo FRAMER: está en el {chapter}. En el documento: {source}.",
       "incompleteDetail": "El documento no da su medición o su precio: está a 0."
     },
     "kpis": {
       "work": "Importe de la obra",
       "workHint": "Coste {cost} · {count, plural, one {# partida} other {# partidas}}",
-      "withVat": "Con IVA {rate}: {total}",
       "contract": "Contrato con las partidas opcionales elegidas: {amount}",
       "profit": "Beneficio industrial",
       "overhead": "Gastos asociados",
@@ -1696,13 +1660,13 @@
       "offAverage": "fuera de media",
       "up": "★ al alza",
       "down": "▼ a la baja",
-      "total": "TOTAL PEC (sin IVA) · Rev.{number}",
-      "vatNote": "El importe de cada capítulo incluye su parte de los gastos asociados y del beneficio industrial, como en el PDF. IVA {rate}: {vat} · Total con IVA: {total}.",
+      "total": "TOTAL PEC · Rev.{number}",
       "costTotal": "Coste de ejecución (capítulos 01–20)",
       "costTotalNote": "La Obra mide el coste sin el cap. 20 ({amount}): es la reserva de imprevistos.",
       "overhead": "Gastos asociados · {pct} de la venta",
       "profit": "Beneficio industrial · {pct} de la venta",
-      "rounding": "Redondeo de los precios unitarios al céntimo"
+      "rounding": "Redondeo de los precios unitarios al céntimo",
+      "priceNote": "El importe de cada capítulo incluye su parte de los gastos asociados y del beneficio industrial, como en el PDF."
     },
     "options": {
       "summaryTitle": "Partidas opcionales",
@@ -1926,8 +1890,7 @@
     },
     "issue": {
       "title": "Emitir la Rev.{number} al cliente",
-      "pec": "PEC sin IVA",
-      "withVat": "Con IVA",
+      "pec": "PEC",
       "contents": "Contenido",
       "contentsValue": "20 cap. · {lines} part. · {options} opc.",
       "openChecks": "{count, plural, one {Queda # aviso de la IA sin revisar.} other {Quedan # avisos de la IA sin revisar.}}",
@@ -1972,8 +1935,7 @@
       },
       "pec": "PEC Rev.{number} · 20 capítulos",
       "chosenOptions": "Partidas opcionales elegidas",
-      "contract": "Precio del contrato (sin IVA)",
-      "withVat": "Con IVA {rate}",
+      "contract": "Precio del contrato",
       "signed": "Presupuesto firmado",
       "signedHint": "PDF, opcional · se guarda en Documentos",
       "signedTitle": "Presupuesto {reference} · Rev.{number} · firmado",
@@ -2200,7 +2162,7 @@
         "lapsed": "Pedida el {date}: cerrada"
       },
       "reason": "Motivo del cliente: «{reason}»",
-      "amounts": "Contrato {before} → {after} (diferencia {difference}), sin IVA",
+      "amounts": "Contrato {before} → {after} (diferencia {difference})",
       "pdf": "PDF que vio",
       "message": "Mensaje: «{message}»",
       "withdraw": "Retirar",
@@ -2218,7 +2180,7 @@
         "messagePlaceholder": "Por ejemplo: te enviamos la revisión con la piscina que hablamos.",
         "messageHint": "Hasta 1.000 caracteres.",
         "options": "Partidas opcionales que se le proponen como elegidas",
-        "contract": "Contrato con la Rev.{number} (sin IVA)",
+        "contract": "Contrato con la Rev.{number}",
         "shows": "Lo que vea el cliente queda fijado al pedirlo. Si emites una revisión posterior o registras la aceptación o el rechazo a mano, la petición se cierra.",
         "cancel": "Cancelar",
         "sending": "Enviando…",
@@ -3213,8 +3175,7 @@
         "paymentDays": "{days, plural, one {# día} other {# días}} desde la factura",
         "retention": "Retención",
         "retentionValue": "{pct} de garantía",
-        "noRetention": "Sin retención",
-        "vat": "IVA"
+        "noRetention": "Sin retención"
       },
       "registerInvoice": "Registrar factura",
       "documents": {
@@ -3343,7 +3304,7 @@
       "chapterPlanned": "Capítulo {code} previsto {range}",
       "datesNote": "Estas fechas son las del proveedor: no cambian las de la obra.",
       "linesTitle": "3 · Partidas",
-      "linesHint": "Marca las partidas que cubre y cuánto de cada una. Importes sin IVA.",
+      "linesHint": "Marca las partidas que cubre y cuánto de cada una.",
       "chapter": "Capítulo",
       "elsewhere": "También en el pedido:",
       "elsewhereChapter": "{count, plural, one {# partida} other {# partidas}} de {code}",
@@ -3389,8 +3350,6 @@
       "paymentDaysHint": "Desde la fecha de la factura; vacío = 30",
       "retention": "Retención de garantía (%)",
       "retentionHint": "Se descuenta de cada pago hasta el fin de la garantía",
-      "vatKind": "IVA de sus facturas",
-      "vatDefault": "Según el tipo ({vat})",
       "firstDocument": "Pedido o contrato",
       "supplierOptionalHint": "Opcional: el proveedor que propone la obra. Vuelve a pulsarlo para dejarlo a la oficina."
     },
@@ -3545,7 +3504,7 @@
       },
       "due": {
         "title": "{count, plural, one {# factura vencida o que vence en los próximos 7 días.} other {# facturas vencidas o que vencen en los próximos 7 días.}}",
-        "item": "{number} de {supplier} ({amount})",
+        "item": "{number} de {supplier}",
         "overdue": "venció el {date}",
         "dueOn": "vence el {date}",
         "byAdmin": "Las paga Administración.",
@@ -3562,7 +3521,7 @@
     },
     "milestones": {
       "title": "Hitos de pago del contrato",
-      "hint": "El calendario de facturación pactado con el proveedor. Reparte el importe del pedido; no suma nada al presupuesto. Cada factura se asigna a un hito. Importes sin IVA.",
+      "hint": "El calendario de facturación pactado con el proveedor. Reparte el importe del pedido; no suma nada al presupuesto. Cada factura se asigna a un hito.",
       "none": "Sin hitos: las facturas se registran libremente contra el pedido.",
       "define": "Definir hitos",
       "edit": "Editar hitos",
@@ -3595,11 +3554,8 @@
       "milestone": "Hito",
       "issuedOn": "Fecha",
       "dueOn": "Vence",
-      "base": "Base",
-      "payable": "A pagar",
-      "paid": "Pagado",
-      "state": "Estado",
-      "note": "Importes de cada factura; «A pagar» descuenta la retención de garantía."
+      "base": "Importe",
+      "state": "Estado"
     },
     "invoices": {
       "eyebrow": "Compras · todas las obras",
@@ -4487,26 +4443,10 @@
     }
   },
   "sales": {
-    "tabs": {
-      "label": "Secciones de ventas",
-      "invoices": "Facturas y cobros",
-      "contracts": "Contratos",
-      "customers": "Clientes"
-    },
-    "errors": {
-      "generic": "No se ha podido guardar. Inténtalo de nuevo.",
-      "not_accepted": "La obra no tiene una revisión del presupuesto marcada como aceptada.",
-      "missing_file": "Falta el archivo, o la copia firmada.",
-      "invalid_file_type": "El tipo de archivo no es el esperado: Word (.docx) para una versión, PDF para la copia firmada y los anexos.",
-      "file_too_large": "El archivo supera los 4 MB.",
-      "missing_fields": "Confirma las dos firmas.",
-      "forbidden": "No tienes permiso para hacerlo.",
-      "not_found": "No se encuentra."
-    },
     "invoiceable": {
       "eyebrow": "Ventas",
       "title": "Facturas y cobros",
-      "description": "Hitos para facturar de todas las obras: los que el técnico marcó «Hito alcanzado y facturar» (o la señal, al firmarse el contrato). La factura y los cobros se registran en la página del hito.",
+      "description": "Hitos para facturar de todas las obras: los que el técnico marcó «Hito alcanzado y facturar». La factura y los cobros se registran en la página del hito.",
       "count": "{count, plural, one {# hito por facturar} other {# hitos por facturar}}",
       "none": "No hay hitos para facturar.",
       "obra": "Obra",
@@ -4515,7 +4455,6 @@
       "amount": "Importe",
       "metOn": "En la lista",
       "state": "Estado",
-      "met": "Hito alcanzado y facturar",
       "footnote": "Un hito en la lista no genera ni envía la factura: la emite Administración y la registra con su número, fecha y PDF. Los cobros, parciales o no, con su justificante.",
       "source": {
         "chapters": "{date} · al finalizar su último capítulo",
@@ -4528,69 +4467,10 @@
       "withdrawnTitle": "{count, plural, one {# hito devuelto a «Pendiente»} other {# hitos devueltos a «Pendiente»}}",
       "withdrawnHint": "El técnico los ha sacado de la lista para facturar. Márcalos como vistos cuando lo tengas en cuenta.",
       "withdrawnOn": "Devuelto el {date} · {name}",
-      "seen": "Visto"
-    },
-    "contracts": {
-      "eyebrow": "Ventas",
-      "title": "Contratos",
-      "description": "Contratos con el cliente, generados desde la revisión del presupuesto que el técnico marcó como aceptada.",
-      "search": "Buscar por obra, cliente o dirección",
-      "status": "Estado",
-      "allStates": "Todos los estados",
-      "state": {
-        "to_generate": "Pendiente de generar",
-        "pending_signature": "Pendiente de firma",
-        "signed": "Firmado",
-        "no_revision": "Sin revisión aceptada"
-      },
-      "obra": "Obra",
-      "client": "Cliente",
-      "acceptedRevision": "Revisión aceptada",
-      "amount": "Importe",
-      "revision": "R{number}",
-      "noRevision": "Sin revisión aceptada",
-      "generate": "Generar contrato",
-      "open": "Ver contrato",
-      "none": "No hay obras con revisión aceptada ni contratos.",
-      "footnote": "«Generar contrato» solo se activa cuando el técnico ha marcado una revisión como aceptada. Una revisión posterior no cambia un contrato: los cambios van como anexos."
-    },
-    "contract": {
-      "back": "Contratos",
-      "eyebrow": "Contrato · {ref}",
-      "summary": "{address} · revisión R{number}",
-      "status": {
-        "pending_signature": "Pendiente de firma",
-        "signed": "Firmado"
-      },
-      "files": "Expediente del contrato",
-      "downloadWord": "Descargar Word vigente",
-      "kind": {
-        "word": "Word v{version}",
-        "signed": "Firmado v{version}",
-        "annex": "Anexo {version}"
-      },
-      "filesHint": "Cada archivo es una versión nueva: nada se sobrescribe ni se borra, y todas se pueden descargar. El Word y la copia firmada más recientes son los vigentes; cada anexo es un documento propio. El primer Word sale de una plantilla provisional hasta tener la corporativa.",
-      "current": "vigente",
-      "superseded": "anterior",
-      "uploadKind": "Qué subes",
-      "kinds": {
-        "word": "Versión corregida (Word)",
-        "signed": "Copia firmada por ambas partes (PDF)",
-        "annex": "Anexo (PDF)"
-      },
-      "file": "Archivo",
-      "note": "Nota (por qué cambia)",
-      "upload": "Subir",
-      "uploading": "Subiendo…",
-      "signatures": "Revisión de firmas",
-      "needSigned": "Sube la copia firmada por ambas partes para revisar las firmas.",
-      "companySigned": "Consta la firma de la empresa",
-      "clientSigned": "Consta la firma del cliente",
-      "confirmSigned": "Confirmar «Firmado»",
-      "pendingSignatures": "Pendiente de que Administración revise las firmas.",
-      "signedBy": "Firmas revisadas por {name} el {date}.",
-      "hitos": "Hitos de pago de la revisión",
-      "hitosHint": "Tal como están en la revisión aceptada."
+      "seen": "Visto",
+      "process": "Tramitar factura",
+      "view": "Ver hito",
+      "action": "Acción"
     }
   },
   "remittances": {

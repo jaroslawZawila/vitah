@@ -64,6 +64,7 @@ function renderScreen(
         hitos={[hito]}
         withdrawn={[withdrawn]}
         canMarkSeen
+        canBill
         options={options}
         obra={null}
         {...props}
@@ -88,6 +89,22 @@ describe("Ventas › Facturas y cobros", () => {
     ).toHaveAttribute("href", "/dashboard/projects/p-1/payments/h-4");
     expect(table.getByText("10 dic 2026 · Rubén García")).toBeInTheDocument();
     expect(screen.getByText("1 hito por facturar")).toBeInTheDocument();
+  });
+
+  it("opens the hito's page from anywhere on its row or card, and says so", () => {
+    renderScreen();
+    const link = within(screen.getByRole("table")).getByRole("link");
+    expect(link).toHaveClass("after:absolute", "after:inset-0");
+    const row = link.closest("tr")!;
+    expect(row).toHaveClass("relative");
+    expect(within(row).getByText("Tramitar factura")).toBeInTheDocument();
+    expect(screen.getAllByText("Tramitar factura")).toHaveLength(2);
+  });
+
+  it("offers a viewer the hito, not its invoicing", () => {
+    renderScreen({ canBill: false });
+    expect(screen.queryByText("Tramitar factura")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Ver hito")).toHaveLength(2);
   });
 
   it("shows the hitos put back to «Pendiente» until Administración marks each seen", async () => {
@@ -116,6 +133,9 @@ describe("Ventas › Facturas y cobros", () => {
     expect(
       table.getByRole("link", { name: "Envolvente estanca" }),
     ).toHaveAttribute("href", "/dashboard/projects/p-1/payments/hito-h4");
+    // What the invoice and the bank say: with VAT.
+    expect(table.getByText("Cobrado · IVA incl.")).toBeInTheDocument();
+    expect(table.getByText("73.953,83 €")).toBeInTheDocument();
     // Read only here: the técnico marks it on the project's tab.
     expect(table.queryByRole("combobox")).not.toBeInTheDocument();
     expect(

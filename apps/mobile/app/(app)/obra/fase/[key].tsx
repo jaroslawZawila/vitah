@@ -4,7 +4,6 @@ import { StyleSheet, Text, View } from "react-native";
 import {
   Bar,
   BigPct,
-  CheckMark,
   Figure,
   LinkCard,
   SectionHeader,
@@ -22,7 +21,7 @@ import { useObra } from "../../../../lib/use-obra";
 import { usePhotos } from "../../../../lib/use-photos";
 
 // A phase of the Obra tab — doc/mobile-app-design/A-Fase.dc.html: its budget
-// chapters, latest photos, what is left to close it and its payment.
+// chapters, latest photos and its payment.
 
 export default function FaseScreen() {
   const { key } = useLocalSearchParams<{ key: string }>();
@@ -102,18 +101,6 @@ export default function FaseScreen() {
         </View>
       )}
 
-      {phase.checks.length > 0 && (
-        <View>
-          <SectionLabel>{t("phase.toClose")}</SectionLabel>
-          {phase.checks.map((check) => (
-            <View key={check.id} style={obraStyles.checkRow}>
-              <CheckMark done={check.done} />
-              <Text style={[type.row, { flex: 1 }]}>{check.label}</Text>
-            </View>
-          ))}
-        </View>
-      )}
-
       {hito && <PaymentCard hito={hito} onPress={() => openPago(hito.id)} />}
 
       {hitos.length > 1 && (
@@ -151,7 +138,6 @@ function PaymentCard({ hito, onPress }: { hito: Hito; onPress: () => void }) {
       <Text style={{ fontSize: 20, fontWeight: "300", color: colors.blancoCalido }}>
         {formatMoney(hito.amountCents, language)} <Text style={type.meta}>{t("phase.plusVat")}</Text>
       </Text>
-      <Text style={type.meta}>{t("phase.withActa")}</Text>
     </LinkCard>
   );
 }

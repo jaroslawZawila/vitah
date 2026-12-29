@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
-  PURCHASE_VAT_KINDS,
-  defaultVatKind,
   placedStatus,
   type PurchaseForm,
 } from "@repo/core/contract";
@@ -12,7 +10,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldDescription } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
 import FormError from "../../../../components/FormError";
 import FileSlot from "../../../../subcontratas/empresas/nueva/steps/FileSlot";
@@ -87,7 +84,6 @@ function ConceptAndDates({
 /** Step 4: what its invoices will start from (each invoice may say otherwise). */
 function Terms({ draft, onChange }: { draft: OrderDraft; onChange: (patch: Partial<OrderDraft>) => void }) {
   const t = useTranslations("purchasing.form");
-  const tv = useTranslations("purchasing.vat");
   return (
     <section className={section} aria-labelledby="form-terms">
       <div>
@@ -120,22 +116,6 @@ function Terms({ draft, onChange }: { draft: OrderDraft; onChange: (patch: Parti
             onChange={(e) => onChange({ retention: e.target.value })}
           />
           <FieldDescription>{t("retentionHint")}</FieldDescription>
-        </Field>
-        <Field>
-          <Label htmlFor="form-vat">{t("vatKind")}</Label>
-          <NativeSelect
-            id="form-vat"
-            className="w-full"
-            value={draft.vatKind}
-            onChange={(e) => onChange({ vatKind: e.target.value as OrderDraft["vatKind"] })}
-          >
-            <NativeSelectOption value="">{t("vatDefault", { vat: tv(defaultVatKind(draft.kind)) })}</NativeSelectOption>
-            {PURCHASE_VAT_KINDS.map((kind) => (
-              <NativeSelectOption key={kind} value={kind}>
-                {tv(kind)}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
         </Field>
       </div>
     </section>
@@ -203,7 +183,13 @@ export default function OrderForm({
         onSave(!editing);
       }}
     >
-      <KindAndSupplier form={form} draft={draft} onChange={onChange} kindLocked={!!editing && !editing.pending} />
+      <KindAndSupplier
+        form={form}
+        draft={draft}
+        // Another kind of order takes its own VAT: the one it had isn't on the form to correct.
+        onChange={(patch) => onChange(patch.kind && patch.kind !== draft.kind ? { ...patch, vatKind: null } : patch)}
+        kindLocked={!!editing && !editing.pending}
+      />
       <ConceptAndDates form={form} draft={draft} onChange={onChange} showOrderedOn={!editing || !editing.pending} />
       <Lines form={form} draft={draft} parse={parse} onChange={onChange} />
       <Terms draft={draft} onChange={onChange} />

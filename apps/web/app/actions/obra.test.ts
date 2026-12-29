@@ -11,7 +11,6 @@ import { seedObra } from "@repo/core/seed";
 import { signInAs } from "../../test/session";
 import { NOT_FOUND, TO_LOGIN } from "../../test/navigation";
 import {
-  addCheckAction,
   addHitoPaymentAction,
   cancelHitoPaymentAction,
   getProjectChapter,
@@ -21,9 +20,7 @@ import {
   setHitoSalesStateAction,
   removeHitoFileAction,
   saveProgressAction,
-  setActaPhotosAction,
   setObraStageAction,
-  updateCheckAction,
   updateHitoAction,
   uploadHitoFileAction,
 } from "./obra";
@@ -73,7 +70,7 @@ describe("reading the obra", () => {
     expect(result!.obra.chapters.map((c) => c.code)).toEqual(Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, "0")));
   });
 
-  it("gives a chapter, and a hito with the project's photos to pick from", async () => {
+  it("gives a chapter with its photos, and a hito with its history", async () => {
     const { tenant, project } = await setup();
     const photo = await createTestPhoto(tenant.id, project.id, { chapterCode: "05" });
 
@@ -82,7 +79,7 @@ describe("reading the obra", () => {
 
     const h4 = await hitoOf(project.id, "H4");
     const hito = await getProjectHito(project.id, h4.id);
-    expect(hito).toMatchObject({ hito: { code: "H4", events: [] }, photos: [{ id: photo.id }], canManage: true });
+    expect(hito).toMatchObject({ hito: { code: "H4", events: [] }, canManage: true, canBill: true });
   });
 
   it("is not found for another tenant's project, and the login page when signed out", async () => {
@@ -121,21 +118,12 @@ describe("obra mutations", () => {
 });
 
 describe("hito mutations", () => {
-  it("edits the plan and its checks", async () => {
+  it("edits the plan", async () => {
     const { project } = await setup();
     const h4 = await hitoOf(project.id, "H4");
 
     expect(await updateHitoAction(project.id, h4.id, { pctBp: 1400, chapterCodes: ["05", "07"] })).toEqual({ success: true });
-    expect(await addCheckAction(project.id, h4.id, "Persianas motorizadas")).toEqual({ success: true });
-    const check = (await hitoOf(project.id, "H4")).checks[0]!;
-    expect(await updateCheckAction(project.id, check.id, { done: true })).toEqual({ success: true });
-
-    const updated = await hitoOf(project.id, "H4");
-    expect(updated).toMatchObject({ pctBp: 1400, chapters: [{ code: "05" }, { code: "07" }] });
-    expect(updated.checks.map((c) => [c.label, c.done])).toEqual([
-      ["Prueba de estanqueidad provisional", true],
-      ["Persianas motorizadas", false],
-    ]);
+    expect(await hitoOf(project.id, "H4")).toMatchObject({ pctBp: 1400, chapters: [{ code: "05" }, { code: "07" }] });
   });
 
   it("saves the plan in one go, or none of it", async () => {
@@ -149,36 +137,33 @@ describe("hito mutations", () => {
     expect((await hitoOf(project.id, "H4")).chapters.map((c) => c.code)).toEqual(["05"]);
   });
 
-  it("uploads the acta, picks its photos and records the payment", async () => {
-    const { tenant, project } = await setup();
+  it("uploads the invoice and records the payment", async () => {
+    const { project } = await setup();
     const h4 = await hitoOf(project.id, "H4");
-    const photo = await createTestPhoto(tenant.id, project.id);
     const form = new FormData();
-    form.set("file", new File(["%PDF-1.7"], "acta.pdf", { type: "application/pdf" }));
+    form.set("file", new File(["%PDF-1.7"], "factura.pdf", { type: "application/pdf" }));
     form.set("date", "2026-10-20");
     const stored = files.size;
 
-    expect(await uploadHitoFileAction(project.id, h4.id, "acta", null, form)).toEqual({ success: true });
-    expect(await setActaPhotosAction(project.id, h4.id, [photo.id])).toEqual({ success: true });
+    expect(await uploadHitoFileAction(project.id, h4.id, "invoice", null, form)).toEqual({ success: true });
     expect(await addHitoPaymentAction(project.id, h4.id, paymentForm({ paidOn: "2026-10-27" }))).toEqual({ success: true });
     expect(await hitoOf(project.id, "H4")).toMatchObject({
       status: "paid",
       salesState: "paid",
-      actaSignedOn: "2026-10-20",
-      photoIds: [photo.id],
+      invoicedOn: "2026-10-20",
     });
 
     const [payment] = (await getProjectHito(project.id, h4.id))!.hito.payments;
     expect(await cancelHitoPaymentAction(project.id, h4.id, payment!.id)).toEqual({ success: true });
-    expect(await removeHitoFileAction(project.id, h4.id, "acta")).toEqual({ success: true });
-    expect(await hitoOf(project.id, "H4")).toMatchObject({ status: "active", actaSignedOn: null, collectedCents: 0 });
+    expect(await removeHitoFileAction(project.id, h4.id, "invoice")).toEqual({ success: true });
+    expect(await hitoOf(project.id, "H4")).toMatchObject({ status: "active", invoicedOn: null, collectedCents: 0 });
 
     // Each of them is in the hito page's history, newest first, without where the PDF is stored.
     const { events } = (await getProjectHito(project.id, h4.id))!.hito;
-    expect(events.map((e) => e.action)).toEqual(["acta_removed", "payment_cancelled", "payment_registered", "acta_uploaded"]);
+    expect(events.map((e) => e.action)).toEqual(["invoice_removed", "payment_cancelled", "payment_registered", "invoice_uploaded"]);
     expect(events[2]).toMatchObject({ userName: expect.any(String), detail: { paidOn: "2026-10-27", previous: null } });
     expect(JSON.stringify(events)).not.toContain("pathname");
-    // The acta taken off the hito is kept.
+    // The invoice taken off the hito is kept.
     expect(files.size).toBe(stored + 1);
     // Every page under the dashboard is refreshed (Ventas' list and badge read the same data).
     expect(revalidatePath).toHaveBeenCalledWith("/dashboard", "layout");
@@ -225,6 +210,6 @@ describe("hito mutations", () => {
     form.set("file", new File(["hola"], "x.pdf"));
     form.set("date", "2026-10-20");
 
-    expect(await uploadHitoFileAction(project.id, h4.id, "acta", null, form)).toEqual({ error: "invalid_file_type" });
+    expect(await uploadHitoFileAction(project.id, h4.id, "invoice", null, form)).toEqual({ error: "invalid_file_type" });
   });
 });

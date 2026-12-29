@@ -9,7 +9,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useListQuery, useSearchText } from "../../components/useListQuery";
 import { SearchFilter } from "../../projects/[id]/components/purchasing/Filters";
-import SalesTabs from "../SalesTabs";
 import CustomerList from "./components/CustomerList";
 import { newCustomerHref } from "./components/links";
 
@@ -44,7 +43,6 @@ export default function CustomersScreen({
           </Link>
         )}
       </header>
-      <SalesTabs />
       {/* A row: SearchFilter grows along it (its flex basis would be a height in this column). */}
       <div className="flex">
         <SearchFilter label={t("search")} value={text} onChange={setText} className="sm:max-w-[420px]" />

@@ -38,7 +38,7 @@ import {
   hitoStatus,
   NO_LINES,
   ofBp,
-  paymentDueOn,
+  hitoDueOn,
   priceLines,
   progressOf,
   progressOfTotals,
@@ -408,7 +408,6 @@ function toHitos(
     const own = chapters.filter((c) => mapped.has(c.code));
     const ownChecks = (checks.get(row.id) ?? []).map(({ id, label, done }) => ({ id, label, done }));
     const readyPct = progressOf(own.flatMap((c) => c.lines)).progressPct;
-    const dueFrom = row.actaSignedOn ?? row.invoicedOn;
     const hitoAmount = ofBp(totalCents, row.pctBp);
     const vatCents = ofBp(hitoAmount, vatRateBp);
     const request = requests.find((r) => r.hitoId === row.id);
@@ -425,7 +424,7 @@ function toHitos(
       scope: row.scope,
       billingMoment: row.billingMoment,
       invoiceOnSigning: row.invoiceOnSigning,
-      status: hitoStatus({ ...row, chapterCount: own.length, readyPct, checks: ownChecks }),
+      status: hitoStatus({ ...row, chapterCount: own.length, readyPct, requested: request !== undefined }),
       salesState: hitoSalesState({ requested: request !== undefined, invoicedOn: row.invoicedOn, paidOn: row.paidOn }),
       readyPct,
       chapters: own.map(({ code, name, totalCents: total, progressPct }) => ({
@@ -439,7 +438,7 @@ function toHitos(
       actaSignedOn: row.actaSignedOn,
       invoicedOn: row.invoicedOn,
       invoiceNumber: row.invoiceNumber,
-      dueOn: dueFrom ? paymentDueOn(dueFrom) : null,
+      dueOn: hitoDueOn(row),
       paidOn: row.paidOn,
       paidAmountCents: row.paidAmountCents,
       collectedCents,
@@ -605,14 +604,13 @@ export async function loadObraSummaries(tenantId: string, projectIds: string[]) 
       // As `toHitos`: its chapters in the contract, in budget order.
       const hitos: HitoSummary[] = rows.map((row) => {
         const mapped = new Set((codes.get(row.id) ?? []).map((c) => c.chapterCode));
-        const dueFrom = row.actaSignedOn ?? row.invoicedOn;
         return {
           id: row.id,
           pctBp: row.pctBp,
           chapters: costChapters.filter((c) => mapped.has(c.code)).map(({ code }) => ({ code })),
           invoicedOn: row.invoicedOn,
           paidOn: row.paidOn,
-          dueOn: dueFrom ? paymentDueOn(dueFrom) : null,
+          dueOn: hitoDueOn(row),
         };
       });
       const obra = {

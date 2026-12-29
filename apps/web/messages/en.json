@@ -81,8 +81,8 @@
     "sales": "Sales",
     "salesTabs": {
       "invoices": "Invoices and collections",
-      "contracts": "Contracts",
-      "customers": "Customers"
+      "customers": "Customers",
+      "label": "Sales sections"
     },
     "management": "Management",
     "managementTabs": {
@@ -262,7 +262,7 @@
       "reasons": {
         "to_invoice": "{count, plural, one {# milestone to invoice} other {# milestones to invoice}}",
         "collection_overdue": "{count, plural, one {# milestone payment overdue} other {# milestone payments overdue}}",
-        "supplier_overdue": "{count, plural, one {# supplier invoice overdue} other {# supplier invoices overdue}} ({amount})",
+        "supplier_overdue": "{count, plural, one {# supplier invoice overdue} other {# supplier invoices overdue}}",
         "late_deliveries": "{count, plural, one {# material delivery late} other {# material deliveries late}}",
         "documents": "{count, plural, one {# CAE document alert} other {# CAE document alerts}}"
       }
@@ -591,7 +591,7 @@
     },
     "payments": {
       "title": "Sales",
-      "summary": "Payment plan H0–H9 · {total} · fixed price · due 5 business days after the acta",
+      "summary": "Payment plan H0–H9 · {total} · fixed price · due 5 business days after the invoice",
       "noBudget": "No accepted budget: amounts show once a revision is accepted.",
       "editPlan": "Edit % and chapters",
       "collected": "Collected",
@@ -611,8 +611,7 @@
       "total": "TOTAL PLAN H0–H9",
       "pctWarning": "The percentages add up to {pct}, not 100 %.",
       "pipelineLabel": "Each milestone:",
-      "pipeline": "Pending → Milestone reached — request invoice (the technician marks it: Administration sees it in Sales › Invoices and collections) → Invoice issued (partly collected too) → Payment received (the full amount with VAT collected)",
-      "checks": "Checks {done}/{total}",
+      "pipeline": "Pending → Milestone reached — request invoice (the technician marks it: Administration sees it in Sales › Invoices and collections) → Invoice issued (partly collected too) → Payment received (the full amount collected)",
       "due": "Due {date}",
       "paidOn": "{date}",
       "ready": "{pct} % ready",
@@ -631,37 +630,17 @@
     },
     "hito": {
       "label": "{ref} · Milestone {code} · {pct}",
-      "summary": "Invoiced: {moment} · {amount} + VAT {vat} = {total}",
+      "summary": "Invoiced: {moment} · {amount}",
       "registerPayment": "Record payment",
       "edit": "Edit milestone",
-      "steps": {
-        "active": "In progress",
-        "ready": "Ready for acta",
-        "signed": "Acta signed",
-        "invoiced": "Invoiced",
-        "paid": "Paid"
-      },
       "stepDue": "Due {date}",
-      "conditions": "Conditions for the acta",
-      "addCheck": "Add",
-      "newCheck": "New condition",
-      "deleteCheck": "Remove “{label}”",
-      "photosChosen": "Acta photos chosen",
-      "actaTitle": "Photo acta of conformity",
-      "choosePhotos": "Choose photos",
-      "uploadActa": "Upload signed acta",
       "replace": "Replace",
       "remove": "Remove",
-      "actaFile": "Acta of conformity {code} (signed)",
-      "actaSigned": "Signed on {date}",
-      "noActa": "The signed acta hasn't been uploaded yet.",
-      "noActaPhotos": "No photos chosen yet.",
-      "signedOn": "Signed on",
       "invoiceTitle": "Invoice",
       "uploadInvoice": "Upload invoice",
       "invoiceFile": "Invoice {code}",
       "invoiceIssued": "Issued {date} · {amount} incl. VAT",
-      "dueNote": "Due {date}: 5 business days after the acta (contract cl. 2).",
+      "dueNote": "Due {date}: 5 business days after the invoice.",
       "noInvoice": "The invoice hasn't been uploaded yet.",
       "invoiceDate": "Invoice date",
       "file": "PDF file",
@@ -670,11 +649,6 @@
       "uploading": "Uploading…",
       "cancel": "Cancel",
       "removeDialog": {
-        "acta": {
-          "title": "Remove the signed acta of {code}?",
-          "description": "The milestone is left without a signed acta, in the portal and in the client's app. The PDF is kept and the removal is recorded in the milestone's history.",
-          "confirm": "Remove acta"
-        },
         "invoice": {
           "title": "Remove the invoice of {code}?",
           "description": "The milestone no longer shows as invoiced, in the portal and in the client's app. The PDF is kept and the removal is recorded in the milestone's history.",
@@ -689,14 +663,6 @@
         "description": "The payment of {amount} on {date} is cancelled: it no longer counts as collected, in the portal and in the client's app. The payment and its proof are kept and the cancellation stays in the milestone's history.",
         "confirm": "Cancel payment"
       },
-      "appTitle": "In the client's app",
-      "appText": "They see it as “{status}”: amount with VAT, due date, the acta's photos, the signed acta and the invoice.",
-      "contractTitle": "Contract",
-      "contractText": "Two consecutive overdue milestones let the builder end the contract (clause “Resolución del Contrato”).",
-      "pickerTitle": "Acta photos",
-      "pickerSave": "Save selection",
-      "pickerEmpty": "The project has no photos yet. Upload them on the Photos tab.",
-      "pickPhoto": "Photo of {date}",
       "editTitle": "Edit milestone",
       "name": "Name",
       "pct": "% of the budget",
@@ -747,8 +713,7 @@
       "salesRequested": "On Administration's list to invoice since {date}. You can put it back to «Pending» while its invoice isn't recorded.",
       "salesPendingHint": "Choose «Milestone reached — request invoice» once it can be invoiced: Administration will see it in Sales › Invoices and collections.",
       "salesPendingReadOnly": "The technician marks it once it can be invoiced.",
-      "salesLocked": "With its invoice recorded it no longer goes back to «Pending».",
-      "invoiceOnSigning": "Invoiced when the contract is signed (confirming the signatures in Sales › Contracts puts it on the list to invoice)"
+      "salesLocked": "With its invoice recorded it no longer goes back to «Pending»."
     },
     "errors": {
       "missing_fields": "Fill in the required fields.",
@@ -1654,15 +1619,14 @@
       "done": "Reviewed",
       "all": "View all {count} items →",
       "totalTitle": "Total of the copied budget",
-      "totalDetail": "The document gives {document}; its copied line items add up to {copied} at its prices; the draft, {draft} in chapters 01–19. All without VAT; chapter 20 (contingency) comes on top.",
-      "totalNoDocument": "The document gives no total; its copied line items add up to {copied} at its prices; the draft, {draft} in chapters 01–19. All without VAT; chapter 20 (contingency) comes on top.",
+      "totalDetail": "The document gives {document}; its copied line items add up to {copied} at its prices; the draft, {draft} in chapters 01–19. Chapter 20 (contingency) comes on top.",
+      "totalNoDocument": "The document gives no total; its copied line items add up to {copied} at its prices; the draft, {draft} in chapters 01–19. Chapter 20 (contingency) comes on top.",
       "unmappedDetail": "It fits no FRAMER chapter: it is in {chapter}. In the document: {source}.",
       "incompleteDetail": "The document gives no quantity or price for it: it is at 0."
     },
     "kpis": {
       "work": "Works price",
       "workHint": "Cost {cost} · {count, plural, one {# line item} other {# line items}}",
-      "withVat": "With VAT {rate}: {total}",
       "contract": "Contract with the chosen optional items: {amount}",
       "profit": "Industrial profit",
       "overhead": "Associated costs",
@@ -1696,13 +1660,13 @@
       "offAverage": "off average",
       "up": "★ above",
       "down": "▼ below",
-      "total": "TOTAL PEC (ex VAT) · Rev.{number}",
-      "vatNote": "Each chapter's amount includes its share of the associated costs and industrial profit, as in the PDF. VAT {rate}: {vat} · Total with VAT: {total}.",
+      "total": "TOTAL PEC · Rev.{number}",
       "costTotal": "Construction cost (chapters 01–20)",
       "costTotalNote": "Construction measures cost without chapter 20 ({amount}): it is the contingency reserve.",
       "overhead": "Associated costs · {pct} of the selling price",
       "profit": "Industrial profit · {pct} of the selling price",
-      "rounding": "Unit prices rounded to the cent"
+      "rounding": "Unit prices rounded to the cent",
+      "priceNote": "Each chapter's amount includes its share of the associated costs and industrial profit, as in the PDF."
     },
     "options": {
       "summaryTitle": "Optional line items",
@@ -1926,8 +1890,7 @@
     },
     "issue": {
       "title": "Issue Rev.{number} to the client",
-      "pec": "PEC (ex VAT)",
-      "withVat": "With VAT",
+      "pec": "PEC",
       "contents": "Contents",
       "contentsValue": "20 ch. · {lines} items · {options} opt.",
       "openChecks": "{count, plural, one {# AI warning is still unreviewed.} other {# AI warnings are still unreviewed.}}",
@@ -1972,8 +1935,7 @@
       },
       "pec": "PEC Rev.{number} · 20 chapters",
       "chosenOptions": "Chosen optional items",
-      "contract": "Contract price (ex VAT)",
-      "withVat": "With VAT {rate}",
+      "contract": "Contract price",
       "signed": "Signed budget",
       "signedHint": "PDF, optional · saved in Documents",
       "signedTitle": "Budget {reference} · Rev.{number} · signed",
@@ -2200,7 +2162,7 @@
         "lapsed": "Asked on {date}: closed"
       },
       "reason": "The client's reason: “{reason}”",
-      "amounts": "Contract {before} → {after} (difference {difference}), excl. VAT",
+      "amounts": "Contract {before} → {after} (difference {difference})",
       "pdf": "PDF they saw",
       "message": "Message: “{message}”",
       "withdraw": "Withdraw",
@@ -2218,7 +2180,7 @@
         "messagePlaceholder": "For example: here is the revision with the pool we talked about.",
         "messageHint": "Up to 1,000 characters.",
         "options": "Optional items proposed as chosen",
-        "contract": "Contract with Rev.{number} (excl. VAT)",
+        "contract": "Contract with Rev.{number}",
         "shows": "What the client sees is fixed when you ask. Issuing a later revision, or registering the acceptance or the rejection by hand, closes the request.",
         "cancel": "Cancel",
         "sending": "Sending…",
@@ -3213,8 +3175,7 @@
         "paymentDays": "{days, plural, one {# day} other {# days}} from the invoice",
         "retention": "Retention",
         "retentionValue": "{pct} guarantee",
-        "noRetention": "No retention",
-        "vat": "VAT"
+        "noRetention": "No retention"
       },
       "registerInvoice": "Record invoice",
       "documents": {
@@ -3343,7 +3304,7 @@
       "chapterPlanned": "Chapter {code} planned {range}",
       "datesNote": "These are the supplier's dates: they don't change the works' dates.",
       "linesTitle": "3 · Lines",
-      "linesHint": "Tick the lines it covers and how much of each. Amounts excl. VAT.",
+      "linesHint": "Tick the lines it covers and how much of each.",
       "chapter": "Chapter",
       "elsewhere": "Also in the order:",
       "elsewhereChapter": "{count, plural, one {# line} other {# lines}} of {code}",
@@ -3389,8 +3350,6 @@
       "paymentDaysHint": "From the invoice date; empty = 30",
       "retention": "Guarantee retention (%)",
       "retentionHint": "Taken off each payment until the guarantee ends",
-      "vatKind": "Its invoices' VAT",
-      "vatDefault": "By type ({vat})",
       "firstDocument": "Order or contract",
       "supplierOptionalHint": "Optional: the supplier the site suggests. Pick it again to leave it to the office."
     },
@@ -3545,7 +3504,7 @@
       },
       "due": {
         "title": "{count, plural, one {# invoice overdue or due in the next 7 days.} other {# invoices overdue or due in the next 7 days.}}",
-        "item": "{number} from {supplier} ({amount})",
+        "item": "{number} from {supplier}",
         "overdue": "was due on {date}",
         "dueOn": "due on {date}",
         "byAdmin": "Administration pays them.",
@@ -3562,7 +3521,7 @@
     },
     "milestones": {
       "title": "Contract payment milestones",
-      "hint": "The invoicing schedule agreed with the supplier. It splits the order's amount; it adds nothing to the budget. Each invoice goes to one milestone. Amounts excl. VAT.",
+      "hint": "The invoicing schedule agreed with the supplier. It splits the order's amount; it adds nothing to the budget. Each invoice goes to one milestone.",
       "none": "No milestones: invoices are recorded freely against the order.",
       "define": "Set milestones",
       "edit": "Edit milestones",
@@ -3595,11 +3554,8 @@
       "milestone": "Milestone",
       "issuedOn": "Date",
       "dueOn": "Due",
-      "base": "Base",
-      "payable": "To pay",
-      "paid": "Paid",
-      "state": "Status",
-      "note": "Each invoice's amounts; \"To pay\" takes off the guarantee retention."
+      "base": "Amount",
+      "state": "Status"
     },
     "invoices": {
       "eyebrow": "Purchasing · all projects",
@@ -4487,26 +4443,10 @@
     }
   },
   "sales": {
-    "tabs": {
-      "label": "Sales sections",
-      "invoices": "Invoices and collections",
-      "contracts": "Contracts",
-      "customers": "Customers"
-    },
-    "errors": {
-      "generic": "It could not be saved. Try again.",
-      "not_accepted": "The project has no budget revision marked as accepted.",
-      "missing_file": "The file, or the signed copy, is missing.",
-      "invalid_file_type": "Unexpected file type: Word (.docx) for a version, PDF for the signed copy and annexes.",
-      "file_too_large": "The file is over 4 MB.",
-      "missing_fields": "Confirm both signatures.",
-      "forbidden": "You are not allowed to do this.",
-      "not_found": "Not found."
-    },
     "invoiceable": {
       "eyebrow": "Sales",
       "title": "Invoices and collections",
-      "description": "Milestones to invoice, every project: those the technician marked «Milestone reached — request invoice» (or the deposit, once the contract is signed). The invoice and the payments are recorded on the milestone's page.",
+      "description": "Milestones to invoice, every project: those the technician marked «Milestone reached — request invoice». The invoice and the payments are recorded on the milestone's page.",
       "count": "{count, plural, one {# milestone to invoice} other {# milestones to invoice}}",
       "none": "No milestones to invoice.",
       "obra": "Project",
@@ -4515,7 +4455,6 @@
       "amount": "Amount",
       "metOn": "On the list",
       "state": "Status",
-      "met": "Milestone reached — request invoice",
       "footnote": "A milestone on the list neither creates nor sends the invoice: Administration issues it and records it with its number, date and PDF. Payments, partial or not, with their proof.",
       "source": {
         "chapters": "{date} · its last chapter finished",
@@ -4528,69 +4467,10 @@
       "withdrawnTitle": "{count, plural, one {# milestone put back to «Pending»} other {# milestones put back to «Pending»}}",
       "withdrawnHint": "The technician took them off the list to invoice. Mark each as seen once you have taken it into account.",
       "withdrawnOn": "Put back on {date} · {name}",
-      "seen": "Seen"
-    },
-    "contracts": {
-      "eyebrow": "Sales",
-      "title": "Contracts",
-      "description": "Contracts with the client, generated from the budget revision the technician marked as accepted.",
-      "search": "Search by project, client or address",
-      "status": "Status",
-      "allStates": "All statuses",
-      "state": {
-        "to_generate": "To generate",
-        "pending_signature": "Awaiting signature",
-        "signed": "Signed",
-        "no_revision": "No accepted revision"
-      },
-      "obra": "Project",
-      "client": "Client",
-      "acceptedRevision": "Accepted revision",
-      "amount": "Amount",
-      "revision": "R{number}",
-      "noRevision": "No accepted revision",
-      "generate": "Generate contract",
-      "open": "Open contract",
-      "none": "No projects with an accepted revision or a contract.",
-      "footnote": "“Generate contract” only works once the technician has marked a revision as accepted. A later revision never changes a contract: changes come as annexes."
-    },
-    "contract": {
-      "back": "Contracts",
-      "eyebrow": "Contract · {ref}",
-      "summary": "{address} · revision R{number}",
-      "status": {
-        "pending_signature": "Awaiting signature",
-        "signed": "Signed"
-      },
-      "files": "Contract file",
-      "downloadWord": "Download the current Word",
-      "kind": {
-        "word": "Word v{version}",
-        "signed": "Signed v{version}",
-        "annex": "Annex {version}"
-      },
-      "filesHint": "Every file is a new version: nothing is overwritten or deleted, and all can be downloaded. The newest Word and signed copy are the current ones; each annex is a document of its own. The first Word comes from a provisional template until the corporate one is supplied.",
-      "current": "current",
-      "superseded": "earlier",
-      "uploadKind": "What you upload",
-      "kinds": {
-        "word": "Corrected version (Word)",
-        "signed": "Copy signed by both parties (PDF)",
-        "annex": "Annex (PDF)"
-      },
-      "file": "File",
-      "note": "Note (why it changes)",
-      "upload": "Upload",
-      "uploading": "Uploading…",
-      "signatures": "Signature check",
-      "needSigned": "Upload the copy signed by both parties to check the signatures.",
-      "companySigned": "The company's signature is there",
-      "clientSigned": "The client's signature is there",
-      "confirmSigned": "Confirm “Signed”",
-      "pendingSignatures": "Waiting for Administration to check the signatures.",
-      "signedBy": "Signatures checked by {name} on {date}.",
-      "hitos": "The revision's payment milestones",
-      "hitosHint": "As they are in the accepted revision."
+      "seen": "Seen",
+      "process": "Process invoice",
+      "view": "View milestone",
+      "action": "Action"
     }
   },
   "remittances": {

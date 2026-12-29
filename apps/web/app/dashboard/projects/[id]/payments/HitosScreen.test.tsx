@@ -28,7 +28,7 @@ describe("HitosScreen", () => {
     renderScreen();
 
     expect(screen.getByRole("heading", { name: "Ventas" })).toBeInTheDocument();
-    expect(screen.getByText("Cobrado").parentElement).toHaveTextContent("53.784,60 €");
+    expect(screen.getAllByText("Cobrado")[0]!.parentElement).toHaveTextContent("53.784,60 €");
     const invoiced = screen.getByText("Facturado, pendiente de cobro").parentElement!;
     expect(within(invoiced).getByText("67.230,75 €")).toBeInTheDocument();
     expect(screen.getByText("H3 · vence el 1 oct 2026")).toBeInTheDocument();
@@ -40,7 +40,7 @@ describe("HitosScreen", () => {
     expect(within(row).getByText("13 %")).toBeInTheDocument();
     // The técnico's selector, while its invoice isn't registered.
     expect(within(row).getByRole("combobox", { name: "Estado de H4 en Ventas" })).toHaveValue("pending");
-    expect(within(row).getByText("Comprobaciones 0/1")).toBeInTheDocument();
+    expect(within(row).queryByText(/Comprobaciones/)).not.toBeInTheDocument();
     expect(within(row).getByText("69 % listo")).toBeInTheDocument();
 
     const h3 = table.getByRole("link", { name: "Estructura Steel Frame" }).closest("[role=row]") as HTMLElement;
@@ -48,12 +48,13 @@ describe("HitosScreen", () => {
     expect(within(h3).getByText("Factura emitida")).toBeInTheDocument();
     expect(within(h3).getByText("Vence 1 oct 2026")).toBeInTheDocument();
     expect(within(h3).getByRole("link", { name: "PDF" })).toHaveAttribute("href", "/api/v1/projects/p-1/hitos/hito-h3/files/invoice");
-    // Collected and outstanding, with VAT.
-    expect(table.getByText("Cobrado · IVA incl.")).toBeInTheDocument();
-    expect(within(h3).getByText("73.953,83 €")).toBeInTheDocument();
+    // Collected and outstanding without VAT, like every amount under Proyectos: H3 owes its whole amount.
+    expect(table.getByRole("columnheader", { name: "Cobrado" })).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent("IVA");
+    expect(within(h3).getAllByText("67.230,75 €")).toHaveLength(2);
     const h0 = table.getByRole("link", { name: "Señal de reserva" }).closest("[role=row]") as HTMLElement;
     expect(within(h0).getByText("Pago realizado")).toBeInTheDocument();
-    expect(within(h0).getByText("24.651,28 €")).toBeInTheDocument();
+    expect(within(h0).getAllByText("22.410,25 €")).toHaveLength(2);
     // The fixture's plan adds up to 40 %.
     expect(screen.getByText("Los porcentajes suman 40 %, no el 100 %.")).toBeInTheDocument();
   });

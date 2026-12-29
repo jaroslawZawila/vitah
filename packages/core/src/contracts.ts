@@ -14,6 +14,7 @@ import {
   users,
 } from "@repo/db";
 import { projectClientNames, projectIdentity } from "./budget-identity";
+import { markChanged } from "./changes";
 import { requireAdministration, type Ctx } from "./context";
 import { requestSigningInvoices } from "./hitos";
 import {
@@ -523,5 +524,7 @@ export async function confirmSigned(ctx: Ctx, contractId: string, input: Record<
     // H0 («Señal de reserva», billed at signing) goes on Ventas' list to invoice.
     await requestSigningInvoices(tx, ctx, contract.projectId, obra, names.get(contract.projectId) ?? null);
   });
+  // The hitos put on the list show as reached in the app.
+  await markChanged(ctx.tenantId, found.projectId, ["obra"]);
   return { contractId };
 }

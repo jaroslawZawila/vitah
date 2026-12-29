@@ -108,8 +108,8 @@ export async function seedBudget(
 }
 
 /**
- * `files: false` leaves out the acta and invoice PDFs (H2 is then only paid,
- * H3 ready for its acta), for when no Blob store is configured.
+ * `files: false` leaves out the invoices' PDFs (H2 is then only paid, H3
+ * reached), for when no Blob store is configured.
  */
 export async function seedObra(ctx: Ctx, projectId: string, { files = true } = {}) {
   const { revisionId } = await seedBudget(ctx, projectId);
@@ -126,17 +126,11 @@ export async function seedObra(ctx: Ctx, projectId: string, { files = true } = {
 
   const plan = await hitos.listHitos(ctx, projectId);
   const hito = (code: string) => plan.find((h) => h.code === code)!;
-  for (const check of hito("H1").checks) {
-    await hitos.updateCheck(ctx, projectId, check.id, { done: true });
-  }
   await hitos.registerPayment(ctx, projectId, hito("H0").id, { paidOn: "2026-02-03" });
   await hitos.registerPayment(ctx, projectId, hito("H1").id, { paidOn: "2026-04-20" });
   if (files) {
     for (const [code, date] of [["H2", "2026-07-20"], ["H3", "2026-09-24"]] as const) {
-      for (const kind of ["acta", "invoice"] as const) {
-        const file = pdf(`${kind === "acta" ? "Acta" : "Factura"} ${code}`);
-        await hitos.uploadHitoFile(ctx, projectId, hito(code).id, kind, { file, date });
-      }
+      await hitos.uploadHitoFile(ctx, projectId, hito(code).id, "invoice", { file: pdf(`Factura ${code}`), date });
     }
   }
   await hitos.registerPayment(ctx, projectId, hito("H2").id, { paidOn: "2026-07-24" });
