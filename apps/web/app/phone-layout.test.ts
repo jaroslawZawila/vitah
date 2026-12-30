@@ -1,4 +1,4 @@
-// Guards two rules of the portal's phone layout (CLAUDE.md, "Mobile-first responsive design").
+// Guards three rules of the portal's phone layout (CLAUDE.md, "Mobile-first responsive design").
 //
 // 1. A strip that scrolls sideways is positioned (`relative`). An `sr-only` or absolutely positioned child is
 //    otherwise placed against the page, escapes the strip's clip and makes the whole page scroll sideways: one
@@ -6,6 +6,8 @@
 //    A strip left unpositioned on purpose says why in a `scroll-ok:` comment just above it.
 // 2. The classes that make a text link 44 px tall for a finger are written once, in
 //    `app/dashboard/components/touch.ts` (`touchLink`), and used from there, so the rule cannot drift.
+// 3. A strip of tabs or chips uses `strip-x` (globals.css), never `overflow-x-auto`, which also lets it scroll up and
+//    down: a tab one pixel lower than its strip gave Presupuesto and Obra a vertical scrollbar. Only tables use it.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,7 +27,7 @@ const files = ["app", "components"].flatMap((d) => sources(join(root, d)));
 
 /** The class strings of a source that make a sideways scroller, with the line each starts on. */
 function scrollers(source: string): { line: number; classes: string; excused: boolean }[] {
-  return [...source.matchAll(/(["'`])((?:(?!\1)[^\n])*\boverflow-(?:x-)?auto\b(?:(?!\1)[^\n])*)\1/g)].map((m) => {
+  return [...source.matchAll(/(["'`])((?:(?!\1)[^\n])*\b(?:overflow-(?:x-)?auto|strip-x)\b(?:(?!\1)[^\n])*)\1/g)].map((m) => {
     const before = source.slice(0, m.index);
     const line = before.split("\n").length;
     // The comment block directly above the string's statement may excuse it.
@@ -51,6 +53,15 @@ describe("phone layout guards", () => {
         .map((s) => `${relative(root, f)}:${s.line}: ${s.classes}`),
     );
     expect(loose).toEqual([]);
+  });
+
+  it("keeps `overflow-x-auto` to the tables: a strip of tabs or chips is a `strip-x`", () => {
+    const users = files.filter((f) => /\boverflow-(?:x-)?(?:auto|scroll)\b/.test(readFileSync(f, "utf8"))).map((f) => relative(root, f));
+    expect(users.sort()).toEqual([
+      "app/dashboard/projects/[id]/components/obra/classes.ts", // `table`
+      "app/dashboard/ventas/facturas/InvoiceableScreen.tsx",
+      "components/ui/table.tsx",
+    ]);
   });
 
   it("writes the touch-link classes once, in touch.ts", () => {

@@ -152,7 +152,9 @@ mockups don't cover, extend the same visual language. Concept B on the canvas wa
   `app/phone-layout.test.ts` fails when `touchLink`'s classes are pasted elsewhere. Mouse users keep the desktop's density
 - No horizontal scroll at any viewport width. A strip that scrolls sideways (`overflow-x-auto`) is `relative`: an
   `sr-only` or absolute child of an unpositioned one escapes its clip and widens the whole page
-  (`app/phone-layout.test.ts` fails without it, or without a `scroll-ok:` comment saying why)
+  (`app/phone-layout.test.ts` fails without it, or without a `scroll-ok:` comment saying why). Tabs and chips scroll with
+  `strip-x` (`globals.css`: sideways only, no scrollbar), never `overflow-x-auto`, which is for tables; underlined tabs
+  take their classes from `app/dashboard/components/tab-strip.ts`
 - Below `md` (768px) a wide table is never the phone's only view. Either the same table reflows into cards
   (`max-md:` classes on its rows and cells, each figure named with `phoneLabel`; `phoneFigures` and `phoneLine` in
   `app/dashboard/components/phone-table.ts` are the two usual arrangements): use this when the rows hold inputs or state, so there is one set of

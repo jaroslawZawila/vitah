@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import type { BudgetRevision, BudgetRevisionSummary } from "@repo/core/contract";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { tabCurrent, tabItem, tabStrip } from "../../../../components/tab-strip";
 import { useActiveInView } from "../../../../components/useActiveInView";
 import { useObraFormat } from "../obra/format";
 import Stepper, { type Step } from "../obra/Stepper";
@@ -135,16 +136,13 @@ export default function BudgetFrame({
       {banner}
 
       {/* `relative` keeps anything absolute inside the strip, which clips it. */}
-      <nav ref={tabsRef} aria-label={t("tabs.label")} className="relative -mx-1 flex gap-0.5 overflow-x-auto border-b px-1 max-sm:-order-1">
+      <nav ref={tabsRef} aria-label={t("tabs.label")} className={cn(tabStrip, "max-sm:-order-1")}>
         {BUDGET_TABS.map((key) => (
           <Link
             key={key}
             href={budgetHref(projectId, TAB_PATH[key], revisionParam)}
             aria-current={key === tab ? "page" : undefined}
-            className={cn(
-              "-mb-px inline-flex min-h-11 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-sm font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground",
-              key === tab && "border-primary text-foreground",
-            )}
+            className={cn(tabItem, key === tab && tabCurrent)}
           >
             {t(`tabs.${key}`)}
             {counts[key] !== undefined && (

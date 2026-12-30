@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { tabCurrent, tabItem, tabStrip } from "../../../components/tab-strip";
 import { useActiveInView } from "../../../components/useActiveInView";
 import { COMPANY_TABS, type CompanyTab } from "./tabs";
 
@@ -23,7 +24,7 @@ export default function CompanyTabs({
   const strip = useRef<HTMLDivElement>(null);
   useActiveInView(strip, tab);
   return (
-    <div ref={strip} role="tablist" aria-label={t("label")} className="relative -mx-1 flex gap-0.5 overflow-x-auto border-b px-1">
+    <div ref={strip} role="tablist" aria-label={t("label")} className={tabStrip}>
       {tabs.map((key) => {
         const on = key === tab;
         return (
@@ -35,10 +36,7 @@ export default function CompanyTabs({
             aria-selected={on}
             aria-controls={`panel-${key}`}
             onClick={() => onChange(key)}
-            className={cn(
-              "-mb-px inline-flex min-h-11 flex-none items-center gap-1.5 border-b-2 border-transparent px-3.5 text-sm font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground",
-              on && "border-primary text-foreground",
-            )}
+            className={cn(tabItem, on && tabCurrent)}
           >
             {t(key)}
             {counts[key] !== undefined && (

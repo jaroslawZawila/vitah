@@ -92,7 +92,7 @@ const navLinkClass = (active: boolean) =>
  * scroll-ok: not positioned on purpose, so the second row under it anchors to the bar and is not clipped by the strip;
  * every badge's hidden text sits in a positioned link instead.
  */
-const stripClass = "max-lg:overflow-x-auto max-lg:[scrollbar-width:none]";
+const stripClass = "max-lg:strip-x";
 
 /**
  * Below `lg`, the top bar's second row (a project's tabs, or Subcontratas', Compras', Ventas' or Gerencia's pages). It is

@@ -71,7 +71,7 @@ export default function LinesView({
     <div className="flex flex-col gap-4.5 xl:flex-row xl:items-start">
       <nav aria-label={t("chapters")} className={cn(cardVariants(), "gap-0.5 p-2.5 xl:w-[240px] xl:flex-none")}>
         <span className="eyebrow px-2.5 pt-1.5 pb-2">{t("chapters")}</span>
-        <div className="relative flex gap-1 overflow-x-auto xl:flex-col xl:overflow-visible">
+        <div className="strip-x relative flex gap-1 md:flex-wrap xl:flex-col xl:flex-nowrap xl:overflow-visible">
           {revision.chapters.map((c) => (
             <Link
               key={c.id}

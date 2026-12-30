@@ -225,6 +225,20 @@
   color: var(--muted-foreground);
 }
 
+/*
+ * A strip of tabs or chips that scrolls sideways where it doesn't fit (by touch or trackpad), and only sideways: it
+ * shows no bar, and never scrolls up and down. `overflow-x: auto` alone turns `overflow-y` into `auto` too, so one
+ * pixel of a child outside the strip is enough for a vertical scrollbar. Give it a position (phone-layout.test.ts).
+ */
+@utility strip-x {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Figures: money, quantities, percentages, codes; at the size of the text around them. */
 @utility num {
   font-family: var(--font-mono);

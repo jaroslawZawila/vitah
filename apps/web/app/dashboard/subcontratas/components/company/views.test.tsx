@@ -194,7 +194,7 @@ describe("CompanyTabs", () => {
 
   it("scrolls sideways within itself on a phone, clipping anything absolute inside it", () => {
     wrap(<CompanyTabs tab="documentos" counts={{}} onChange={() => {}} />);
-    expect(screen.getByRole("tablist")).toHaveClass("relative", "overflow-x-auto");
+    expect(screen.getByRole("tablist")).toHaveClass("relative", "strip-x");
   });
 });
 

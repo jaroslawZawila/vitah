@@ -18,7 +18,7 @@ export default function Segmented<K extends string>({
     <div
       role="group"
       aria-label={label}
-      className={cn("relative inline-flex max-w-full gap-0.5 overflow-x-auto rounded-[10px] border bg-raise p-[3px]", className)}
+      className={cn("strip-x relative inline-flex max-w-full gap-0.5 rounded-[10px] border bg-raise p-[3px]", className)}
     >
       {options.map((option) => (
         <button

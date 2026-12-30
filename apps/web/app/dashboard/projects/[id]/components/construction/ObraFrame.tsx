@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import type { ObraStage } from "@repo/core/contract";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { tabCurrent, tabItem, tabStrip } from "../../../../components/tab-strip";
 import { useActiveInView } from "../../../../components/useActiveInView";
 import { Dot } from "./pills";
 
@@ -106,7 +107,7 @@ export default function ObraFrame({
       </header>
 
       {/* `relative`: the count's screen-reader text (absolute) stays inside the strip, which clips it. */}
-      <nav ref={tabs} aria-label={t("label")} className="relative -mx-1 flex gap-1 overflow-x-auto border-b px-1 max-sm:-order-1">
+      <nav ref={tabs} aria-label={t("label")} className={cn(tabStrip, "max-sm:-order-1")}>
         {OBRA_TABS.map((tab) => {
           const on = tab === current;
           return (
@@ -114,10 +115,7 @@ export default function ObraFrame({
               key={tab}
               href={obraHref(projectId, tab)}
               aria-current={on ? "page" : undefined}
-              className={cn(
-                "-mb-px inline-flex min-h-11 flex-none items-center gap-[7px] border-b-2 border-transparent px-3.5 text-[14px] font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground",
-                on && "border-primary font-semibold text-foreground",
-              )}
+              className={cn(tabItem, on && tabCurrent)}
             >
               {t(tab)}
               {tab === "issues" && header.openIssues > 0 && (

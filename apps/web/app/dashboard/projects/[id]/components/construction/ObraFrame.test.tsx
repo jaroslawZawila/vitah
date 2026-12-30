@@ -46,7 +46,7 @@ describe("ObraFrame", () => {
     renderFrame();
     const nav = screen.getByRole("navigation", { name: "Secciones de obra" });
     // `sr-only` is absolute: the strip that scrolls must be its containing block to clip it.
-    expect(nav).toHaveClass("relative", "overflow-x-auto");
+    expect(nav).toHaveClass("relative", "strip-x");
     expect(within(nav).getByText(/abiertas/)).toHaveClass("sr-only");
   });
 
