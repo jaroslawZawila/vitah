@@ -19,7 +19,6 @@ import { Field, FormMessage } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useFormat } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { useConfirm } from "../../../components/useConfirm";
 import ProjectDownloadDialog from "./ProjectDownloadDialog";
 
@@ -29,8 +28,8 @@ function toInputDate(date: Date | null): string {
 }
 
 /**
- * `canEdit`: admins and managers. An admin also gets the "⋯" menu: download the whole project, or delete it (both
- * admins only in core). On a phone "Editar" goes in it too.
+ * What can be done to the project is in its "⋯" menu. `canEdit` (admins and managers): change its data. `isAdmin`: also
+ * download the whole project, or delete it (both admins only in core).
  */
 export default function ProjectHeader({
   project,
@@ -147,35 +146,34 @@ export default function ProjectHeader({
             {project.address}
           </div>
         </div>
-        <div className="flex flex-none gap-2">
-          {canEdit && (
-            <Button type="button" variant="outline" className={cn(isAdmin && "max-sm:hidden")} onClick={() => setEditing(true)}>
-              {t("edit")}
-            </Button>
-          )}
-          {isAdmin && (
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<Button type="button" variant="outline" size="icon" aria-label={t("more")} />}>
-                <Ellipsis aria-hidden />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem className="sm:hidden" onClick={() => setEditing(true)}>
-                  <Pencil aria-hidden />
-                  {t("editProject")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setDownloading(true)}>
-                  <Download aria-hidden />
-                  {t("download")}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive" onClick={handleDelete}>
-                  <Trash2 aria-hidden />
-                  {t("delete")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
+        {canEdit && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={<Button type="button" variant="outline" size="icon" className="flex-none" aria-label={t("more")} />}
+            >
+              <Ellipsis aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuItem onClick={() => setEditing(true)}>
+                <Pencil aria-hidden />
+                {t("edit")}
+              </DropdownMenuItem>
+              {isAdmin && (
+                <>
+                  <DropdownMenuItem onClick={() => setDownloading(true)}>
+                    <Download aria-hidden />
+                    {t("download")}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onClick={handleDelete}>
+                    <Trash2 aria-hidden />
+                    {t("delete")}
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
 
       <dl className="grid grid-cols-2 gap-3.5 border-t pt-3.5 sm:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">

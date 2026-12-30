@@ -817,8 +817,8 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
 
 ### A project's General tab
 
-- `dashboard/projects/[id]/page.tsx`, top to bottom: `ProjectHeader` (ref, address, dates; "Editar", and for admins the
-  "⋯" menu with the download and "Eliminar proyecto"; on a phone "Editar" goes in it), two low tiles (`CustomerTile`,
+- `dashboard/projects/[id]/page.tsx`, top to bottom: `ProjectHeader` (ref, address, dates, and the "⋯" menu:
+  "Editar proyecto" for admins and managers, the download and "Eliminar proyecto" for admins), two low tiles (`CustomerTile`,
   `SiteManagerTile` over `PersonTile`: a name, one detail and a pencil that opens a `Popover`; viewers don't see the site
   manager), then the process (`ObraStages`: below `md` only the current stage, the eight unfolded on demand)
 

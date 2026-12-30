@@ -271,7 +271,7 @@
   "projectDetailPage": {
     "backToProjects": "Volver a proyectos",
     "header": {
-      "edit": "Editar",
+      "edit": "Editar proyecto",
       "save": "Guardar",
       "cancel": "Cancelar",
       "delete": "Eliminar proyecto",
@@ -296,7 +296,6 @@
       "startShort": "Inicio",
       "endShort": "Entrega",
       "more": "Más acciones",
-      "editProject": "Editar proyecto",
       "download": "Descargar proyecto…"
     },
     "export": {

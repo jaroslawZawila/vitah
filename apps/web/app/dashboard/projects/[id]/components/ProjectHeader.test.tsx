@@ -56,6 +56,12 @@ beforeEach(() => {
   router.push.mockReset();
 });
 
+/** Picks an entry of the "⋯" menu. */
+async function choose(item: string) {
+  await userEvent.click(screen.getByRole("button", { name: "Más acciones" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: item }));
+}
+
 describe("ProjectHeader", () => {
   it("shows the ref, address and dates, with unset dates to be confirmed", () => {
     renderHeader();
@@ -70,7 +76,7 @@ describe("ProjectHeader", () => {
     vi.mocked(updateProject).mockResolvedValue({ success: true });
     renderHeader();
 
-    await userEvent.click(screen.getByRole("button", { name: "Editar" }));
+    await choose("Editar proyecto");
     const address = screen.getByLabelText("Dirección");
     expect(address).toHaveValue("Calle Mayor 1, Santander");
     expect(screen.getByLabelText("Fecha de inicio")).toHaveValue("2026-03-01");
@@ -97,7 +103,7 @@ describe("ProjectHeader", () => {
     vi.mocked(updateProject).mockResolvedValue({ error: "missing_fields" });
     renderHeader();
 
-    await userEvent.click(screen.getByRole("button", { name: "Editar" }));
+    await choose("Editar proyecto");
     await userEvent.clear(screen.getByLabelText("Dirección"));
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
@@ -107,11 +113,6 @@ describe("ProjectHeader", () => {
     expect(screen.getByLabelText("Dirección")).toBeInTheDocument();
     expect(router.refresh).not.toHaveBeenCalled();
   });
-
-  const choose = async (item: string) => {
-    await userEvent.click(screen.getByRole("button", { name: "Más acciones" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: item }));
-  };
 
   it("offers an admin the project's download, reading what it holds only then", async () => {
     const size = { files: 3, sizeBytes: 2048, parts: [{ files: 3, sizeBytes: 2048 }] };
@@ -135,12 +136,6 @@ describe("ProjectHeader", () => {
     renderHeader();
     await choose("Descargar proyecto…");
     expect(await screen.findByRole("alert")).toHaveTextContent("No se ha podido leer el contenido del proyecto.");
-  });
-
-  it("opens the edit form from the menu too (a phone has no button for it)", async () => {
-    renderHeader();
-    await choose("Editar proyecto");
-    expect(await screen.findByLabelText("Dirección")).toBeInTheDocument();
   });
 
   /** "⋯" › Eliminar proyecto: the dialog that asks. */
@@ -201,10 +196,10 @@ describe("ProjectHeader", () => {
 
   it("lets a manager edit but not download or delete", async () => {
     renderHeader({}, { canEdit: true, isAdmin: false });
-    expect(screen.queryByRole("button", { name: "Más acciones" })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Editar" }));
-
-    expect(screen.getByRole("button", { name: "Guardar" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Más acciones" }));
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(["Editar proyecto"]);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Editar proyecto" }));
+    expect(await screen.findByRole("button", { name: "Guardar" })).toBeInTheDocument();
   });
 });
