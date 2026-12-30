@@ -7,7 +7,7 @@ export type ObraOption = {
   ref: string;
   address: string;
   clientName: string | null;
-  /** Its stage, shown where the picker is the project's own strip. */
+  /** Its stage, shown beside the obra picked. */
   stage?: ObraStage;
 };
 

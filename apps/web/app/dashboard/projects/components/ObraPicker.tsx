@@ -11,23 +11,20 @@ import StagePill from "./StagePill";
 import { obraMatcher, type ObraOption } from "./obra-options";
 
 /**
- * Presentational: the bar at the top of a section that shows its obra and
- * picks another by code, client or address (a combobox: type, then arrows
- * and Enter, or a click; Escape closes the list, then clears). Choosing the
- * obra on screen just closes it. With its stage (a project's own strip), it
- * shows that too. On a phone it is one line, the obra's code and client, that
- * opens the search.
+ * Presentational: a form's bar that shows its obra and picks another by code,
+ * client or address (a combobox: type, then arrows and Enter, or a click;
+ * Escape closes the list, then clears). Choosing the obra on screen just
+ * closes it. With its stage, it shows that too. On a phone it is one line, the
+ * obra's code and client, that opens the search.
  */
 export default function ObraPicker({
   options,
   currentId,
   onSelect,
-  className,
 }: {
   options: ObraOption[];
   currentId: string;
   onSelect: (id: string) => void;
-  className?: string;
 }) {
   const t = useTranslations("obraPicker");
   const listId = useId();
@@ -55,12 +52,7 @@ export default function ObraPicker({
   }
 
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-2 rounded-xl border bg-card px-3.5 py-2.5 shadow-card max-sm:py-0 sm:flex-row sm:items-center sm:gap-4",
-        className,
-      )}
-    >
+    <div className="flex flex-col gap-2 rounded-xl border bg-card px-3.5 py-2.5 shadow-card max-sm:py-0 sm:flex-row sm:items-center sm:gap-4">
       {/* On a phone, one line naming the obra that opens the search (whose list shows its address). */}
       <button
         type="button"

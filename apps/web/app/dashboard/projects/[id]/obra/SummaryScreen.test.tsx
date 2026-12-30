@@ -32,7 +32,7 @@ describe("SummaryScreen", () => {
     renderScreen();
 
     expect(screen.getByRole("heading", { level: 1, name: "Obra" })).toBeInTheDocument();
-    // Its client and address are the strip's, above every tab.
+    // Its client and address are on the line above every tab (ProjectName).
     expect(screen.queryByText("Marta Ruiz Gómez")).not.toBeInTheDocument();
     expect(screen.getByText("004/2026 Rev.1 · aceptada")).toBeInTheDocument();
 

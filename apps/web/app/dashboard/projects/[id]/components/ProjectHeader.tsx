@@ -30,7 +30,7 @@ function toInputDate(date: Date | null): string {
 }
 
 /**
- * The General tab's header and the project's dates (its code, client, address and stage are the strip's, above). What
+ * The General tab's header and the project's dates (its code, client and address are on the line above). What
  * can be done to the project is in its "⋯" menu. `canEdit` (admins and managers): change its data. `isAdmin`: also
  * download the whole project, or delete it (both admins only in core).
  */

@@ -63,7 +63,7 @@ async function choose(item: string) {
 }
 
 describe("ProjectHeader", () => {
-  it("shows the dates, unset ones to be confirmed, and leaves the ref and address to the strip above", () => {
+  it("shows the dates, unset ones to be confirmed, and leaves the ref and address to the line above", () => {
     renderHeader();
 
     expect(screen.getByRole("heading", { level: 1, name: "General" })).toBeInTheDocument();

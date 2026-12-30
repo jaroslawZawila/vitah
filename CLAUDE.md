@@ -574,11 +574,11 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   this answer's `summary` (three tiles: contracted, deviation, invoiced) and `dueAlerts` over the project's list, read
   alone by `getProjectPurchaseFigures` (the same arithmetic, `purchaseFigures`; the budget's lines, the orders and the
   invoices only; `GET /api/v1/projects/:id/purchases/figures`). The by-line API (`…/purchases/lines`) is unchanged
-- Every tab of a project opens with the project strip (`[id]/components/ProjectStrip`, in the project's layout): its code,
-  client, address and stage, and an obra picker (`projects/components/ObraPicker` + `obra-options.ts`) that opens another
-  project on the same tab (`same-tab.ts`: a record's page goes to its list, `?vista=ofertas` is kept). Its data is core
-  `listObras` (`getObras`; id, ref, address, stage, client's name), not the project list. So no page under a project
-  repeats the project's code in its header. The rail's old Proyectos › "Compras de obra"
+- Every tab of a project says which one it is in one quiet line beside "Volver a Proyectos" (`[id]/components/ProjectName`,
+  in the project's layout; core `getObraName`): its code, client and address. So no page under a project repeats the
+  project's code in its header. No project switcher there (removed 2026-12-30): another project is opened from the
+  list. The obra picker (`projects/components/ObraPicker` + `obra-options.ts`, data core `listObras`) is only the
+  field that says which obra a new request for an offer is for. The rail's old Proyectos › "Compras de obra"
   (`dashboard/projects/compras`) redirects to the project list
 - Portal: the project tab (`projects/[id]/compras`) is the one list on that obra, under its three tiles
   (`ProjectFigures` + `DueBanner` in `components/purchasing/ProjectKpis`): read there, nothing is created or exported

@@ -13,6 +13,7 @@ import {
   deleteProject,
   getProject,
   getProjectList,
+  getObraName,
   getObras,
   updateProject,
 } from "./projects";
@@ -49,6 +50,8 @@ describe("project actions", () => {
 
     expect((await getObras()).map((p) => p.id)).toEqual([project.id]);
     expect(await getProject(project.id)).toMatchObject({ id: project.id });
+    expect(await getObraName(project.id)).toMatchObject({ id: project.id, ref: project.ref });
+    expect(await getObraName("no-such-project")).toBeNull();
   });
 
   it("lists the tenant's projects with each budget's state, never another tenant's", async () => {
@@ -87,6 +90,7 @@ describe("project actions", () => {
     signInAs(null);
 
     await expect(getObras()).rejects.toEqual(TO_LOGIN);
+    await expect(getObraName(project.id)).rejects.toEqual(TO_LOGIN);
     await expect(getProjectList()).rejects.toEqual(TO_LOGIN);
     await expect(getProject(project.id)).rejects.toEqual(TO_LOGIN);
     // A write whose session ended sends the browser to the login page.

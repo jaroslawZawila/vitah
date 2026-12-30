@@ -56,7 +56,7 @@ beforeEach(async () => {
   files.clear();
 });
 
-describe("listObras", () => {
+describe("listObras, getObraName", () => {
   it("names each obra with its stage and its client: the customer's name first, else the app client's", async () => {
     const { tenant, ctx } = await setup();
     const account = await createTestUser(tenant.id, { role: "client", name: "Luis Gómez" });
@@ -76,7 +76,12 @@ describe("listObras", () => {
       [inApp!.id]: ["VTH-2", 1, "Luis Gómez"],
       [free!.id]: ["VTH-3", 1, null],
     });
-    expect(await svc.listObras(await otherTenantCtx())).toEqual([]);
+    // One by its id: the same names, never a deleted one or another tenant's.
+    expect(await svc.getObraName(ctx, sold!.id)).toEqual(obras.find((o) => o.id === sold!.id));
+    expect(await svc.getObraName(ctx, gone!.id)).toBeNull();
+    const other = await otherTenantCtx();
+    expect(await svc.getObraName(other, sold!.id)).toBeNull();
+    expect(await svc.listObras(other)).toEqual([]);
   });
 });
 

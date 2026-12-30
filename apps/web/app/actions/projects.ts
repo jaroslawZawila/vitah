@@ -32,9 +32,14 @@ async function formResult(
 // The reads send a signed-out caller to the login page (`requireSession`),
 // like `read` in ./run.
 
-/** Every obra by name, for the pickers and the strip on top of a project. */
+/** Every obra by name, for the pickers. */
 export async function getObras() {
   return svc.listObras(await requireSession());
+}
+
+/** One obra by name, for the line on top of a project's pages; null when it isn't there (its page says so). */
+export async function getObraName(id: string) {
+  return svc.getObraName(await requireSession(), id);
 }
 
 /** The project list: every project with its budget's state (Presupuesto filter and pill) and its signals (Atención). */

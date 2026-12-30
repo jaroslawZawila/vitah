@@ -97,6 +97,16 @@ describe("ObraPicker", () => {
     expect(screen.getByRole("button", { name: /Cambiar de obra/ })).toHaveTextContent(/^ObraVTH-26-003Cambiar de obra$/);
   });
 
+  it("shows the stage of the obra picked, by number alone on the phone's bar", () => {
+    render(
+      <NextIntlClientProvider locale="es" messages={messages}>
+        <ObraPicker options={obraOptions.map((o) => ({ ...o, stage: 6 as const }))} currentId="p-1" onSelect={vi.fn()} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByRole("button", { name: /Etapa 6.*Cambiar de obra/ })).toBeInTheDocument();
+    expect(screen.getByText("Etapa 6 · Ejecución de obra")).toBeInTheDocument();
+  });
+
   it("says so when nothing matches", async () => {
     renderPicker();
     await userEvent.type(box(), "zaragoza");

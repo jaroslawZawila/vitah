@@ -1,4 +1,4 @@
-import { and, clientProfiles, customers, db, desc, eq, projects, users } from "@repo/db";
+import { and, clientProfiles, customers, db, desc, eq, projects, users, type SQL } from "@repo/db";
 import { clientNameColumns, clientNameOf } from "./budget-identity";
 import { lapseApprovals } from "./budget-approvals";
 import { markChanged } from "./changes";
@@ -43,18 +43,18 @@ export async function listProjects(ctx: Ctx) {
   });
 }
 
-/** An obra as the portal's pickers and a project's strip name it: its code, address, stage and client. */
+/** An obra as the portal names it (its pickers, the line on top of a project): its code, address, stage and client. */
 export type ObraName = { id: string; ref: string; address: string; stage: ObraStage; clientName: string | null };
 
-/** Every obra by name, newest first: its client is its customer's name (Ventas › Clientes), else the app client's. */
-export async function listObras(ctx: Ctx): Promise<ObraName[]> {
+/** The tenant's obras by name (`only`: narrowed to some), newest first: an obra's client is its customer's name (Ventas › Clientes), else the app client's. */
+async function obraNames(ctx: Ctx, only?: SQL): Promise<ObraName[]> {
   const rows = await db
     .select({ id: projects.id, ref: projects.ref, address: projects.address, stage: projects.obraStage, email: users.email, ...clientNameColumns })
     .from(projects)
     .leftJoin(customers, and(eq(customers.id, projects.customerId), eq(customers.tenantId, ctx.tenantId)))
     .leftJoin(users, and(eq(users.id, projects.clientUserId), eq(users.tenantId, ctx.tenantId)))
     .leftJoin(clientProfiles, eq(clientProfiles.userId, users.id))
-    .where(projectsInTenant(ctx.tenantId))
+    .where(and(projectsInTenant(ctx.tenantId), only))
     .orderBy(desc(projects.createdAt));
   return rows.map((row) => ({
     id: row.id,
@@ -63,6 +63,14 @@ export async function listObras(ctx: Ctx): Promise<ObraName[]> {
     stage: row.stage as ObraStage,
     clientName: clientNameOf(row) ?? row.email,
   }));
+}
+
+/** Every obra of the tenant by name. */
+export const listObras = (ctx: Ctx) => obraNames(ctx);
+
+/** One obra by name; null when it isn't there. */
+export async function getObraName(ctx: Ctx, id: string): Promise<ObraName | null> {
+  return (await obraNames(ctx, eq(projects.id, id)))[0] ?? null;
 }
 
 export async function getProject(ctx: Ctx, id: string) {
