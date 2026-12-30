@@ -53,6 +53,8 @@ export type Table = {
   scoping: Set<string>;
   /** The same, by SQL name. */
   scopingSql: Set<string>;
+  /** Column → the table it references. */
+  references: Map<string, string>;
 };
 
 export type Schema = {
@@ -237,6 +239,7 @@ export function readSchema(text: string): Schema {
       soft: t.columns.has("deletedAt"),
       underProject: under.has(name),
       scoping,
+      references: new Map([...t.columns].flatMap(([c, col]) => (col.references ? [[c, col.references] as [string, string]] : []))),
       scopingSql: new Set([...scoping].map((c) => t.columns.get(c)?.sql ?? snake(c))),
     });
   }

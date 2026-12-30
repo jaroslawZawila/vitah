@@ -32,6 +32,7 @@ export { lateToFinishDays, lateToStartDays, projectSchedule, scheduleStatus, typ
 export * from "./contract/subcontractors";
 export * from "./subcontractor-rules";
 export * from "./contract/deleted";
+export * from "./contract/project-export";
 export * from "./contract/contact";
 export * from "./contract/warranty";
 

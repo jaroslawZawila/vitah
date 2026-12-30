@@ -350,7 +350,9 @@ async function seedTenant(shape: TenantShape, rng: Random, passwordHash: string,
     const drafted = await db
       .select({ code: planningItems.chapterCode, spans: planningItems.spansWorks })
       .from(planningItems)
-      .where(eq(planningItems.versionId, versionId));
+      .where(eq(planningItems.versionId, versionId))
+      // Always the same order: each chapter takes its share of the random numbers in turn.
+      .orderBy(planningItems.position);
     const dates = schedulePlan(templateItems(drafted.map((item) => item.code)), { startDate: seed.start!, calendar: CALENDAR });
     const items = drafted.map((item) => ({ ...item, ...dates.get(item.code)! }));
     for (const item of items) seed.planned.set(item.code, { start: item.start, end: item.end });

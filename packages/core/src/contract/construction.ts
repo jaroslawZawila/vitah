@@ -290,3 +290,6 @@ export function amountCents(quantityMilli: number, unitPriceCents: number): numb
 /** A line's amount from a quantity as entered (up to 3 decimals). */
 export const lineAmountCents = (quantity: number, unitPriceCents: number) =>
   amountCents(Math.round(quantity * 1000), unitPriceCents);
+
+/** An entry of the obra's log, as it is read: INC-001 an incident, CAM-001 a change. */
+export const issueRef = (issue: { kind: string | null; number: number }) => `${issue.kind === "change" ? "CAM" : "INC"}-${String(issue.number).padStart(3, "0")}`;

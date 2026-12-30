@@ -60,5 +60,6 @@ export * as subcontractorsService from "./subcontractors";
 export * as subcontractorWorkersService from "./subcontractor-workers";
 export * as healthService from "./health";
 export * as deletedService from "./deleted";
+export * as projectExportService from "./project-export";
 export * as contactService from "./contact";
 export * as warrantyService from "./warranty";

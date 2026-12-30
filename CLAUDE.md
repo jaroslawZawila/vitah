@@ -274,12 +274,12 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
 ### Database
 
 - **Driver:** `postgres` (postgres.js) — works with any PostgreSQL (local Docker, Vercel Postgres, AWS RDS, etc.)
-- Schema in `packages/db/src/schema/` by module (`tenants`, `users`, `projects`, `project-files`, `budget`, `budget-approvals`, `budget-exclusions`, `hitos`, `construction`, `ai`, `subcontractors`, `purchasing`, `purchase-requests`, `purchase-invoices`, `purchase-checks`, `planning`, `idempotency`, `warranty`, `relations`; `checks.ts` holds `COLUMN_VALUES`, `COLUMN_RANGES` and the CHECK helpers), re-exported by `packages/db/src/schema.ts`, the entry that drizzle-kit, the client, the test databases and `db:drift` read: a new module must be re-exported there — tables: `tenants`, `users`, `client_profiles`, `client_settings`, `push_tokens`, `accounts`, `sessions`, `verification_tokens`, `projects`, `project_documents`, `project_photos`, the construction control's `obra_chapter_progress`, `obra_progress_events`,
+- Schema in `packages/db/src/schema/` by module (`tenants`, `users`, `projects`, `project-files`, `budget`, `budget-approvals`, `budget-exclusions`, `hitos`, `construction`, `ai`, `subcontractors`, `purchasing`, `purchase-requests`, `purchase-invoices`, `purchase-checks`, `planning`, `idempotency`, `warranty`, `project-exports`, `relations`; `checks.ts` holds `COLUMN_VALUES`, `COLUMN_RANGES` and the CHECK helpers), re-exported by `packages/db/src/schema.ts`, the entry that drizzle-kit, the client, the test databases and `db:drift` read: a new module must be re-exported there — tables: `tenants`, `users`, `client_profiles`, `client_settings`, `push_tokens`, `accounts`, `sessions`, `verification_tokens`, `projects`, `project_documents`, `project_photos`, the construction control's `obra_chapter_progress`, `obra_progress_events`,
   `obra_invoice_requests`, `obra_issues`, `obra_issue_files`, and the obra's `budget_revisions`, `budget_chapters`, `budget_lines`, `obra_hitos`, `obra_hito_chapters`, `obra_hito_checks`, `obra_hito_photos`, `obra_hito_events`, `obra_hito_payments`, `budget_revision_changes`, `budget_approvals`, the tenant's `budget_exclusion_presets` (its library of "Gastos no incluidos"), plus `budget_generations` (AI runs) and `ai_usage` (one row per Claude call, with its cost), and the
   Subcontratas tables `subcontractors`, `subcontractor_workers`, `subcontractor_documents`, `subcontractor_document_versions`,
   `subcontractor_assignments`, `subcontractor_audit`, Compras' `purchase_orders`, `purchase_order_lines`,
   `purchase_order_events`, `purchase_order_documents`, `purchase_order_document_versions`, `purchase_order_milestones`, `purchase_invoices`, `purchase_invoice_lines`, `purchase_invoice_files`,
-  `purchase_payments`, `purchase_requests`, `purchase_request_lines`, `purchase_request_events`, `purchase_order_amendments`, `purchase_document_checks`, Planning's `planning_versions`, `planning_items`, Garantía's `warranty_claims`, `warranty_claim_photos`, `warranty_claim_events`, Ventas' `customers`, `customer_files`, `customer_events`, and `idempotency_keys`, `user_mfa` (`schema_migrations` is the migration runner's, not in `schema.ts`). A project is deliberately minimal — exactly what the mobile app shows: `ref`, `address`, `start_date`, `completion_date`, plus `client_user_id` linking it to its mobile app client (a client may have several)
+  `purchase_payments`, `purchase_requests`, `purchase_request_lines`, `purchase_request_events`, `purchase_order_amendments`, `purchase_document_checks`, Planning's `planning_versions`, `planning_items`, Garantía's `warranty_claims`, `warranty_claim_photos`, `warranty_claim_events`, Ventas' `customers`, `customer_files`, `customer_events`, and `idempotency_keys`, `user_mfa`, `project_exports` (who downloaded a whole project) (`schema_migrations` is the migration runner's, not in `schema.ts`). A project is deliberately minimal — exactly what the mobile app shows: `ref`, `address`, `start_date`, `completion_date`, plus `client_user_id` linking it to its mobile app client (a client may have several)
 - **Deletes are soft.** What a user deletes is never erased: a project (admins; it leaves the portal and the client's
   app, whatever it holds), a project document or photo, an incident's file, a subcontractor's assignment to an obra
   (assigning again takes the same row back, and an obra's CAE document counts only while the company is assigned to
@@ -981,6 +981,27 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   actions `app/actions/warranty.ts`. API `/api/v1/projects/:id/warranty` (GET), `…/warranty/:claimId` (GET, PATCH),
   `…/:claimId/photos/:photoId` (GET). No tenant-wide list and no project-list signal yet. Prod SQL:
   `packages/db/sql/2026-11-15-1420-warranty-claims.sql`
+
+### Downloading a whole project
+
+- The card "Descargar proyecto" at the foot of a project's General tab (admins only, `ProjectExportCard`): everything
+  the platform holds of the project as a ZIP, for the company's own archive (costs, margins and personal data: never
+  for the client). Web-only: nothing in the client's app. Core `packages/core/src/project-export.ts`
+  (`projectExportService`: `getExportInfo`, `exportProject`), API `GET /api/v1/projects/:id/export` (`?part=&deleted=1`)
+- The ZIP is built while it downloads (`zip-stream.ts`, shared with the CAE dossier) and never stored: `datos.xlsx` (a
+  sheet per subject, in Spanish: `project-export-sheets.ts`), `datos.json` (every row in full, less pathnames, hashes
+  and other services' ids), the files in folders `01 Documentos` … `08 Garantía` (`project-export-files.ts`; replaced
+  ones under `versiones anteriores`) and, last, `LEEME.txt`, which lists the files the store no longer has. A store
+  that fails breaks the download off, never a ZIP that looks whole. Over 500 MB or
+  3,000 files (`splitParts`: what fits in a function's 300 s; small files are fetched a few ahead) it comes in parts, the records in the first
+- Never in it: the workers' medical documents (neither file nor row), suppliers' bank accounts and remittances,
+  passwords and sign-in data, the companies' audit trail (it is of all their obras). Deleted records only when asked for (`deleted=1`), their files under `Eliminados`
+- What it reads is `project-export-data.ts`. **A new table under a project must be read there, or listed in
+  `NOT_EXPORTED` with the reason**; a new column naming a stored file is placed in `planFiles`, and a new child of a
+  soft-deleted table goes in `FOLLOWS`: `packages/core/test/project-export.test.ts` fails otherwise. The workbook's
+  Spanish labels are typed by the words each column holds (`LABELS`), so a new state fails the type check
+- Each part downloaded is recorded in `project_exports` as it starts (who, when, how much); the card names the last one.
+  Prod SQL (before the code): `packages/db/sql/2026-12-29-1215-project-exports.sql`
 
 ### Project documents
 

@@ -82,6 +82,7 @@ describe("soft deletion in the codebase", () => {
         "planningItems",
         "planningVersions",
         "projectDocuments",
+        "projectExports",
         "projectPhotos",
         "projects",
         "purchaseDocumentChecks",

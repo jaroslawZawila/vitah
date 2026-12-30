@@ -294,6 +294,19 @@
         "generic": "Something went wrong. Please try again."
       }
     },
+    "export": {
+      "title": "Download project",
+      "intro": "Everything the platform holds of this project in one ZIP: its files sorted into folders and its data in Excel. It leaves out the workers' medical documents and the suppliers' bank accounts.",
+      "internal": "For internal use: it contains costs, margins and personal data.",
+      "size": "{count, plural, =0 {No files} one {# file · {size}} other {# files · {size}}}.",
+      "severalParts": "It downloads in {parts} parts.",
+      "includeDeleted": "Include deleted items too",
+      "download": "Download ZIP",
+      "part": "Part {part} of {parts} · {size}",
+      "last": "Last download: {at}, by {by}.",
+      "lastUnknown": "Last download: {at}.",
+      "never": "Nobody has downloaded it yet."
+    },
     "documents": {
       "title": "Documents",
       "count": "{count, plural, =0 {No documents} one {# document} other {# documents}}",

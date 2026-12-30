@@ -19,6 +19,7 @@ export {
   customerEvents,
   projectDocuments,
   projectPhotos,
+  projectExports,
   clientSettings,
   pushTokens,
   loginAttempts,
@@ -91,5 +92,5 @@ export {
 export { seedConfig, seedPassword } from "./seed-config";
 export type { AnyColumn } from "drizzle-orm";
 export type { PgTable } from "drizzle-orm/pg-core";
-export { eq, ne, gt, gte, lt, lte, and, or, desc, asc, sql, count, sum, inArray, ilike, isNull, isNotNull, max, type SQL } from "drizzle-orm";
+export { eq, ne, gt, gte, lt, lte, and, or, desc, asc, sql, count, sum, inArray, notInArray, ilike, isNull, isNotNull, max, type SQL } from "drizzle-orm";
 

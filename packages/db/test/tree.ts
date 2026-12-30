@@ -135,6 +135,8 @@ export function tenantTree(t: string, { fixtureOnly = false } = {}): string {
       values (${T}, ${id("revision1")}, ${id("issue")}, ${id("admin")});
     insert into budget_approvals (id, tenant_id, project_id, revision_id, status, client_user_id, document_id, before_cents, after_cents, vat_rate_bp, asked_by_id, decided_by_id, decided_at)
       values (${id("approval")}, ${T}, ${id("project")}, ${id("revision1")}, 'approved', ${id("client")}, ${id("document")}, 1000, 1200, 1000, ${id("admin")}, ${id("client")}, now());
+    insert into project_exports (id, tenant_id, project_id, part, parts, includes_deleted, files, size_bytes, created_by_id)
+      values (${id("export")}, ${T}, ${id("project")}, 1, 1, false, 2, 3000000000, ${id("admin")});
   `;
 }
 
@@ -195,4 +197,5 @@ export const TENANT_TABLES = [
   "budget_exclusion_presets",
   "supplier_quotes",
   "supplier_quote_files",
+  "project_exports",
 ];

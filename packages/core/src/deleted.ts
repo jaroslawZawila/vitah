@@ -34,6 +34,7 @@ import {
   type DeletedKind,
   type DeletedList,
   type DeletedProjectOption,
+  issueRef,
 } from "./contract";
 import { CoreError } from "./errors";
 import { deletedListSchema } from "./inputs/deleted";
@@ -194,15 +195,13 @@ function deletedRows(tenantId: string): Record<DeletedKind, SQL> {
   };
 }
 
-const issueLabel = (kind: string | null, number: number) => `${kind === "change" ? "CAM" : "INC"}-${String(number).padStart(3, "0")}`;
-
 function toItem(row: Row): DeletedItem {
   // A deleted obra comes first: nothing of it can be reached until it is back.
   const underDeletedProject = row.kind !== "project" && row.project_deleted;
   const block = underDeletedProject ? "parent_deleted" : row.block;
   const detail =
     row.kind === "issue_file" && row.number !== null
-      ? issueLabel(row.detail, row.number)
+      ? issueRef({ kind: row.detail, number: row.number })
       : row.kind === "order_document" && row.number !== null
         ? [orderLabel(row.number), row.detail].filter(Boolean).join(" · ")
         : row.detail;

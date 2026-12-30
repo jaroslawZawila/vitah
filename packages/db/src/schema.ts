@@ -24,6 +24,7 @@ export * from "./schema/users";
 export * from "./schema/customers";
 export * from "./schema/projects";
 export * from "./schema/project-files";
+export * from "./schema/project-exports";
 export * from "./schema/budget";
 export * from "./schema/budget-approvals";
 export * from "./schema/budget-exclusions";

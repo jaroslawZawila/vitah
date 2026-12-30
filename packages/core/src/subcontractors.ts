@@ -1,4 +1,3 @@
-import { Zip, ZipPassThrough } from "fflate";
 import {
   and,
   db,
@@ -94,6 +93,7 @@ import {
 import { workerListItem } from "./subcontractor-workers";
 import { attentionItems, caeTransaction, countProjectsAttention as countAttention, refreshCae } from "./subcontractor-attention";
 import { nextSupplierNumber } from "./supplier-number";
+import { storedFiles, textFile, zipName, zipStream } from "./zip-stream";
 
 // ─── Subcontractors ───────────────────────────────────────────────────────────
 // The companies (and self-employed) working on the tenant's obras, their CAE
@@ -926,8 +926,6 @@ export async function listProjectOptions(ctx: Ctx) {
 
 // ─── CAE dossier ─────────────────────────────────────────────────────────────
 
-const zipName = (raw: string) => raw.replace(/[\\/:*?"<>|]+/g, "-").trim();
-
 /**
  * A ZIP of the current, valid version of every document: of all companies, or
  * of those on one obra (`projectId`) with that obra's own documents. With an
@@ -950,7 +948,7 @@ export async function exportDossier(
   );
   if (options.subcontractorId && companies.length === 0) fail("not_found");
 
-  const files: { path: string; pathname: string }[] = [];
+  const files: { path: string; pathname: string; sizeBytes: number }[] = [];
   const index: string[][] = [["empresa", "cif", "estado", "trabajador", "documento", "estado_documento", "version", "caduca"]];
   for (const c of companies) {
     const folder = zipName(`${c.legalName} (${c.taxId})`);
@@ -970,46 +968,15 @@ export async function exportDossier(
         : doc.projectId
           ? `obra ${zipName(net.projectsById.get(doc.projectId)!.ref)}`
           : "empresa";
-      files.push({ path: `${folder}/${sub}/${doc.requirementId}_v${version.version}.pdf`, pathname: version.pathname });
+      files.push({ path: `${folder}/${sub}/${doc.requirementId}_v${version.version}.pdf`, pathname: version.pathname, sizeBytes: version.sizeBytes });
     }
   }
   const csv = index.map((row) => row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(";")).join("\r\n");
 
-  const entries = [
-    { path: "indice.csv", open: async () => new Blob([`\uFEFF${csv}`]).stream() },
-    ...files.map((f) => ({ path: f.path, open: () => readFile(f.pathname) })),
-  ];
-  const chunks: Uint8Array[] = [];
-  let finished = false;
-  let failure: unknown = null;
-  const zip = new Zip((error, chunk, final) => {
-    if (error) failure = error;
-    chunks.push(chunk);
-    if (final) finished = true;
-  });
-  let next = 0;
-  const body = new ReadableStream<Uint8Array>({
-    // Adds the next file only once the client has taken what is ready.
-    async pull(controller) {
-      while (chunks.length === 0 && !finished && !failure) {
-        const entry = entries[next++];
-        if (!entry) {
-          zip.end();
-          continue;
-        }
-        const stream = await entry.open();
-        if (!stream) continue;
-        const file = new ZipPassThrough(entry.path);
-        zip.add(file);
-        const reader = stream.getReader();
-        for (let read = await reader.read(); !read.done; read = await reader.read()) file.push(read.value);
-        file.push(new Uint8Array(0), true);
-      }
-      if (failure) controller.error(failure);
-      else if (chunks.length > 0) controller.enqueue(chunks.shift()!);
-      else controller.close();
-    },
-  });
+  const body = zipStream([{ path: "indice.csv", open: async () => textFile(csv) }, ...storedFiles(files)], (missing) =>
+    // Files the index names that the store no longer has: said in the ZIP, never left out in silence.
+    missing.length > 0 ? { path: "archivos que faltan.txt", text: ["Estos archivos no se han encontrado:", ...missing].join("\r\n") } : null,
+  );
   const ref = projectId ? `-${net.projectsById.get(projectId)!.ref}` : "";
   return { filename: `dossier-cae${ref}-${net.today}.zip`, contentType: "application/zip", body };
 }

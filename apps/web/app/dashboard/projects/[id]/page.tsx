@@ -1,17 +1,27 @@
+import { Suspense } from "react";
 import { canAdminister, canEdit } from "@repo/core";
 import { requireSession } from "@/lib/access";
 import { getSiteManager } from "../../../actions/contact";
 import { getProjectObra } from "../../../actions/obra";
 import { getCustomerOptions } from "../../../actions/customers";
+import { getProjectExport } from "../../../actions/project-export";
 import { getProject } from "../../../actions/projects";
 import CustomerCard from "./components/CustomerCard";
+import ProjectExportCard from "./components/ProjectExportCard";
 import ProjectHeader from "./components/ProjectHeader";
 import SiteManagerCard from "./components/SiteManagerCard";
 import ProjectStages from "./ProjectStages";
 
+/** Its size takes reading what names every file of the project: the rest of the page doesn't wait for it. */
+async function ProjectExport({ projectId }: { projectId: string }) {
+  const info = await getProjectExport(projectId);
+  return info && <ProjectExportCard projectId={projectId} info={info} />;
+}
+
 /**
  * The project's "General" tab: its details, its stage in the process, its site
  * manager (the client's app shows them on Contacto) and its customer (Ventas › Clientes), whose app account sees it.
+ * At the foot, an admin downloads the whole project.
  */
 export default async function ProjectDetailPage({
   params,
@@ -46,6 +56,11 @@ export default async function ProjectDetailPage({
         options={customers}
         canEdit={canAdminister(ctx.role)}
       />
+      {isAdmin && (
+        <Suspense fallback={null}>
+          <ProjectExport projectId={project.id} />
+        </Suspense>
+      )}
     </>
   );
 }

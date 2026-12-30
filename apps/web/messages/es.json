@@ -294,6 +294,19 @@
         "generic": "No se ha podido completar la operación. Inténtalo de nuevo."
       }
     },
+    "export": {
+      "title": "Descargar proyecto",
+      "intro": "Todo lo que la plataforma guarda de este proyecto en un ZIP: sus archivos ordenados en carpetas y sus datos en Excel. No incluye los documentos médicos de los trabajadores ni las cuentas bancarias de los proveedores.",
+      "internal": "Es para uso interno: contiene costes, márgenes y datos personales.",
+      "size": "{count, plural, =0 {Ningún archivo} one {# archivo · {size}} other {# archivos · {size}}}.",
+      "severalParts": "Se descarga en {parts} partes.",
+      "includeDeleted": "Incluir también los elementos eliminados",
+      "download": "Descargar ZIP",
+      "part": "Parte {part} de {parts} · {size}",
+      "last": "Última descarga: {at}, por {by}.",
+      "lastUnknown": "Última descarga: {at}.",
+      "never": "Nadie lo ha descargado todavía."
+    },
     "documents": {
       "title": "Documentos",
       "count": "{count, plural, =0 {Ningún documento} one {# documento} other {# documentos}}",

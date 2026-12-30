@@ -1200,6 +1200,15 @@ describe("dossier", () => {
     expect(index).toContain('"evaluacion_riesgos";"uploaded"');
     expect(index).not.toContain("Fuera de obra");
   });
+
+  it("says which files the store no longer has", async () => {
+    const { ctx, id } = await setup();
+    await validDoc(ctx, id, "rea_subcontrata");
+    files.clear();
+    const zip = unzipSync(new Uint8Array(await new Response((await svc.exportDossier(ctx)).body).arrayBuffer()));
+    expect(Object.keys(zip)).toEqual(["indice.csv", "archivos que faltan.txt"]);
+    expect(strFromU8(zip["archivos que faltan.txt"]!)).toContain("Electricidad Saja S.L. (B39123450)/empresa/rea_subcontrata_v1.pdf");
+  });
 });
 
 describe("seed", () => {

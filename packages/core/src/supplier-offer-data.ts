@@ -6,12 +6,23 @@ import type { Tx } from "./project-client";
 // What ./purchasing needs of the offers without importing ./supplier-quotes (which imports it): the history line,
 // giving an approval back when its order is cancelled, and taking it again when that order is reactivated.
 
+/** What a quote request's history logs. */
+export type QuoteEventAction =
+  | "created"
+  | "files_added"
+  | "offer_registered"
+  | "offer_approved"
+  | "offer_cancelled"
+  | "approval_reopened"
+  | "approval_restored"
+  | "cancelled";
+
 export async function logQuoteEvent(
   run: Tx,
   ctx: Ctx,
   quoteId: string,
   offerId: string | null,
-  action: string,
+  action: QuoteEventAction,
   detail: Record<string, unknown>,
   note: string | null = null,
 ) {

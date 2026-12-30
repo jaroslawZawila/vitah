@@ -1065,11 +1065,33 @@ function checkDates(fields: OrderFields): OrderFields {
   return own;
 }
 
+/** What an order's history logs. */
+export type OrderEventAction =
+  | "created"
+  | "updated"
+  | "status"
+  | "lines"
+  | "milestones"
+  | "amended"
+  | "document_added"
+  | "document_version_added"
+  | "document_removed"
+  | "document_restored"
+  | "invoice_created"
+  | "invoice_updated"
+  | "invoice_reviewed"
+  | "invoice_file_added"
+  | "invoice_deleted"
+  | "invoice_restored"
+  | "payment_added"
+  | "payment_deleted"
+  | "payment_restored";
+
 export async function logEvent(
   tx: Tx,
   ctx: Ctx,
   orderId: string,
-  action: string,
+  action: OrderEventAction,
   detail: Record<string, unknown>,
   note: string | null = null,
 ) {
