@@ -1,5 +1,6 @@
 import { lateToStartDays, type ControlChapter, type ControlMilestone, type ScheduleStatus } from "@repo/core/contract";
 import { finishCompletesMilestone } from "@repo/core/control-calc";
+import type { StatusTone } from "@/components/ui/status-pill";
 import { daysBetween } from "./format";
 
 // Pure rules of the Obra tab's views: how a chapter stands against its plan
@@ -7,8 +8,6 @@ import { daysBetween } from "./format";
 
 /** A pending chapter whose planned start is this close shows "starts in n d". */
 const SOON_DAYS = 14;
-
-export type ScheduleTone = "good" | "yel" | "warn" | "muted";
 
 /**
  * How a chapter stands against Planning's dates, or null when nothing can be
@@ -20,36 +19,36 @@ export type ScheduleTone = "good" | "yel" | "warn" | "muted";
 export function scheduleOf(
   chapter: ControlChapter,
   today: string,
-): { tone: ScheduleTone; key: "late" | "onTime" | "overdue" | "startLate" | "notStarted" | "startsIn"; days: number } | null {
+): { tone: StatusTone; key: "late" | "onTime" | "overdue" | "startLate" | "notStarted" | "startsIn"; days: number } | null {
   if (chapter.state === "finished") {
     if (chapter.endDelayDays === null) return null;
     return chapter.endDelayDays > 0
-      ? { tone: "yel", key: "late", days: chapter.endDelayDays }
-      : { tone: "good", key: "onTime", days: 0 };
+      ? { tone: "attention", key: "late", days: chapter.endDelayDays }
+      : { tone: "done", key: "onTime", days: 0 };
   }
   if (chapter.state === "in_progress") {
     if (chapter.overdueDays !== null && chapter.overdueDays > 0) {
-      return { tone: "warn", key: "overdue", days: chapter.overdueDays };
+      return { tone: "late", key: "overdue", days: chapter.overdueDays };
     }
     if (chapter.startDelayDays !== null && chapter.startDelayDays > 0) {
-      return { tone: "yel", key: "startLate", days: chapter.startDelayDays };
+      return { tone: "attention", key: "startLate", days: chapter.startDelayDays };
     }
-    return chapter.plannedStart ? { tone: "good", key: "onTime", days: 0 } : null;
+    return chapter.plannedStart ? { tone: "done", key: "onTime", days: 0 } : null;
   }
   if (!chapter.plannedStart) return null;
   // Late to start: core's rule, the same as the obra's schedule status.
   const late = lateToStartDays(chapter.state, chapter.plannedStart, today);
-  if (late !== null) return { tone: "warn", key: "notStarted", days: late };
+  if (late !== null) return { tone: "late", key: "notStarted", days: late };
   const days = daysBetween(today, chapter.plannedStart);
-  return days <= SOON_DAYS ? { tone: "muted", key: "startsIn", days } : null;
+  return days <= SOON_DAYS ? { tone: "idle", key: "startsIn", days } : null;
 }
 
 /** The tone of the obra's schedule status (core's `scheduleStatus`), the same wherever it shows. */
-export const STATUS_TONE: Record<ScheduleStatus["status"], ScheduleTone> = {
-  on_time: "good",
-  late: "warn",
-  simulated: "muted",
-  no_dates: "muted",
+export const STATUS_TONE: Record<ScheduleStatus["status"], StatusTone> = {
+  on_time: "done",
+  late: "late",
+  simulated: "idle",
+  no_dates: "idle",
 };
 
 /** Whether finishing `code` completes its hito: every other chapter of the hito is finished. */

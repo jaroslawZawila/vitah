@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { Sparkles } from "lucide-react";
 import type { DocumentFinding, PurchaseDocumentCheck, SupplierOffer } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import FormError from "../../../../components/FormError";
-import { Dot } from "../construction/pills";
 import { day, usePurchaseFormat } from "./format";
 import { duplicateHref, quoteHref } from "./links";
 import { touchLink } from "../../../../components/touch";
@@ -32,10 +31,7 @@ export function OfferWarningsPill({ offer }: { offer: Pick<SupplierOffer, "quote
   if (!offer.warnings) return null;
   return (
     <Link href={`${quoteHref(offer.quoteId)}#${CHECKS_ANCHOR}`} className={cn("rounded-full", touchLink)} title={t("offerWarningsHint")}>
-      <Badge variant="warn">
-        <Sparkles aria-hidden className="size-3" />
-        {t("status.warnings", { count: offer.warnings })}
-      </Badge>
+      <StatusPill tone="attention">{t("status.warnings", { count: offer.warnings })}</StatusPill>
     </Link>
   );
 }
@@ -45,17 +41,12 @@ export const reviewing = (checks: PurchaseDocumentCheck[]) => checks.some((c) =>
 
 function CheckState({ check }: { check: PurchaseDocumentCheck }) {
   const t = useTranslations("purchasing.checks.status");
-  if (check.status === "pending" || check.status === "running") return <Badge variant="info"><Dot />{t("reviewing")}</Badge>;
-  if (check.status === "skipped") return <Badge variant="outline">{t("skipped")}</Badge>;
+  if (check.status === "pending" || check.status === "running") return <StatusPill tone="active">{t("reviewing")}</StatusPill>;
+  if (check.status === "skipped") return <StatusPill tone="idle">{t("skipped")}</StatusPill>;
   const warnings = check.findings.length;
-  if (check.status === "failed" && warnings === 0) return <Badge variant="outline">{t("failed")}</Badge>;
-  if (warnings === 0) return <Badge variant="good"><Dot />{t("clear")}</Badge>;
-  return (
-    <Badge variant={check.dismissedAt ? "outline" : "warn"}>
-      <Dot />
-      {t("warnings", { count: warnings })}
-    </Badge>
-  );
+  if (check.status === "failed" && warnings === 0) return <StatusPill tone="idle">{t("failed")}</StatusPill>;
+  if (warnings === 0) return <StatusPill tone="done">{t("clear")}</StatusPill>;
+  return <StatusPill tone={check.dismissedAt ? "idle" : "attention"}>{t("warnings", { count: warnings })}</StatusPill>;
 }
 
 function Finding({ finding }: { finding: DocumentFinding }) {
@@ -129,7 +120,7 @@ export function DocumentChecks({
                 )}
               </div>
               {check.findings.length > 0 && (
-                <ul className={cn("m-0 flex list-none flex-col gap-1.5 border-l-2 p-0 pl-3", seen ? "border-border opacity-70" : "border-warn")}>
+                <ul className={cn("m-0 flex list-none flex-col gap-1.5 border-l-2 p-0 pl-3", seen ? "border-border opacity-70" : "border-yel")}>
                   {check.findings.map((finding, index) => (
                     <Finding key={index} finding={finding} />
                   ))}

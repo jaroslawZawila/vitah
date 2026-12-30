@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { MANDATORY_COMPANY_REQUIREMENTS, type SubcontractorDetail } from "@repo/core/contract";
 import { Badge } from "@/components/ui/badge";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cardVariants } from "@/components/ui/card";
 import { useDates } from "../display";
 import { NoCaeCard } from "./OrdersTab";
@@ -142,9 +143,9 @@ export default function SummaryTab({ company }: { company: SubcontractorDetail }
             <span className="bg-yel" style={{ width: `${(pending.length / total) * 100}%` }} />
           </div>
           <div className="flex flex-wrap gap-1.5">
-            <Badge variant="good">{t("valid", { count: valid })}</Badge>
-            {expired.length > 0 && <Badge variant="destructive">{t("expired", { count: expired.length })}</Badge>}
-            {pending.length > 0 && <Badge variant="yel">{t("pending", { count: pending.length })}</Badge>}
+            <StatusPill tone="done">{t("valid", { count: valid })}</StatusPill>
+            {expired.length > 0 && <StatusPill tone="blocked">{t("expired", { count: expired.length })}</StatusPill>}
+            {pending.length > 0 && <StatusPill tone="attention">{t("pending", { count: pending.length })}</StatusPill>}
           </div>
         </section>
       )}

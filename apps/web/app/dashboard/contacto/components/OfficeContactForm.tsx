@@ -3,9 +3,10 @@
 import { useTranslations } from "next-intl";
 import type { ContactError, OfficeContact } from "@repo/core/contract";
 import FormError from "../../components/FormError";
+import PageHeader from "../../components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
-import { Field, FieldDescription, FormMessage } from "@/components/ui/field";
+import { Field, FieldDescription, FormActions, FormMessage } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -39,15 +40,15 @@ export default function OfficeContactForm({
 
   return (
     <>
-      <h1>{t("title")}</h1>
+      <PageHeader title={t("title")} titleId="office-title" description={t("intro")} />
       <form
+        aria-labelledby="office-title"
         onSubmit={(event) => {
           event.preventDefault();
           onSubmit(new FormData(event.currentTarget));
         }}
         className={cn(cardVariants(), "max-w-2xl")}
       >
-        <p className="text-sm text-muted-foreground">{t("intro")}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           {FIELDS.map(({ key, type, autoComplete }) => (
             <Field key={key}>
@@ -71,11 +72,15 @@ export default function OfficeContactForm({
             {t("saved")}
           </FormMessage>
         )}
-        <div className="flex flex-wrap items-center gap-2">
+        <FormActions>
+          {/* A page of the menu, with nowhere to go back to: Cancelar puts the saved contact back in the fields. */}
+          <Button type="reset" variant="outline" disabled={pending}>
+            {t("cancel")}
+          </Button>
           <Button type="submit" disabled={pending}>
             {pending ? t("saving") : t("save")}
           </Button>
-        </div>
+        </FormActions>
       </form>
     </>
   );

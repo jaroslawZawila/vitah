@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState, type ComponentProps } from "react";
+import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { PriceBaseItem } from "@repo/core/contract";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { chip } from "../obra/classes";
+import { SearchFilter, Segmented } from "../../../../components/filters";
 import { useObraFormat } from "../obra/format";
 import Popover from "../Popover";
 
@@ -36,7 +36,8 @@ export default function PriceBaseButton({
   return (
     <span className="relative">
       <Button type="button" variant={variant} size={size} onClick={() => setOpen(!open)} aria-expanded={open}>
-        + {label}
+        <Plus aria-hidden />
+        {label}
       </Button>
       <Popover open={open} onClose={() => setOpen(false)} label={label} className={popoverClassName}>
         <PriceBasePicker
@@ -80,22 +81,20 @@ function PriceBasePicker({ chapter, onSearch, onPick, onFree, freeLabel }: Props
           <b className="text-sm">{t("title")}</b>
           <span className="text-meta text-muted-foreground">{t("hint")}</span>
         </div>
-        <Input autoFocus type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label={t("search")} placeholder={t("search")} />
-        {chapter && (
-          <div className="flex gap-1.5" role="group" aria-label={t("scope")}>
-            {(["chapter", "all"] as const).map((key) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={scope === key}
-                onClick={() => setScope(key)}
-                className={chip}
-              >
-                {key === "chapter" ? t("inChapter", { code: chapter }) : t("all")}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <SearchFilter autoFocus label={t("search")} value={query} onChange={setQuery} />
+          {chapter && (
+            <Segmented
+              label={t("scope")}
+              value={scope}
+              onChange={setScope}
+              options={[
+                { key: "chapter", label: t("inChapter", { code: chapter }) },
+                { key: "all", label: t("all") },
+              ]}
+            />
+          )}
+        </div>
       </div>
       <ul className="max-h-[320px] overflow-y-auto">
         {results.length === 0 && <li className="border-t px-3.5 py-3 text-sm text-muted-foreground">{t("noResults")}</li>}

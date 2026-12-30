@@ -297,7 +297,7 @@ describe("PlanningScreen without a plan", () => {
     expect(actions.finishChapterAction).toHaveBeenCalledWith("p-1", "06", "2026-10-17");
     const done = within(await screen.findByRole("status"));
     expect(done.getByText("Capítulo 06 finalizado")).toBeInTheDocument();
-    expect(done.getByText("Hito alcanzado")).toBeInTheDocument();
+    expect(done.getByText("Hito alcanzado, sin facturar")).toBeInTheDocument();
     // Already on Planificación: no way "back" to it.
     expect(done.queryByRole("link", { name: "Volver a Planificación" })).not.toBeInTheDocument();
   });
@@ -343,7 +343,7 @@ describe("PlanningScreen without a plan", () => {
 
   it("only tells viewers there is no plan, and leaves them nothing to change", () => {
     renderWithoutPlan({ canManage: false });
-    expect(screen.getByText("Un administrador o gestor puede generar el plan.")).toBeInTheDocument();
+    expect(screen.getByText("Un administrador o técnico puede generar el plan.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^(Generar|Crear borrador|Iniciar|Finalizar|Corregir|Registrar)/ })).not.toBeInTheDocument();
     expect(table().getAllByRole("link")).toHaveLength(control.chapters.length);
   });

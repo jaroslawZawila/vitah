@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Plus } from "lucide-react";
 import {
   HITO_SALES_STATES,
   MAX_DOCUMENT_BYTES,
@@ -28,12 +29,13 @@ import { touchLink } from "../../../../components/touch";
 import { useVatLabel } from "../../../../components/vat-basis";
 import { SalesStateControl } from "./SalesState";
 
-/** The hito's way to payment, as Ventas names it: pending → reached, to invoice → invoiced → collected. */
+/** The hito's way to collection, by its states' names: pending (or reached, not invoiced) → to invoice → invoiced → collected. */
 export function HitoSteps({ hito }: { hito: Hito }) {
   const t = useTranslations("obra.hito");
   const ts = useTranslations("obra.salesState");
   const f = useObraFormat();
   const at = HITO_SALES_STATES.indexOf(hito.salesState);
+  const name = { pending: hito.milestoneState === "reached" ? "reached" : "pending", requested: "requested", invoiced: "invoiced", paid: "collected" } as const;
   const meta: Partial<Record<HitoSalesState, string | null>> = {
     requested: hito.invoiceRequestedAt && f.date(hito.invoiceRequestedAt),
     invoiced: hito.invoicedOn && f.date(hito.invoicedOn),
@@ -45,7 +47,7 @@ export function HitoSteps({ hito }: { hito: Hito }) {
         label={t("stepsLabel")}
         steps={HITO_SALES_STATES.map((step, index) => ({
           key: step,
-          label: ts(step),
+          label: ts(name[step]),
           meta: meta[step] ?? undefined,
           // Collected is the end of it: nothing left to wait for.
           state: index < at || hito.salesState === "paid" ? "done" : index === at ? "current" : "todo",
@@ -174,7 +176,7 @@ export function InvoiceForm({
   );
 }
 
-/** Record the payment, or show it with an undo. */
+/** What has been collected of the hito, each collection with its proof (a voided one struck out), and the form for one more. */
 export function PaymentsCard({
   hito,
   payments,
@@ -198,7 +200,8 @@ export function PaymentsCard({
   const t = useTranslations("obra.hito");
   const f = useObraFormat();
   const vat = useVatLabel();
-  const [formKey, setFormKey] = useState(0);
+  const [adding, setAdding] = useState(false);
+  const canAdd = onAdd && hito.balanceCents > 0;
   return (
     <section id="payment" className={cn(cardVariants(), "gap-3")}>
       <div className={cardHead}>
@@ -248,9 +251,14 @@ export function PaymentsCard({
           ))}
         </ul>
       )}
-      {onAdd && hito.balanceCents > 0 && (
+      {canAdd && !adding && (
+        <Button type="button" className="w-fit" onClick={() => setAdding(true)}>
+          <Plus aria-hidden />
+          {t("registerPayment")}
+        </Button>
+      )}
+      {canAdd && adding && (
         <form
-          key={formKey}
           className="flex flex-col gap-3 border-t pt-3"
           onSubmit={(event) => {
             event.preventDefault();
@@ -267,14 +275,14 @@ export function PaymentsCard({
                 note: String(data.get("note") ?? ""),
               },
               file && file.size > 0 ? file : null,
-              () => setFormKey((k) => k + 1),
+              () => setAdding(false),
             );
           }}
         >
           <span className="text-sm font-semibold">{t("addPayment")}</span>
           <Field>
             <Label htmlFor="paid-on">{t("paidOn")}</Label>
-            <Input id="paid-on" name="paidOn" type="date" required max={today} />
+            <Input id="paid-on" name="paidOn" type="date" required max={today} autoFocus />
           </Field>
           <Field>
             <Label htmlFor="paid-amount">{t("paidAmount")}</Label>
@@ -290,9 +298,14 @@ export function PaymentsCard({
             <Input id="paid-proof" name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" />
             <FieldDescription>{t("proofHint", { mb: MAX_DOCUMENT_BYTES / 1024 / 1024 })}</FieldDescription>
           </Field>
-          <Button type="submit" disabled={pending} className="w-fit">
-            {t("registerPayment")}
-          </Button>
+          <FormActions>
+            <Button type="button" variant="outline" onClick={() => setAdding(false)}>
+              {t("cancel")}
+            </Button>
+            <Button type="submit" disabled={pending}>
+              {t("registerPayment")}
+            </Button>
+          </FormActions>
         </form>
       )}
     </section>

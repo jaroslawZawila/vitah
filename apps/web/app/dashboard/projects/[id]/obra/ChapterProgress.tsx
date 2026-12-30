@@ -22,7 +22,7 @@ import { completesMilestone } from "../components/construction/schedule";
 export type ProgressRequest = { kind: "start" | "finish" | "correct"; code: string } | null;
 
 /** What the dialogs need of the project's control. */
-export type ProgressControl = Pick<ConstructionControl, "chapters" | "milestones" | "project" | "today" | "sources">;
+export type ProgressControl = Pick<ConstructionControl, "chapters" | "milestones" | "today" | "sources">;
 
 export default function ChapterProgress({
   projectId,
@@ -110,7 +110,6 @@ function Dialog({
 
   const milestone = control.milestones.find((m) => m.code === chapter.hitoCode) ?? null;
   const context: FinishContext = {
-    projectRef: control.project.ref,
     milestone,
     completes: completesMilestone(milestone, code),
   };

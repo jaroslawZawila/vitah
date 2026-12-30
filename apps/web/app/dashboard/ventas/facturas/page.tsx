@@ -1,9 +1,8 @@
 import { notFound } from "next/navigation";
 import { canAdminister, canKeepPurchases } from "@repo/core";
 import { getProjectObra } from "../../../actions/obra";
-import { getProjects } from "../../../actions/projects";
+import { getObras } from "../../../actions/projects";
 import { getInvoiceableHitos } from "../../../actions/sales";
-import { toObraOptions } from "../../projects/components/obra-options";
 import InvoiceableScreen from "./InvoiceableScreen";
 
 /**
@@ -16,7 +15,7 @@ export default async function SalesInvoicesPage({ searchParams }: { searchParams
   // An obra picked shows its hitos instead of the list: the list isn't read then.
   const [result, options, obra] = await Promise.all([
     obraId ? null : getInvoiceableHitos(),
-    getProjects().then(toObraOptions),
+    getObras(),
     obraId ? getProjectObra(obraId) : null,
   ]);
   if (obraId ? !obra : !result) notFound();
@@ -26,7 +25,7 @@ export default async function SalesInvoicesPage({ searchParams }: { searchParams
       withdrawn={result?.withdrawn ?? []}
       canMarkSeen={result ? canAdminister(result.role) : false}
       canBill={result ? canKeepPurchases(result.role) : false}
-      options={options}
+      options={options.map(({ id, ref, address }) => ({ id, ref, address }))}
       obra={obraId && obra ? { id: obraId, data: obra.obra } : null}
     />
   );

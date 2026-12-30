@@ -8,11 +8,13 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import type { RemittanceDetail, RemittanceLine } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Download } from "lucide-react";
+import type { RemittanceDetail, RemittanceLine, RemittanceLineStatus } from "@repo/core/contract";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { FormActions } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { useFormat } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { resolveTransferAction } from "../../../../actions/remittances";
@@ -21,12 +23,13 @@ import { touchLink } from "../../../components/touch";
 import { parseHundredths } from "../../../projects/[id]/components/obra/format";
 import { invoiceHref, REMITTANCES_LIST_HREF } from "../../../projects/[id]/components/purchasing/links";
 import BackLink from "../../../components/BackLink";
+import PageHeader from "../../../components/PageHeader";
 
-const STATUS_BADGE = {
-  pending: "yel",
-  executed: "good",
-  rejected: "destructive",
-} as const;
+const STATUS_TONE: Record<RemittanceLineStatus, StatusTone> = {
+  pending: "attention",
+  executed: "done",
+  rejected: "blocked",
+};
 
 export default function RemittanceScreen({
   remittance,
@@ -39,26 +42,25 @@ export default function RemittanceScreen({
   const f = useFormat();
   return (
     <div className="flex flex-col gap-[18px]">
-      <header className="flex flex-col gap-1.5">
-        <BackLink href={REMITTANCES_LIST_HREF} />
-        <h1 className="num">{remittance.label}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("summary", {
-            date: f.date(remittance.requestedOn),
-            name: remittance.debtorName,
-            iban: remittance.debtorIban,
-            amount: f.money(remittance.amountCents),
-          })}
-        </p>
-        {canWrite && (
-          <a
-            href={`/api/v1/purchases/remittances/${remittance.id}/file`}
-            className={cn("w-fit text-sm font-semibold text-brand-ink hover:underline", touchLink)}
-          >
-            {t("download")}
-          </a>
-        )}
-      </header>
+      <PageHeader
+        back={<BackLink href={REMITTANCES_LIST_HREF} />}
+        eyebrow={t("eyebrow")}
+        title={remittance.label}
+        description={t("summary", {
+          date: f.date(remittance.requestedOn),
+          name: remittance.debtorName,
+          iban: remittance.debtorIban,
+          amount: f.money(remittance.amountCents),
+        })}
+        actions={
+          canWrite && (
+            <a href={`/api/v1/purchases/remittances/${remittance.id}/file`} className={cn(buttonVariants(), "max-sm:w-full")}>
+              <Download aria-hidden />
+              {t("download")}
+            </a>
+          )
+        }
+      />
       <p className="max-w-[760px] text-sm">{t("notPaid")}</p>
       <div className="flex flex-col gap-3">
         {remittance.transfers.map((line) => (
@@ -113,7 +115,7 @@ function Transfer({ line, canWrite }: { line: RemittanceLine; canWrite: boolean 
         </div>
         <div className="flex flex-col items-end gap-1">
           <span className="num font-semibold">{f.money(line.amountCents)}</span>
-          <Badge variant={STATUS_BADGE[line.status]}>{t(`status.${line.status}`)}</Badge>
+          <StatusPill tone={STATUS_TONE[line.status]}>{t(`status.${line.status}`)}</StatusPill>
         </div>
       </div>
       {line.status !== "pending" && (
@@ -150,14 +152,14 @@ function Transfer({ line, canWrite }: { line: RemittanceLine; canWrite: boolean 
             />
           </div>
           <FormError namespace="purchasing.errors" error={error} />
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button disabled={pending} onClick={() => resolve("executed")}>
-              {t("executed")}
-            </Button>
+          <FormActions>
             <Button variant="outline" disabled={pending} onClick={() => resolve("rejected")}>
               {t("rejected")}
             </Button>
-          </div>
+            <Button disabled={pending} onClick={() => resolve("executed")}>
+              {t("executed")}
+            </Button>
+          </FormActions>
         </div>
       )}
     </Card>

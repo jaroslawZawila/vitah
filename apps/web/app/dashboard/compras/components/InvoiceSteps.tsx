@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { PURCHASE_INVOICE_KINDS, PURCHASE_VAT_KINDS, orderLabel, type PurchaseInvoiceForm } from "@repo/core/contract";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
-import { Field, FieldDescription } from "@/components/ui/field";
+import { Field, FieldDescription, FormActions } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import FormError from "../../components/FormError";
 import ProgressBar from "../../projects/[id]/components/obra/ProgressBar";
 import { InvoiceAmountsList } from "./InvoiceDetailViews";
-import Segmented from "../../projects/[id]/components/construction/Segmented";
+import { Segmented } from "../../components/filters";
 import { usePurchaseFormat } from "../../projects/[id]/components/purchasing/format";
 import { suppliersOf } from "../../projects/[id]/components/purchasing/orders";
 import {
@@ -436,14 +436,14 @@ export function Summary({
           : due && t("dueNote", { date: f.date(due) })}
       </p>
       <FormError namespace="purchasing.errors" error={error} />
-      <div className="flex flex-col gap-2">
-        <Button type="submit" disabled={pending || !canSave}>
-          {pending ? t("saving") : saveLabel}
-        </Button>
+      <FormActions>
         <Link href={cancelHref} className={buttonVariants({ variant: "outline" })}>
           {t("cancel")}
         </Link>
-      </div>
+        <Button type="submit" disabled={pending || !canSave}>
+          {pending ? t("saving") : saveLabel}
+        </Button>
+      </FormActions>
     </aside>
   );
 }

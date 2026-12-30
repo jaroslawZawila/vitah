@@ -10,6 +10,7 @@ import SupplierScreen from "./SupplierScreen";
 
 const navigation = vi.hoisted(() => ({ search: "" }));
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
   useSearchParams: () => new URLSearchParams(navigation.search),
 }));
 
@@ -52,6 +53,23 @@ describe("SupplierScreen", () => {
       "href",
       "/dashboard/compras?proveedor=sup-msn",
     );
+  });
+
+  it("tells terms its orders don't set from a supplier with no orders", () => {
+    const terms = { paymentDays: [], retentionBp: [], vatKinds: [] };
+    const withOrders = (orders: number) => ({
+      ...supplierPurchasing,
+      supplier: supplierItem({ orders }),
+      profile: { ...supplierPurchasing.profile, terms },
+    });
+    const { unmount } = renderScreen({ purchasing: withOrders(3) });
+    expect(screen.getAllByText("Sin definir")).toHaveLength(3);
+    expect(screen.queryByText("Sin pedidos todavía")).not.toBeInTheDocument();
+    unmount();
+
+    renderScreen({ purchasing: withOrders(0) });
+    expect(screen.getAllByText("Sin pedidos todavía")).toHaveLength(3);
+    expect(screen.queryByText("Sin definir")).not.toBeInTheDocument();
   });
 
   it("offers no changes to who can't make them, and no documentation for a material supplier", () => {

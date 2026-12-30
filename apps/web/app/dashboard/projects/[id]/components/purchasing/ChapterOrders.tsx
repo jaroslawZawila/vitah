@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Plus } from "lucide-react";
 import { orderLabel, type PurchaseOrderListItem } from "@repo/core/contract";
 import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -38,8 +39,9 @@ export default function ChapterOrders({
         </h2>
         <div className="flex flex-wrap items-center gap-x-4">
           {newOrderHref && (
-            <Link href={newOrderHref} className={moreLink}>
-              + {t("new")}
+            <Link href={newOrderHref} className={cn(moreLink, "gap-1")}>
+              <Plus aria-hidden className="size-4" />
+              {t("new")}
             </Link>
           )}
           <Link href={purchasesHref} className={moreLink}>

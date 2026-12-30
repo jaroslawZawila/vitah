@@ -42,7 +42,7 @@ const warranty: ProjectWarranty = {
 function renderScreen(value: ProjectWarranty = warranty) {
   return render(
     <NextIntlClientProvider locale="es" messages={messages} timeZone="Europe/Madrid">
-      <WarrantyScreen projectId="p-1" projectRef="VTH-26-001" warranty={value} />
+      <WarrantyScreen projectId="p-1" warranty={value} />
     </NextIntlClientProvider>,
   );
 }
@@ -63,7 +63,7 @@ describe("WarrantyScreen", () => {
     expect(link).toHaveTextContent("Visita el 20 nov 2026 · 2 fotos");
     expect(screen.queryByRole("link", { name: /GAR-001/ })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Todas (2)" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Todas\s*2$/ }));
     expect(screen.getByRole("link", { name: /GAR-001/ })).toHaveTextContent("Resuelta");
   });
 

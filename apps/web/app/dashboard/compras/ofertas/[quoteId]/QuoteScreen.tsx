@@ -22,6 +22,7 @@ import {
 } from "../../../../actions/supplier-quotes";
 import BackLink from "../../../components/BackLink";
 import FormError from "../../../components/FormError";
+import PageHeader from "../../../components/PageHeader";
 import { useConfirm } from "../../../components/useConfirm";
 import { useIdempotencyKey } from "../../../components/useIdempotencyKey";
 import { offersViewHref, quotesHref } from "../../../projects/[id]/components/purchasing/links";
@@ -60,6 +61,12 @@ export default function QuoteScreen({
   const offerCodes = new Map(quote.offers.map((o) => [o.id, o.code]));
   const live = quote.offers.some((o) => o.status !== "cancelled");
 
+  /** Opens or closes the offer's form, forgetting the last error. */
+  function openForm(open: boolean) {
+    setError(null);
+    setOffering(open);
+  }
+
   function register(values: NewOfferValues) {
     setError(null);
     startTransition(async () => {
@@ -92,31 +99,50 @@ export default function QuoteScreen({
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <header className="flex flex-col gap-1.5">
-        <BackLink href={quotesHref(quote.projectId)} />
-        <span className="eyebrow">{t("eyebrow", { ref: quote.projectRef })}</span>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1>
-            {quote.subjectCode} · {quote.subject}
-          </h1>
-          <QuoteStatusPill status={quote.status} />
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {t("summary", {
-            supplier: quote.supplierCode ? `${quote.supplierCode} · ${quote.supplierName}` : quote.supplierName,
-            date: f.date(quote.requestedOn),
-          })}
-        </p>
-        {quote.incompleteDocs && <p className="text-sm text-warn">{t("incomplete")}</p>}
-      </header>
+      <PageHeader
+        back={<BackLink href={quotesHref(quote.projectId)} />}
+        eyebrow={t("eyebrow", { ref: quote.projectRef })}
+        title={`${quote.subjectCode} · ${quote.subject}`}
+        status={<QuoteStatusPill status={quote.status} />}
+        description={
+          <>
+            {t("summary", {
+              supplier: quote.supplierCode ? `${quote.supplierCode} · ${quote.supplierName}` : quote.supplierName,
+              date: f.date(quote.requestedOn),
+            })}
+            {quote.incompleteDocs && <span className="block text-warn">{t("incomplete")}</span>}
+          </>
+        }
+        actions={
+          canRegister &&
+          quote.status !== "cancelled" &&
+          !live && (
+            <Button
+              variant="ghost-destructive"
+              onClick={() =>
+                ask({
+                  key: "cancelQuote",
+                  t: tc,
+                  keep: true,
+                  destructive: true,
+                  action: () => cancelQuoteAction(quote.id),
+                })
+              }
+            >
+              {t("cancelQuote")}
+            </Button>
+          )
+        }
+      />
 
-      <FormError namespace="purchasing.errors" error={error} />
+      {/* The offer's form shows its own. */}
+      {!offering && <FormError namespace="purchasing.errors" error={error} />}
 
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2>{t("offers")}</h2>
           {canRegister && quote.status !== "cancelled" && !offering && form && (
-            <Button className="w-full sm:w-auto" onClick={() => setOffering(true)}>
+            <Button className="w-full sm:w-auto" onClick={() => openForm(true)}>
               <Plus aria-hidden />
               {t("registerOffer")}
             </Button>
@@ -130,7 +156,7 @@ export default function QuoteScreen({
             pending={pending}
             error={error}
             onSubmit={register}
-            onCancel={() => setOffering(false)}
+            onCancel={() => openForm(false)}
           />
         )}
         {quote.offers.length === 0 && !offering && <p className="text-sm text-muted-foreground">{t("noOffers")}</p>}
@@ -158,6 +184,7 @@ export default function QuoteScreen({
                           key: "cancelOffer",
                           t: tc,
                           values: { code: offer.code },
+                          keep: true,
                           destructive: true,
                           action: () => cancelOfferAction(offer.id),
                         })
@@ -179,6 +206,7 @@ export default function QuoteScreen({
           <h2>{t("folder")}</h2>
           {canRegister && (
             <label className={cn(buttonVariants({ variant: "outline" }), "w-full cursor-pointer sm:w-auto")}>
+              <Plus aria-hidden />
               {t("addFiles")}
               <input
                 ref={fileInput}
@@ -201,23 +229,6 @@ export default function QuoteScreen({
         <QuoteHistory events={quote.events} />
       </Card>
 
-      {canRegister && quote.status !== "cancelled" && !live && (
-        <div>
-          <Button
-            variant="ghost-destructive"
-            onClick={() =>
-              ask({
-                key: "cancelQuote",
-                t: tc,
-                destructive: true,
-                action: () => cancelQuoteAction(quote.id),
-              })
-            }
-          >
-            {t("cancelQuote")}
-          </Button>
-        </div>
-      )}
       {dialog}
     </div>
   );

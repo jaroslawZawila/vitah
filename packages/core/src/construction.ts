@@ -47,7 +47,7 @@ import {
   type ObraStage,
   type ProgressEvent,
 } from "./contract";
-import { chapterState, chapterTiming, contractTotals, deviation, milestoneState } from "./control-calc";
+import { chapterState, chapterTiming, contractTotals, deviation } from "./control-calc";
 import { idempotent } from "./idempotency";
 import { MAX_TEXT } from "./input";
 import { changesOf, parse } from "./inputs/fields";
@@ -261,12 +261,7 @@ function toMilestone(control: Control, hito: Hito): ControlMilestone {
     pctBp: hito.pctBp,
     amountCents: hito.amountCents,
     chapters,
-    state: milestoneState({
-      chapterStates: chapters.map((c) => c.state),
-      requested: request !== null,
-      invoicedOn: hito.invoicedOn,
-      paidOn: hito.paidOn,
-    }),
+    state: hito.milestoneState,
     invoicedCents: invoiced,
     collectedCents: collected,
     outstandingCents: invoiced - collected,

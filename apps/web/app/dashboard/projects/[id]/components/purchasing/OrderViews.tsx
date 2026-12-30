@@ -23,7 +23,7 @@ import { DateRange } from "../../../../components/DateRange";
 import FormError from "../../../../components/FormError";
 import { companyHref } from "../../../../subcontratas/components/display";
 import { ChapterStatePill } from "../construction/pills";
-import { StageEyebrow } from "../construction/ObraFrame";
+import PageHeader from "../../../../components/PageHeader";
 import { deviationTone } from "../construction/format";
 import { day, usePurchaseFormat } from "./format";
 import { PurchaseKindPill, PurchaseStatusPill, SupplierCaePill } from "./pills";
@@ -34,20 +34,23 @@ import { phoneLabel, phoneLine } from "../../../../components/phone-table";
 // Presentational: an order's page (heading, late warning, status steps,
 // lines, data and history). The container (OrderScreen) runs the actions.
 
-/** "VTH-26-001 · PED-049", status and kind; the concept; the supplier. */
-export function OrderHeading({ order, actions }: { order: PurchaseOrderDetail; actions?: React.ReactNode }) {
+/** "PED-049"; the concept, its status and kind; the supplier. */
+export function OrderHeading({ order, back, actions }: { order: PurchaseOrderDetail; back: React.ReactNode; actions?: React.ReactNode }) {
   const t = useTranslations("purchasing.order");
   const ty = useTranslations("subcontractors.fields.types");
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <StageEyebrow label={`${order.projectRef} · ${orderLabel(order.number)}`} />
+    <PageHeader
+      back={back}
+      eyebrow={orderLabel(order.number)}
+      title={order.description}
+      status={
+        <>
           <PurchaseStatusPill status={order.status} />
           <PurchaseKindPill kind={order.kind} />
-        </div>
-        <h1 className="mt-1.5 [overflow-wrap:anywhere]">{order.description}</h1>
-        <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[14px] text-muted-foreground">
+        </>
+      }
+      description={
+        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
           <Link href={companyHref(order.subcontractorId)} className={cn("font-semibold text-brand-ink hover:text-primary", touchLink)}>
             {order.supplierName}
           </Link>
@@ -65,10 +68,10 @@ export function OrderHeading({ order, actions }: { order: PurchaseOrderDetail; a
               })}
             </span>
           )}
-        </p>
-      </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-    </header>
+        </span>
+      }
+      actions={actions}
+    />
   );
 }
 

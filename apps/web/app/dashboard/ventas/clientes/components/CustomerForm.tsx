@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { CustomerError, CustomerField } from "@repo/core/contract";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { Field, FieldDescription, FormActions } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -32,27 +33,29 @@ const FIELDS: {
 
 /** Presentational: a customer's record, new or changed. Every field as typed; core checks and normalises them. */
 export default function CustomerForm({
-  title,
+  titleId,
   initial,
   submitLabel,
   pending,
   error,
   onSubmit,
-  onCancel,
+  cancelHref,
 }: {
-  title: string;
+  /** The page's heading, which names the form. */
+  titleId: string;
   initial?: Partial<CustomerValues>;
   submitLabel: string;
   pending: boolean;
   error?: CustomerError;
   onSubmit: (values: CustomerValues) => void;
-  onCancel: () => void;
+  /** Where Cancelar goes back to. */
+  cancelHref: string;
 }) {
   const t = useTranslations("customers.form");
   return (
     <form
       className={cardVariants()}
-      aria-labelledby="customer-form-title"
+      aria-labelledby={titleId}
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -63,7 +66,6 @@ export default function CustomerForm({
         );
       }}
     >
-      <h2 id="customer-form-title">{title}</h2>
       <div className="grid gap-3 md:grid-cols-2">
         {FIELDS.map((field) => (
           <Field
@@ -90,9 +92,9 @@ export default function CustomerForm({
       </div>
       <FormError namespace="customers.errors" error={error} />
       <FormActions>
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Link href={cancelHref} className={buttonVariants({ variant: "outline" })}>
           {t("cancel")}
-        </Button>
+        </Link>
         <Button type="submit" disabled={pending}>
           {submitLabel}
         </Button>

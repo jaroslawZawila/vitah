@@ -17,6 +17,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import FormError from "../../../../components/FormError";
 import { muted } from "../obra/classes";
@@ -102,7 +103,7 @@ export default function StartView({
                     <h3 className="text-[15px] font-bold">{index + 1} · {t(`kinds.${kind}.title`)}</h3>
                     <p className={muted}>{t(`kinds.${kind}.hint`)}</p>
                   </div>
-                  <Badge variant={docs.length > 0 ? "good" : "outline"}>{docs.length > 0 ? t("ready") : t("optional")}</Badge>
+                  {docs.length > 0 ? <StatusPill tone="done">{t("ready")}</StatusPill> : <Badge variant="outline">{t("optional")}</Badge>}
                 </div>
                 {docs.map((doc) => (
                   <div key={doc.id} className="flex items-center gap-2.5 rounded-[10px] bg-raise px-3 py-2.5">

@@ -4,11 +4,14 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Plus } from "lucide-react";
 import type { CustomerListItem } from "@repo/core/contract";
 import { buttonVariants } from "@/components/ui/button";
+import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useListQuery, useSearchText } from "../../components/useListQuery";
-import { SearchFilter } from "../../projects/[id]/components/purchasing/Filters";
+import { FilterBar, SearchFilter } from "../../components/filters";
+import PageHeader from "../../components/PageHeader";
 import CustomerList from "./components/CustomerList";
 import { newCustomerHref } from "./components/links";
 
@@ -26,33 +29,31 @@ export default function CustomersScreen({
   const [text, setText] = useSearchText(q, (next) => list.set({ q: next }));
   return (
     <div className="flex flex-col gap-[18px]">
-      <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div className="min-w-0">
-          <span className="eyebrow">{t("eyebrow")}</span>
-          <h1 className="mt-1.5">{t("title")}</h1>
-          <p className="mt-1 max-w-[640px] text-sm text-muted-foreground">
-            {t("description")}
-          </p>
-        </div>
-        {canCreate && (
-          <Link
-            href={newCustomerHref()}
-            className={cn(buttonVariants(), "self-start md:self-auto")}
-          >
-            + {t("new")}
-          </Link>
-        )}
-      </header>
-      {/* A row: SearchFilter grows along it (its flex basis would be a height in this column). */}
-      <div className="flex">
-        <SearchFilter label={t("search")} value={text} onChange={setText} className="sm:max-w-[420px]" />
-      </div>
-      <div
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          canCreate && (
+            <Link
+              href={newCustomerHref()}
+              className={cn(buttonVariants(), "max-sm:w-full")}
+            >
+              <Plus aria-hidden />
+              {t("new")}
+            </Link>
+          )
+        }
+      />
+      <section
+        className={cn(cardVariants({ size: "flush" }), "pb-1.5", list.pending && "opacity-70")}
+        aria-label={t("list")}
         aria-busy={list.pending}
-        className={cn(list.pending && "opacity-60")}
       >
+        <FilterBar>
+          <SearchFilter label={t("search")} value={text} onChange={setText} />
+        </FilterBar>
         <CustomerList customers={customers} searched={q !== ""} />
-      </div>
+      </section>
     </div>
   );
 }

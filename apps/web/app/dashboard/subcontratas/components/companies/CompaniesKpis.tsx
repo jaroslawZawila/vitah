@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import type { SubcontractorsOverview } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
+import { StatusPill } from "@/components/ui/status-pill";
 import Kpi from "../../../projects/[id]/components/obra/Kpi";
 
 /** Presentational: the four key figures of the Empresas page. */
@@ -22,9 +22,9 @@ export default function CompaniesKpis({
         value={companies}
         hints={[
           <span key="pills" className="mt-1 flex flex-wrap gap-1.5">
-            <Badge variant="good">{t("apta", { count: counts.apta })}</Badge>
-            <Badge variant="yel">{t("pendiente", { count: counts.pendiente })}</Badge>
-            <Badge variant="destructive">{t("bloqueada", { count: counts.bloqueada })}</Badge>
+            <StatusPill tone="done">{t("apta", { count: counts.apta })}</StatusPill>
+            <StatusPill tone="attention">{t("pendiente", { count: counts.pendiente })}</StatusPill>
+            <StatusPill tone="blocked">{t("bloqueada", { count: counts.bloqueada })}</StatusPill>
           </span>,
         ]}
       />
@@ -42,9 +42,9 @@ export default function CompaniesKpis({
         value={<span className={expiring > 0 ? "text-warn" : undefined}>{expiring}</span>}
         hints={[
           expired > 0 ? (
-            <Badge key="expired" variant="destructive" className="mt-1">
+            <StatusPill key="expired" tone="blocked" className="mt-1">
               {t("expired", { count: expired })}
-            </Badge>
+            </StatusPill>
           ) : (
             t("noneExpired")
           ),

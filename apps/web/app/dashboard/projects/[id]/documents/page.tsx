@@ -1,5 +1,4 @@
 import { getProjectDocuments } from "../../../../actions/documents";
-import { getProject } from "../../../../actions/projects";
 import DocumentsScreen from "./DocumentsScreen";
 
 /** The project's "Documents" tab: PDFs shared with its client. */
@@ -9,15 +8,11 @@ export default async function ProjectDocumentsPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [project, { documents, canManage }] = await Promise.all([
-    getProject(id),
-    getProjectDocuments(id),
-  ]);
+  const { documents, canManage } = await getProjectDocuments(id);
 
   return (
     <DocumentsScreen
-      projectId={project.id}
-      projectRef={project.ref}
+      projectId={id}
       documents={documents}
       canManage={canManage}
     />

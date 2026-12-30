@@ -4,22 +4,25 @@
 // execute it and the account to charge, then generate the file. Invoices that can't go in say why. Preparing it
 // pays nothing.
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { RemittanceForm } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Field } from "@/components/ui/field";
+import { Field, FormActions } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { StatusPill } from "@/components/ui/status-pill";
 import { useFormat } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { createRemittanceAction } from "../../../../actions/remittances";
+import BackLink from "../../../components/BackLink";
 import FormError from "../../../components/FormError";
+import PageHeader from "../../../components/PageHeader";
 import { useVatLabel } from "../../../components/vat-basis";
-import { remittanceHref } from "../../../projects/[id]/components/purchasing/links";
+import { remittanceHref, REMITTANCES_LIST_HREF } from "../../../projects/[id]/components/purchasing/links";
 import { useIdempotencyKey } from "../../../components/useIdempotencyKey";
 
 export default function NewRemittanceScreen({ form }: { form: RemittanceForm }) {
@@ -59,11 +62,7 @@ export default function NewRemittanceScreen({ form }: { form: RemittanceForm }) 
 
   return (
     <form onSubmit={generate} className="flex flex-col gap-[18px]">
-      <header className="min-w-0">
-        <span className="eyebrow">{t("eyebrow")}</span>
-        <h1 className="mt-1.5">{t("title")}</h1>
-        <p className="mt-1 max-w-[640px] text-sm text-muted-foreground">{t("description")}</p>
-      </header>
+      <PageHeader back={<BackLink href={REMITTANCES_LIST_HREF} />} title={t("title")} description={t("description")} />
       <Card className="flex flex-col gap-2">
         {form.invoices.length === 0 && <p className="text-sm text-muted-foreground">{t("none")}</p>}
         <ul className="flex flex-col gap-1.5">
@@ -95,9 +94,9 @@ export default function NewRemittanceScreen({ form }: { form: RemittanceForm }) 
                 <span className="flex flex-col items-end gap-1">
                   <span className="num text-sm">{f.money(invoice.owedCents)}</span>
                   {invoice.blocked && (
-                    <Badge variant={invoice.blocked === "in_remittance" ? "outline" : "warn"}>
+                    <StatusPill tone={invoice.blocked === "in_remittance" ? "idle" : "attention"}>
                       {t(`blocked.${invoice.blocked}`)}
-                    </Badge>
+                    </StatusPill>
                   )}
                 </span>
               </li>
@@ -136,10 +135,15 @@ export default function NewRemittanceScreen({ form }: { form: RemittanceForm }) 
           {vat(t("total", { count: picked.size }))}: <span className="num font-semibold">{f.money(total)}</span>
         </p>
         <FormError namespace="purchasing.errors" error={error} />
-        <Button type="submit" className="w-full sm:w-fit" disabled={pending || picked.size === 0}>
-          {pending ? t("generating") : t("generate")}
-        </Button>
         <p className="text-meta text-muted-foreground">{t("hint")}</p>
+        <FormActions>
+          <Link href={REMITTANCES_LIST_HREF} className={buttonVariants({ variant: "outline" })}>
+            {t("cancel")}
+          </Link>
+          <Button type="submit" disabled={pending || picked.size === 0}>
+            {pending ? t("generating") : t("generate")}
+          </Button>
+        </FormActions>
       </Card>
     </form>
   );

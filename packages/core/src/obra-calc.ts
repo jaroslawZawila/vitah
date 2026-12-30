@@ -243,7 +243,7 @@ export function hitoStatus(hito: {
 }
 
 /**
- * A hito's place in Ventas: «Pago realizado» once collected in full, «Factura emitida» once its invoice is
+ * A hito's place in Ventas: «Cobrado» once collected in full, «Factura emitida» once its invoice is
  * registered (partly collected too), «Hito alcanzado y facturar» while it waits on the list to invoice, else
  * «Pendiente».
  */

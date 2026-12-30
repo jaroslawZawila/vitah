@@ -30,7 +30,7 @@ import {
 } from "../../components/obra/HitoParts";
 import { HitoHistory } from "../../components/obra/HitoHistory";
 import { useObraAction } from "../../components/obra/useObraAction";
-import TabHeader from "../../components/TabHeader";
+import PageHeader from "../../../../components/PageHeader";
 import BackLink from "../../../../components/BackLink";
 import { useIdempotencyKey } from "../../../../components/useIdempotencyKey";
 import { formWithFile } from "../../../../compras/components/invoice-draft";
@@ -40,7 +40,6 @@ type Dialog = "edit" | "invoice";
 /** A payment hito: its invoice, its state in Ventas, the payments and their history. */
 export default function HitoScreen({
   projectId,
-  projectRef,
   hito,
   payments,
   events,
@@ -49,7 +48,6 @@ export default function HitoScreen({
   canBill = canManage,
 }: {
   projectId: string;
-  projectRef: string;
   hito: Hito;
   /** Every payment registered on it, cancelled ones too, the oldest first. */
   payments: HitoPayment[];
@@ -101,12 +99,12 @@ export default function HitoScreen({
 
   return (
     <div className="flex flex-col gap-5">
-      <BackLink href={`/dashboard/projects/${projectId}/payments`} />
-      <TabHeader
-        projectRef={t("label", { ref: projectRef, code: hito.code, pct: f.share(hito.pctBp) })}
+      <PageHeader
+        back={<BackLink href={`/dashboard/projects/${projectId}/payments`} />}
+        eyebrow={t("label", { code: hito.code, pct: f.share(hito.pctBp) })}
         title={hito.name}
-        summary={t("summary", { moment: hito.billingMoment, amount: f.money(hito.amountCents) })}
-        action={
+        description={t("summary", { moment: hito.billingMoment, amount: f.money(hito.amountCents) })}
+        actions={
           canManage && (
             <Button type="button" variant="outline" onClick={() => setDialog("edit")}>
               {t("edit")}

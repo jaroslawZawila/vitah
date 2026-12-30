@@ -58,7 +58,7 @@ export function chapter(overrides: Partial<BudgetChapter> = {}): BudgetChapter {
 }
 
 export function hito(overrides: Partial<Hito> = {}): Hito {
-  const h: Omit<Hito, "invoiceOnSigning" | "salesState" | "collectedCents" | "balanceCents"> & Partial<Hito> = {
+  const h: Omit<Hito, "invoiceOnSigning" | "salesState" | "milestoneState" | "collectedCents" | "balanceCents"> & Partial<Hito> = {
     id: "hito-h4",
     code: "H4",
     name: "Envolvente estanca",
@@ -89,6 +89,7 @@ export function hito(overrides: Partial<Hito> = {}): Hito {
   return {
     invoiceOnSigning: false,
     salesState: (h.paidOn ? "paid" : h.invoicedOn ? "invoiced" : h.invoiceRequestedAt ? "requested" : "pending") as Hito["salesState"],
+    milestoneState: (h.paidOn ? "collected" : h.invoicedOn ? "invoiced" : h.invoiceRequestedAt ? "requested" : "pending") as Hito["milestoneState"],
     collectedCents: h.paidAmountCents ?? 0,
     balanceCents: Math.max(0, h.totalCents - (h.paidAmountCents ?? 0)),
     ...h,

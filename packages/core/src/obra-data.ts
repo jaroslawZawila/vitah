@@ -30,6 +30,7 @@ import {
   type ObraError,
   type ObraStage,
 } from "./contract";
+import { hitoMet, milestoneState } from "./control-calc";
 import { CoreError } from "./errors";
 import {
   addTotals,
@@ -399,6 +400,8 @@ type HitoRows = ReturnType<typeof hitoRowsOf>;
 function toHitos(
   { rows, codes, checks, photos, requests, collected }: HitoRows,
   chapters: LoadedChapter[],
+  /** The chapters recorded as finished on the Obra tab. */
+  finished: ReadonlySet<string>,
   totalCents: number,
   vatRateBp: number,
 ): Hito[] {
@@ -426,6 +429,12 @@ function toHitos(
       invoiceOnSigning: row.invoiceOnSigning,
       status: hitoStatus({ ...row, chapterCount: own.length, readyPct, requested: request !== undefined }),
       salesState: hitoSalesState({ requested: request !== undefined, invoicedOn: row.invoicedOn, paidOn: row.paidOn }),
+      milestoneState: milestoneState({
+        met: hitoMet(own, finished),
+        requested: request !== undefined,
+        invoicedOn: row.invoicedOn,
+        paidOn: row.paidOn,
+      }),
       readyPct,
       chapters: own.map(({ code, name, totalCents: total, progressPct }) => ({
         code,
@@ -497,7 +506,7 @@ async function loadObras(tenantId: string, projectIds: string[]) {
         progress = progressOf(chapters.flatMap((c) => c.lines));
       }
       const vatRateBp = revision?.vatRateBp ?? 1000;
-      const hitos = toHitos(hitoRows, chapters, progress.totalCents, vatRateBp);
+      const hitos = toHitos(hitoRows, chapters, finished, progress.totalCents, vatRateBp);
       const obra = { revision, chapters, costChapters, progress, vatRateBp, hitos, progressRows, plan, planDates, requests: hitoRows.requests };
       return [projectId, obra] as const;
     }),
@@ -511,7 +520,7 @@ async function loadObras(tenantId: string, projectIds: string[]) {
 // same `progressOfTotals` gives the figure `loadObra`'s lines give.
 
 /** A hito as the list reads it: its share, its chapters in the contract (in budget order) and its invoice. */
-export type HitoSummary = Pick<Hito, "id" | "pctBp" | "invoicedOn" | "paidOn" | "dueOn"> & { chapters: { code: string }[] };
+export type HitoSummary = Pick<Hito, "id" | "pctBp" | "milestoneState" | "invoicedOn" | "paidOn" | "dueOn"> & { chapters: { code: string }[] };
 
 /** Each accepted budget's contract chapters (with lines) and their lines' totals at the client's price. */
 async function contractTotalsOf(tenantId: string, projectIds: string[]) {
@@ -604,10 +613,17 @@ export async function loadObraSummaries(tenantId: string, projectIds: string[]) 
       // As `toHitos`: its chapters in the contract, in budget order.
       const hitos: HitoSummary[] = rows.map((row) => {
         const mapped = new Set((codes.get(row.id) ?? []).map((c) => c.chapterCode));
+        const own = costChapters.filter((c) => mapped.has(c.code)).map(({ code }) => ({ code }));
         return {
           id: row.id,
           pctBp: row.pctBp,
-          chapters: costChapters.filter((c) => mapped.has(c.code)).map(({ code }) => ({ code })),
+          chapters: own,
+          milestoneState: milestoneState({
+            met: hitoMet(own, finished),
+            requested: requests.some((r) => r.hitoId === row.id),
+            invoicedOn: row.invoicedOn,
+            paidOn: row.paidOn,
+          }),
           invoicedOn: row.invoicedOn,
           paidOn: row.paidOn,
           dueOn: hitoDueOn(row),

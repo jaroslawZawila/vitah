@@ -49,20 +49,32 @@ describe("IssuesScreen", () => {
 
   it("leads below 1024px with the way to the form, which comes after the records there", () => {
     const { unmount } = renderScreen();
-    const jump = screen.getByRole("link", { name: "Nuevo registro" });
+    const jump = screen.getByRole("link", { name: "Registrar incidencia o cambio" });
     expect(jump).toHaveAttribute("href", "#issue-form");
     expect(jump).toHaveClass("lg:hidden");
-    expect(document.getElementById("issue-form")).toContainElement(screen.getByRole("form", { name: "Nuevo registro" }));
+    expect(document.getElementById("issue-form")).toContainElement(screen.getByRole("form", { name: "Registrar incidencia o cambio" }));
     unmount();
 
     renderScreen({ canManage: false });
-    expect(screen.queryByRole("link", { name: "Nuevo registro" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Registrar incidencia o cambio" })).not.toBeInTheDocument();
   });
 
   it("gives an attachment 44px to a finger", () => {
     renderScreen();
     const record = within(screen.getByRole("article", { name: "INC-007" }));
     expect(record.getByRole("link", { name: "albaran.pdf" })).toHaveClass("pointer-coarse:min-h-11");
+  });
+
+  it("searches by number, description or party, accents aside", async () => {
+    renderScreen();
+    const search = screen.getByRole("searchbox", { name: "Buscar por número, descripción o parte" });
+
+    await userEvent.type(search, "cam-004");
+    expect(records()).toEqual(["CAM-004"]);
+    await userEvent.clear(search);
+    await userEvent.type(search, "montájes thermochip");
+    expect(records()).toContain("INC-007");
+    expect(records()).not.toContain("CAM-004");
   });
 
   it("filters by kind, chapter and status", async () => {
@@ -84,7 +96,7 @@ describe("IssuesScreen", () => {
     vi.mocked(actions.createIssueAction).mockResolvedValue({ success: true, issueId: "issue-new" });
     renderScreen();
 
-    const form = within(screen.getByRole("form", { name: "Nuevo registro" }));
+    const form = within(screen.getByRole("form", { name: "Registrar incidencia o cambio" }));
     await userEvent.selectOptions(form.getByLabelText("Capítulo afectado"), "04");
     await userEvent.type(form.getByLabelText("Descripción"), "Arqueta rota");
     await userEvent.selectOptions(form.getByLabelText("Parte relacionada"), "other");
@@ -118,7 +130,7 @@ describe("IssuesScreen", () => {
     vi.mocked(actions.addIssueFileAction).mockResolvedValueOnce({ error: "file_too_large" });
     renderScreen();
 
-    const form = within(screen.getByRole("form", { name: "Nuevo registro" }));
+    const form = within(screen.getByRole("form", { name: "Registrar incidencia o cambio" }));
     await userEvent.selectOptions(form.getByLabelText("Capítulo afectado"), "04");
     await userEvent.type(form.getByLabelText("Descripción"), "Arqueta rota");
     await userEvent.upload(form.getByLabelText(/Adjuntos/), new File(["a"], "plano.pdf", { type: "application/pdf" }));
@@ -135,7 +147,7 @@ describe("IssuesScreen", () => {
   it("checks attachments and amounts before sending", async () => {
     renderScreen();
 
-    const form = within(screen.getByRole("form", { name: "Nuevo registro" }));
+    const form = within(screen.getByRole("form", { name: "Registrar incidencia o cambio" }));
     await userEvent.selectOptions(form.getByLabelText("Capítulo afectado"), "04");
     await userEvent.type(form.getByLabelText("Descripción"), "Arqueta rota");
     await userEvent.type(form.getByLabelText(/Impacto en coste/), "mucho");
@@ -149,7 +161,7 @@ describe("IssuesScreen", () => {
     vi.mocked(actions.createIssueAction).mockResolvedValue({ error: "unknown_chapter" });
     renderScreen();
 
-    const form = within(screen.getByRole("form", { name: "Nuevo registro" }));
+    const form = within(screen.getByRole("form", { name: "Registrar incidencia o cambio" }));
     await userEvent.selectOptions(form.getByLabelText("Capítulo afectado"), "04");
     await userEvent.type(form.getByLabelText("Descripción"), "Arqueta rota");
     await userEvent.click(form.getByRole("button", { name: "Guardar registro" }));
@@ -171,7 +183,7 @@ describe("IssuesScreen", () => {
       "change-4",
       expect.objectContaining({ kind: "change", status: "review", costImpactCents: 235_000, scheduleImpactDays: 5 }),
     );
-    await waitFor(() => expect(screen.getByRole("form", { name: "Nuevo registro" })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("form", { name: "Registrar incidencia o cambio" })).toBeInTheDocument());
   });
 
   it("is read-only for viewers", () => {

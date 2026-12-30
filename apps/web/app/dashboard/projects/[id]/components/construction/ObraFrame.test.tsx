@@ -10,7 +10,7 @@ function renderFrame(aside?: React.ReactNode) {
     <NextIntlClientProvider locale="es" messages={messages}>
       <ObraFrame
         projectId="p-1"
-        header={{ ref: "VTH-26-001", stage: 6, openIssues: 3 }}
+        header={{ openIssues: 3 }}
         current="photos"
         title="Fotos de obra"
         description="Polígono 812, Valdáliga"
@@ -23,9 +23,8 @@ function renderFrame(aside?: React.ReactNode) {
 }
 
 describe("ObraFrame", () => {
-  it("heads the page with the ref, stage, title and what it is for, above the Obra tabs", () => {
+  it("heads the page with its title and what it is for, above the Obra tabs", () => {
     renderFrame(<dl aria-label="Datos" />);
-    expect(screen.getByText("VTH-26-001")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Fotos de obra" })).toBeInTheDocument();
     expect(screen.getByText("Polígono 812, Valdáliga")).toBeInTheDocument();
 
@@ -56,10 +55,10 @@ describe("ObraFrame", () => {
     const nav = screen.getByRole("navigation", { name: "Secciones de obra" });
     // The header gives way below `sm`, so its title block and its aside are ordered on their own.
     expect(header).toHaveClass("max-sm:contents");
-    expect(screen.getByRole("heading", { level: 1 }).parentElement).toHaveClass("max-sm:-order-1");
+    expect(screen.getByRole("heading", { level: 1 }).parentElement!.parentElement).toHaveClass("max-sm:-order-1");
     expect(nav).toHaveClass("max-sm:-order-1");
     const aside = screen.getByLabelText("Datos");
-    expect(aside.parentElement).toBe(header);
-    expect(aside).not.toHaveClass("max-sm:-order-1");
+    expect(aside.parentElement!.parentElement).toBe(header);
+    expect(aside.parentElement).not.toHaveClass("max-sm:-order-1");
   });
 });

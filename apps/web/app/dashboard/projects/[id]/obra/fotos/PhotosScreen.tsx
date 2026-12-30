@@ -22,7 +22,7 @@ import FormError from "../../../../components/FormError";
 import { useConfirm } from "../../../../components/useConfirm";
 import ObraFrame, { type ObraHeader } from "../../components/construction/ObraFrame";
 import { PhotoGroups, PhotoUploadForm, usePhotoGroups, type PhotoGrouping, type PhotoUploadValues } from "../../components/construction/PhotoViews";
-import Segmented from "../../components/construction/Segmented";
+import { Segmented } from "../../../../components/filters";
 
 type Chapters = { code: string; name: string }[];
 

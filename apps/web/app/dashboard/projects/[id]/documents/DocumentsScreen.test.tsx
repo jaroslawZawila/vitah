@@ -50,7 +50,6 @@ function renderScreen(props: Partial<Parameters<typeof DocumentsScreen>[0]> = {}
     <NextIntlClientProvider locale="es" messages={messages}>
       <DocumentsScreen
         projectId="project-1"
-        projectRef="VTH-26-001"
         documents={[contract]}
         canManage
         {...props}
@@ -83,7 +82,6 @@ describe("DocumentsScreen", () => {
     renderScreen();
 
     expect(screen.getByRole("heading", { name: "Documentos" })).toBeInTheDocument();
-    expect(screen.getByText("VTH-26-001")).toBeInTheDocument();
     expect(screen.getByText("1 documento · 1 en la app del cliente")).toBeInTheDocument();
     const link = screen.getByRole("link", { name: "Contrato de obra" });
     expect(link).toHaveAttribute("href", "/api/v1/projects/project-1/documents/doc-1");

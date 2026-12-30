@@ -20,7 +20,7 @@ const renderAt = (pathname: string, locale = "es", catalog: typeof messages = me
 
 describe("Topbar", () => {
   it.each([
-    ["/dashboard/projects", "Proyectos — Pipeline Completo"],
+    ["/dashboard/projects", "Proyectos"],
     ["/dashboard/projects/new", "Nuevo proyecto"],
     ["/dashboard/projects/p-1", "Proyecto — General"],
     ["/dashboard/projects/p-1/obra/planificacion", "Proyecto — Obra"],
@@ -29,11 +29,11 @@ describe("Topbar", () => {
     ["/dashboard/projects/p-1/payments/h-1", "Proyecto — Ventas"],
     ["/dashboard/projects/p-1/documents", "Proyecto — Documentos"],
     // Every obra's budgets and purchases are lists, not a project.
-    ["/dashboard/projects/presupuestos", "Proyectos — Pipeline Completo"],
-    ["/dashboard/projects/compras", "Proyectos — Pipeline Completo"],
+    ["/dashboard/projects/presupuestos", "Proyectos"],
+    ["/dashboard/projects/compras", "Proyectos"],
     ["/dashboard/clients", "Clientes"],
     ["/dashboard/ventas/clientes", "Ventas — Clientes"],
-    ["/dashboard/users", "Gestión de Usuarios"],
+    ["/dashboard/users", "Usuarios"],
     ["/dashboard/subcontratas/empresas/s-1", "Subcontratas — Empresas"],
     ["/dashboard/subcontratas/trabajadores", "Subcontratas — Trabajadores"],
     ["/dashboard/compras", "Compras — Ofertas y pedidos"],

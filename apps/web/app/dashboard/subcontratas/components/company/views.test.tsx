@@ -22,6 +22,8 @@ import { orderItem } from "../../../../../test/purchasing-fixture";
 import SummaryTab from "./SummaryTab";
 import WorkersTab from "./WorkersTab";
 
+vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard/subcontratas/empresas/c-1" }));
+
 function wrap(ui: ReactNode) {
   return render(
     <NextIntlClientProvider locale="es" messages={messages} timeZone="UTC">
@@ -113,6 +115,7 @@ describe("CompanyHeader", () => {
       "href",
       "/dashboard/subcontratas/empresas/c-1/editar",
     );
+    expect(screen.getByRole("link", { name: "← Volver a Empresas" })).toHaveAttribute("href", "/dashboard/subcontratas/empresas");
     expect(screen.getByRole("link", { name: /Dossier CAE/ })).toHaveAttribute(
       "href",
       "/api/v1/subcontractors/dossier?subcontractorId=c-1",

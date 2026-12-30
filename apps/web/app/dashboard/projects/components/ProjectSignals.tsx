@@ -5,12 +5,11 @@ import { Popover } from "@base-ui/react/popover";
 import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { reasonCount, type ProjectAttention, type ProjectAttentionKind, type ProjectSchedule } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
+import { StatusPill } from "@/components/ui/status-pill";
 import { useFormat } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { obraHref } from "../[id]/components/construction/ObraFrame";
+import { obraHref } from "../[id]/components/construction/links";
 import { useControlFormat } from "../[id]/components/construction/format";
-import { SCHEDULE_TONE } from "../[id]/components/construction/pills";
 import { STATUS_TONE } from "../[id]/components/construction/schedule";
 import ProgressBar from "../[id]/components/obra/ProgressBar";
 
@@ -43,9 +42,9 @@ export function SchedulePill({ schedule }: { schedule: ProjectSchedule }) {
   const { status, worst, days } = schedule;
   const late = status === "late";
   return (
-    <Badge variant={SCHEDULE_TONE[STATUS_TONE[status]]} title={late && worst ? ts(`worst.${worst}`) : ts(`caption.${status}`)}>
+    <StatusPill tone={STATUS_TONE[status]} title={late && worst ? ts(`worst.${worst}`) : ts(`caption.${status}`)}>
       {late ? t("late", { days: f.signedDays(days ?? 0) }) : ts(`headline.${status}`)}
-    </Badge>
+    </StatusPill>
   );
 }
 
@@ -83,7 +82,7 @@ export function AttentionPill({ projectId, projectRef, attention }: { projectId:
         aria-label={t("attentionLabel", { ref: projectRef, reasons: reasons.join(", ") })}
         className="inline-flex items-center rounded-full focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11"
       >
-        <Badge variant="destructive">{t("attention", { count })}</Badge>
+        <StatusPill tone="attention">{t("attention", { count })}</StatusPill>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="end" sideOffset={6} className="isolate z-50 outline-none">
@@ -112,5 +111,5 @@ export function AttentionPill({ projectId, projectRef, attention }: { projectId:
 /** The reasons in a line of text (the phone's cards, which are links themselves). */
 export function AttentionText({ attention, className }: { attention: ProjectAttention[]; className?: string }) {
   const reasonText = useReasonText();
-  return <span className={cn("text-meta text-bad", className)}>{attention.map(reasonText).join(" · ")}</span>;
+  return <span className={cn("text-meta text-yel", className)}>{attention.map(reasonText).join(" · ")}</span>;
 }

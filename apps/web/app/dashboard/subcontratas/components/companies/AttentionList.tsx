@@ -7,16 +7,10 @@ import type { AttentionItem, SubcontractorKind } from "@repo/core/contract";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
+import { TONE_SOFT } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import { DocStateBadge } from "../Badges";
-import { DOC_STATE_VARIANT, companyTabHref, useDates, useRequirementName } from "../display";
-
-const ICON_TONE: Record<string, string> = {
-  destructive: "bg-bad-soft text-bad",
-  warn: "bg-warn-soft text-warn",
-  yel: "bg-yel-soft text-yel",
-  info: "bg-info-soft text-info",
-};
+import { DOC_STATE_TONE, companyTabHref, useDates, useRequirementName } from "../display";
 
 /** Which action an item offers: ask for it, remind, or go and validate it. */
 export function attentionAction(item: AttentionItem): "request" | "remind" | "validate" {
@@ -87,7 +81,7 @@ export default function AttentionList({
               >
                 <span
                   aria-hidden
-                  className={cn("grid size-8 flex-none place-items-center rounded-[9px]", ICON_TONE[DOC_STATE_VARIANT[item.state]])}
+                  className={cn("grid size-8 flex-none place-items-center rounded-[9px]", TONE_SOFT[DOC_STATE_TONE[item.state]])}
                 >
                   <AlertTriangle className="size-4" />
                 </span>

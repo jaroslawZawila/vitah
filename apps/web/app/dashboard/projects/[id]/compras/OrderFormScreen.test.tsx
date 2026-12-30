@@ -9,7 +9,7 @@ import { editForm, purchaseForm } from "../../../../../test/purchasing-fixture";
 import OrderFormScreen from "./OrderFormScreen";
 
 const router = { push: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
 vi.mock("../../../../actions/purchasing", () => ({
   createPurchaseAction: vi.fn(),
   updatePurchaseAction: vi.fn(),
@@ -53,10 +53,17 @@ async function fillSubcontract() {
 }
 
 describe("OrderFormScreen", () => {
+  it("can be left from the bar that saves it, back to the obra's purchases", () => {
+    renderScreen();
+    const bar = total();
+    expect(bar.getByRole("link", { name: "Cancelar" })).toHaveAttribute("href", "/dashboard/projects/p-1/compras");
+    expect(bar.getAllByRole("button").map((b) => b.textContent)).toEqual(["Guardar como pendiente", expect.any(String)]);
+  });
+
   it("numbers the new order and starts on the chapter asked for, with its simulated plan", () => {
     renderScreen();
     expect(screen.getByRole("heading", { level: 1, name: "Nuevo pedido" })).toBeInTheDocument();
-    expect(screen.getByText("VTH-26-001 · se numerará PED-057")).toBeInTheDocument();
+    expect(screen.getByText("Será el PED-057")).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Capítulo" })).toHaveValue("07");
     expect(screen.getByText(/Capítulo 07 previsto/)).toBeInTheDocument();
     expect(screen.queryByText(/pedir antes del/)).not.toBeInTheDocument();

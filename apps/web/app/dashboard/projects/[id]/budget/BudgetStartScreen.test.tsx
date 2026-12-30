@@ -72,7 +72,7 @@ const generation = (overrides: Partial<BudgetGeneration> = {}): BudgetGeneration
 function renderScreen(props: Partial<Parameters<typeof BudgetStartScreen>[0]> = {}) {
   return render(
     <NextIntlClientProvider locale="es" messages={messages} timeZone="Europe/Madrid">
-      <BudgetStartScreen projectId="p-1" projectRef="VTH-26-001" generation={null} canManage inputs={[]} documents={[contract]} {...props} />
+      <BudgetStartScreen projectId="p-1" generation={null} canManage inputs={[]} documents={[contract]} {...props} />
     </NextIntlClientProvider>,
   );
 }
@@ -147,12 +147,12 @@ describe("BudgetStartScreen", () => {
 
   it("removes a document", async () => {
     renderScreen({ inputs: [plans] });
-    await userEvent.click(screen.getByRole("button", { name: "Quitar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Eliminar" }));
     // It says the document leaves the project's Documents too.
-    const dialog = within(await screen.findByRole("alertdialog", { name: /^¿Quitar «.+»\?$/ }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: /^¿Eliminar «.+»\?$/ }));
     expect(dialog.getByText(/sale también de Documentos del proyecto\. Un administrador puede restaurarlo desde Elementos eliminados\./)).toBeInTheDocument();
     expect(documents.deleteProjectDocumentAction).not.toHaveBeenCalled();
-    await userEvent.click(dialog.getByRole("button", { name: "Quitar documento" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Eliminar documento" }));
     expect(documents.deleteProjectDocumentAction).toHaveBeenCalledWith("p-1", "doc-1");
   });
 
@@ -160,11 +160,11 @@ describe("BudgetStartScreen", () => {
     vi.mocked(documents.deleteProjectDocumentAction).mockResolvedValue({ error: "budget_document" });
     renderScreen({ inputs: [plans] });
 
-    await userEvent.click(screen.getByRole("button", { name: "Quitar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Eliminar" }));
     const dialog = within(await screen.findByRole("alertdialog"));
-    await userEvent.click(dialog.getByRole("button", { name: "Quitar documento" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Eliminar documento" }));
 
-    expect(await dialog.findByText("Este documento es del presupuesto: no se puede quitar.")).toBeInTheDocument();
+    expect(await dialog.findByText("Este documento es del presupuesto: no se puede eliminar.")).toBeInTheDocument();
   });
 
   it("explains a failed AI run", () => {
@@ -245,7 +245,7 @@ describe("BudgetStartScreen", () => {
     renderScreen({ canManage: false, inputs: [plans] });
 
     expect(screen.queryByRole("button", { name: "Generar el borrador" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Quitar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Eliminar" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Subir archivo")).not.toBeInTheDocument();
   });
 });

@@ -8,11 +8,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { CustomerError, CustomerOption } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import { setProjectCustomerAction } from "../../../../actions/customers";
 import type { ActionState } from "../../../../actions/run";
@@ -125,13 +125,7 @@ export default function CustomerTile({
           )
         }
         none={t("none")}
-        detail={
-          inApp ? (
-            <Badge variant="good">{t("appActive")}</Badge>
-          ) : (
-            <span className="text-muted-foreground">{t(current?.hasApp ? "appClosed" : "noApp")}</span>
-          )
-        }
+        detail={<StatusPill tone={inApp ? "done" : "idle"}>{t(inApp ? "appActive" : current?.hasApp ? "appClosed" : "noApp")}</StatusPill>}
         editor={canEdit ? { label: t("change"), pick: t("pick"), open, onOpenChange: toggle, panel } : undefined}
       />
       {confirm.dialog}

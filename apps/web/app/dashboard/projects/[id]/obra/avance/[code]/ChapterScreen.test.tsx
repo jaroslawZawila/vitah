@@ -43,7 +43,7 @@ describe("ChapterScreen", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Envolvente térmica Thermochip" })).toBeInTheDocument();
     expect(screen.getByText("Capítulo 06 · Hito H4")).toBeInTheDocument();
     expect(screen.getByText("Fin previsto superado · +8 d")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "← Volver" })).toHaveAttribute("href", "/dashboard/projects/p-1/obra/planificacion");
+    expect(screen.getByRole("link", { name: "← Volver a Planificación" })).toHaveAttribute("href", "/dashboard/projects/p-1/obra/planificacion");
 
     const dates = within(screen.getByRole("region", { name: "Fechas" }));
     expect(dates.getByText("14 sept 2026")).toBeInTheDocument();
@@ -70,7 +70,7 @@ describe("ChapterScreen", () => {
     expect(orders.getByRole("link", { name: "PED-049" })).toHaveAttribute("href", "/dashboard/projects/p-1/compras/order-49");
     expect(orders.getByRole("link", { name: "PED-041" })).toHaveAttribute("href", "/dashboard/projects/p-1/compras/order-41");
     expect(orders.getByText("3 d tarde")).toBeInTheDocument();
-    expect(orders.getByRole("link", { name: "+ Nuevo pedido" })).toHaveAttribute("href", "/dashboard/projects/p-1/compras/nuevo?capitulo=06");
+    expect(orders.getByRole("link", { name: "Nuevo pedido" })).toHaveAttribute("href", "/dashboard/projects/p-1/compras/nuevo?capitulo=06");
 
     const issues = within(screen.getByRole("region", { name: "Incidencias y cambios" }));
     expect(issues.getByRole("article", { name: "INC-007" })).toBeInTheDocument();
@@ -141,7 +141,7 @@ describe("ChapterScreen", () => {
     vi.mocked(actions.createIssueAction).mockResolvedValue({ success: true, issueId: "issue-9" });
     renderScreen();
 
-    await userEvent.click(screen.getByRole("button", { name: "+ Registrar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Registrar" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Registrar incidencia" }));
     expect(dialog.getByLabelText("Capítulo afectado")).toHaveValue("06");
     await userEvent.click(dialog.getByLabelText("Cambio"));
@@ -163,12 +163,12 @@ describe("ChapterScreen", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Editar INC-007" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Editar registro" }));
-    await userEvent.click(dialog.getByRole("button", { name: "Quitar albaran.pdf" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Eliminar albaran.pdf" }));
     // Asks over the editor, saying what happens: it leaves the record, an admin can restore it.
-    const ask = within(await screen.findByRole("alertdialog", { name: "¿Quitar el adjunto albaran.pdf?" }));
+    const ask = within(await screen.findByRole("alertdialog", { name: "¿Eliminar el adjunto albaran.pdf?" }));
     expect(ask.getByText("Deja de verse en el registro. Un administrador puede restaurarlo desde Elementos eliminados.")).toBeInTheDocument();
     expect(actions.deleteIssueFileAction).not.toHaveBeenCalled();
-    await userEvent.click(ask.getByRole("button", { name: "Quitar adjunto" }));
+    await userEvent.click(ask.getByRole("button", { name: "Eliminar adjunto" }));
     expect(actions.deleteIssueFileAction).toHaveBeenCalledWith("p-1", "issue-7", "file-1");
     // The editor stays open behind it.
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
@@ -204,7 +204,7 @@ describe("ChapterScreen", () => {
   it("is read-only for viewers", () => {
     renderScreen({ canManage: false });
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "+ Nuevo pedido" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Nuevo pedido" })).not.toBeInTheDocument();
     expect(screen.getByLabelText("% ejecutado de 06.01")).toBeDisabled();
   });
 });

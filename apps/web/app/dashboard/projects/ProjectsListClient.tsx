@@ -8,10 +8,12 @@
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo } from "react";
 import { useTranslations } from "next-intl";
+import { Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { cardVariants } from "@/components/ui/card";
 import ProjectFilterBar from "./components/ProjectFilterBar";
+import PageHeader from "../components/PageHeader";
 import { useUrlState } from "../components/useUrlState";
 import { rememberListQuery } from "./components/ProjectsBackLink";
 import ProjectsTable from "./components/ProjectsTable";
@@ -50,16 +52,18 @@ export default function ProjectsListClient({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="flex items-center text-sm font-medium text-muted-foreground">
-          {filtered ? t("countFiltered", { shown: shown.length, total: projects.length }) : t("count", { count: projects.length })}
-        </span>
-        {canCreate && (
-          <Link href="/dashboard/projects/new" className={cn(buttonVariants(), "ml-auto")}>
-            + {t("newProject")}
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          canCreate && (
+            <Link href="/dashboard/projects/new" className={cn(buttonVariants(), "max-sm:w-full")}>
+              <Plus aria-hidden />
+              {t("newProject")}
+            </Link>
+          )
+        }
+      />
 
       {projects.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted-foreground">{t("empty")}</p>
@@ -70,6 +74,7 @@ export default function ProjectsListClient({
             budgetCounts={budgetCounts}
             obraCounts={obraCounts}
             attentionCounts={attentionCounts}
+            count={filtered ? t("countFiltered", { shown: shown.length, total: projects.length }) : t("count", { count: projects.length })}
             onChange={(change) => update({ ...filters, ...change })}
             onClear={filtered ? clear : null}
           />

@@ -17,14 +17,14 @@ import {
   type SupplierQuoteForm,
   type SupplierQuoteStatus,
 } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, FieldDescription, FormActions } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
+import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { useFormat } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import FormError from "../../../../components/FormError";
@@ -33,26 +33,26 @@ import { parseHundredths } from "../obra/format";
 import { OfferWarningsPill } from "./DocumentCheckViews";
 import { orderHref, quoteFileUrl } from "./links";
 
-const QUOTE_BADGE: Record<SupplierQuoteStatus, "outline" | "good" | "destructive"> = {
-  pending: "outline",
-  offer_received: "good",
-  cancelled: "destructive",
+const QUOTE_TONE: Record<SupplierQuoteStatus, StatusTone> = {
+  pending: "active",
+  offer_received: "attention",
+  cancelled: "blocked",
 };
 
-const OFFER_BADGE: Record<SupplierOfferStatus, "outline" | "info" | "destructive"> = {
-  received: "outline",
-  approved: "info",
-  cancelled: "destructive",
+const OFFER_TONE: Record<SupplierOfferStatus, StatusTone> = {
+  received: "attention",
+  approved: "done",
+  cancelled: "blocked",
 };
 
 export function QuoteStatusPill({ status }: { status: SupplierQuoteStatus }) {
   const t = useTranslations("purchasing.quotes.status");
-  return <Badge variant={QUOTE_BADGE[status]}>{t(status)}</Badge>;
+  return <StatusPill tone={QUOTE_TONE[status]}>{t(status)}</StatusPill>;
 }
 
 export function OfferStatusPill({ status }: { status: SupplierOfferStatus }) {
   const t = useTranslations("purchasing.quotes.offerStatus");
-  return <Badge variant={OFFER_BADGE[status]}>{t(status)}</Badge>;
+  return <StatusPill tone={OFFER_TONE[status]}>{t(status)}</StatusPill>;
 }
 
 /** The kinds of a list of files: whether a PDF and an e-mail are among them. */
@@ -110,8 +110,8 @@ export type NewQuoteValues = {
 };
 
 /**
- * «+ Nueva solicitud», opened in the list's own screen. Saving without a PDF or an e-mail asks first. Neither the
- * subject's code nor the kind is asked: the chapter gives the one, the supplier the other.
+ * A new request's form, under its page's header and obra picker. Saving without a PDF or an e-mail asks first. Neither
+ * the subject's code nor the kind is asked: the chapter gives the one, the supplier the other.
  */
 export function NewQuoteForm({
   suppliers,
@@ -120,7 +120,7 @@ export function NewQuoteForm({
   pending,
   error,
   onSubmit,
-  onCancel,
+  cancelHref,
 }: {
   suppliers: SupplierQuoteForm["suppliers"];
   chapters: SupplierQuoteForm["chapters"];
@@ -128,7 +128,7 @@ export function NewQuoteForm({
   pending: boolean;
   error?: string | null;
   onSubmit: (values: NewQuoteValues, saveIncomplete: boolean) => void;
-  onCancel: () => void;
+  cancelHref: string;
 }) {
   const t = useTranslations("purchasing.quotes.form");
   const [values, setValues] = useState<NewQuoteValues>({
@@ -155,8 +155,7 @@ export function NewQuoteForm({
 
   return (
     <Card className="flex flex-col gap-4">
-      <h2>{t("title")}</h2>
-      <form onSubmit={save} className="flex flex-col gap-4">
+      <form onSubmit={save} aria-label={t("title")} className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field>
             <Label htmlFor="quote-chapter">{t("chapter")}</Label>
@@ -239,7 +238,7 @@ export function NewQuoteForm({
               })}
             </p>
             <p className="text-meta text-muted-foreground">{t("missing.flag")}</p>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <FormActions>
               <Button type="button" variant="outline" onClick={() => setMissing(null)}>
                 {t("missing.back")}
               </Button>
@@ -253,15 +252,15 @@ export function NewQuoteForm({
               >
                 {t("missing.saveAnyway")}
               </Button>
-            </div>
+            </FormActions>
           </div>
         )}
 
         <FormError namespace="purchasing.errors" error={error} />
         <FormActions>
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Link href={cancelHref} className={buttonVariants({ variant: "outline" })}>
             {t("cancel")}
-          </Button>
+          </Link>
           <Button type="submit" disabled={pending}>
             {pending ? t("saving") : t("save")}
           </Button>

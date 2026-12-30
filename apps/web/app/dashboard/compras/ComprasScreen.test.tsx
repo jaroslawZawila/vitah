@@ -117,7 +117,7 @@ afterEach(() => vi.useRealTimers());
 describe("ComprasScreen", () => {
   it("shows each purchase at its stage, linking to its request or its order", () => {
     renderScreen();
-    expect(screen.getByRole("heading", { level: 1, name: "Compras" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Ofertas y pedidos" })).toBeInTheDocument();
     // Without VAT, as every amount that doesn't say otherwise: no mark.
     expect(table().getByRole("columnheader", { name: "Importe" })).toBeInTheDocument();
     expect(screen.queryByText(/sin IVA/)).not.toBeInTheDocument();
@@ -143,7 +143,10 @@ describe("ComprasScreen", () => {
     expect(within(pending).getByText("PED-003 · ENV-PRV002-003")).toBeInTheDocument();
 
     const placed = line("Paneles");
+    // A placed order shows its own status, with the stage it is filed under below; one not placed only its stage.
     expect(within(placed).getByText("En tránsito")).toBeInTheDocument();
+    expect(within(placed).getByText("Pedido formalizado")).toBeInTheDocument();
+    expect(within(pending).queryByText("Pedido formalizado")).not.toBeInTheDocument();
     expect(within(placed).getByText("7 d tarde")).toBeInTheDocument();
 
     // Phones: the same purchases as cards.
@@ -163,7 +166,7 @@ describe("ComprasScreen", () => {
       "Solicitada1",
       "Oferta recibida1",
       "Pedido en tramitación1",
-      "Pedido1",
+      "Pedido formalizado1",
       "Cancelada1",
     ]);
     await userEvent.click(stages.getByRole("button", { name: /Oferta recibida/ }));
@@ -226,7 +229,7 @@ describe("ComprasScreen", () => {
 
   it("is one obra's list in its Compras tab: its figures on top, no obra filter or column, nothing to create or switch to", () => {
     renderScreen(
-      { canQuote: false, project: { eyebrow: <span className="eyebrow">VTH-26-001</span>, figures: <section aria-label="Resumen de compras">3 cifras</section> } },
+      { canQuote: false, project: { figures: <section aria-label="Resumen de compras">3 cifras</section> } },
       "obra=p-1",
     );
     expect(screen.getByRole("heading", { level: 1, name: "Compras" })).toBeInTheDocument();
@@ -244,7 +247,7 @@ describe("ComprasScreen", () => {
 
   it("says plainly that a project's list is empty: its own obra is no filter", () => {
     renderScreen(
-      { canQuote: false, flow: { ...flow, rows: [] }, project: { eyebrow: <span className="eyebrow">VTH-26-001</span> } },
+      { canQuote: false, flow: { ...flow, rows: [] }, project: { figures: null } },
       "obra=p-1",
     );
     expect(screen.getByText("Todavía no hay compras.")).toBeInTheDocument();

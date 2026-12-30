@@ -4,12 +4,13 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { PlanningCalendar } from "@repo/core/contract";
 import { isCalendarDate, planEnd, schedulePlan, templateItems } from "@repo/core/planning-calc";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
+import { FormActions } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import CalendarFields from "./CalendarFields";
 import { muted } from "../obra/classes";
@@ -124,9 +125,11 @@ export default function GeneratePlanForm({
         </fieldset>
 
         {error}
-        <Button type="submit" disabled={pending || !isCalendarDate(start) || (from === "project" && !projectId)}>
-          {t("submit")}
-        </Button>
+        <FormActions>
+          <Button type="submit" disabled={pending || !isCalendarDate(start) || (from === "project" && !projectId)}>
+            {t("submit")}
+          </Button>
+        </FormActions>
       </form>
 
       <section className={cn(cardVariants({ size: "flush" }), "min-w-0 flex-[999_1_480px] py-4")} aria-labelledby="preview-title">
@@ -142,9 +145,9 @@ export default function GeneratePlanForm({
                 <span className="font-heading text-[24px] font-semibold">{f.date(end)}</span>
               </div>
               {margin !== null && (
-                <Badge variant={margin >= 0 ? "good" : "destructive"}>
+                <StatusPill tone={margin >= 0 ? "done" : "late"}>
                   {margin >= 0 ? tp("margin", { count: margin }) : t("over", { count: -margin })}
-                </Badge>
+                </StatusPill>
               )}
             </div>
           )}

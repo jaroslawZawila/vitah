@@ -98,13 +98,13 @@ describe("Sidebar", () => {
 
   it("starts a project's tabs with the way back to the project list, on the phone's top bar only", () => {
     renderAt("/dashboard/projects/p-1/obra");
-    const back = screen.getByRole("link", { name: "Volver a proyectos" });
+    const back = screen.getByRole("link", { name: "Volver a Proyectos" });
     expect(back).toHaveAttribute("href", "/dashboard/projects");
     expect(back).toHaveClass("lg:hidden");
     // It gives way to a page's own "← Volver", like the project layout's link.
     expect(back.className).toContain("[:root:has([data-back-link])_&]:hidden");
     // Before the tabs, outside their list.
-    expect(within(projectTabs()!).queryByRole("link", { name: "Volver a proyectos" })).not.toBeInTheDocument();
+    expect(within(projectTabs()!).queryByRole("link", { name: "Volver a Proyectos" })).not.toBeInTheDocument();
     expect(back.compareDocumentPosition(projectTabs()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

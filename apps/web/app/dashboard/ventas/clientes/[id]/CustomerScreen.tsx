@@ -18,6 +18,7 @@ import {
 } from "../../../../actions/customers";
 import BackLink from "../../../components/BackLink";
 import FormError from "../../../components/FormError";
+import PageHeader from "../../../components/PageHeader";
 import { useConfirm } from "../../../components/useConfirm";
 import {
   AppAccountCard,
@@ -54,14 +55,12 @@ export default function CustomerScreen({
 
   return (
     <div className="flex flex-col gap-5">
-      <BackLink href={CUSTOMERS_HREF} />
-      <header className="min-w-0">
-        <span className="eyebrow num">{customer.code}</span>
-        <h1 className="mt-1.5 wrap-anywhere">{name}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t("since", { date: f.date(customer.createdAt) })}
-        </p>
-      </header>
+      <PageHeader
+        back={<BackLink href={CUSTOMERS_HREF} />}
+        eyebrow={customer.code}
+        title={name}
+        description={t("since", { date: f.date(customer.createdAt) })}
+      />
       <FormError namespace="customers.errors" error={error} />
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">

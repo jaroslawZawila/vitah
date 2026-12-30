@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { type PurchaseInvoiceForm } from "@repo/core/contract";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { FormActions } from "@/components/ui/field";
 import FormError from "../../components/FormError";
 import FileSlot from "../../subcontratas/empresas/nueva/steps/FileSlot";
 import { usePurchaseFormat } from "../../projects/[id]/components/purchasing/format";
@@ -141,6 +143,14 @@ export default function InvoiceForm({
               </section>
             )}
           </>
+        )}
+        {/* With an order, its summary holds the form's buttons. */}
+        {!order && (
+          <FormActions>
+            <Link href={cancelHref} className={buttonVariants({ variant: "outline" })}>
+              {t("cancel")}
+            </Link>
+          </FormActions>
         )}
       </div>
       {order && (

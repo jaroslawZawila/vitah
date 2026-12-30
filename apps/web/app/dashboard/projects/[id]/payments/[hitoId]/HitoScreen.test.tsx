@@ -23,10 +23,13 @@ const h3 = hitos.find((h) => h.code === "H3")!;
 function renderScreen(props: Partial<Parameters<typeof HitoScreen>[0]> = {}) {
   return render(
     <NextIntlClientProvider locale="es" messages={messages} timeZone="Europe/Madrid">
-      <HitoScreen projectId="p-1" projectRef="VTH-26-001" hito={hito()} payments={[]} events={[]} today="2026-10-20" canManage {...props} />
+      <HitoScreen projectId="p-1" hito={hito()} payments={[]} events={[]} today="2026-10-20" canManage {...props} />
     </NextIntlClientProvider>,
   );
 }
+
+/** The collection form unfolds from its button. */
+const openCollection = () => userEvent.click(screen.getByRole("button", { name: "Registrar cobro" }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -34,22 +37,23 @@ beforeEach(() => {
 });
 
 describe("HitoScreen", () => {
-  it("shows the hito's pipeline, invoice and amounts: with VAT only where its payments are recorded", () => {
+  it("shows the hito's pipeline, invoice and amounts: with VAT only where its payments are recorded", async () => {
     renderScreen({ hito: h3 });
 
     expect(screen.getByRole("heading", { name: "Estructura Steel Frame" })).toBeInTheDocument();
-    expect(screen.getByText("VTH-26-001 · Hito H3 · 15 %")).toBeInTheDocument();
+    expect(screen.getByText("Hito H3 · 15 %")).toBeInTheDocument();
     const steps = within(screen.getByRole("list", { name: "Estado del hito" }));
     expect(steps.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       "Pendiente",
       "Hito alcanzado y facturar",
       "Factura emitida24 sept 2026",
-      "Pago realizadoVence el 1 oct 2026",
+      "CobradoVence el 1 oct 2026",
     ]);
     expect(steps.getByText("Factura emitida").closest("li")).toHaveAttribute("aria-current", "step");
     expect(screen.getByText(/^Se factura: .* · 67\.230,75 €$/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Factura H3/ })).toHaveAttribute("href", "/api/v1/projects/p-1/hitos/hito-h3/files/invoice");
     expect(screen.getByText(/Vence el 1 oct 2026: 5 días hábiles desde la factura/)).toBeInTheDocument();
+    await openCollection();
     expect(screen.getByLabelText("Importe cobrado (€, IVA incluido)")).toHaveValue("73.953,83");
   });
 
@@ -78,13 +82,14 @@ describe("HitoScreen", () => {
   });
 
   it("records a payment with its proof, and cancels one only once confirmed", async () => {
-    renderScreen({ hito: h3 });
+    const { unmount } = renderScreen({ hito: h3 });
 
+    await openCollection();
     fireEvent.change(screen.getByLabelText("Fecha de cobro"), { target: { value: "2026-09-30" } });
     fireEvent.change(screen.getByLabelText("Importe cobrado (€, IVA incluido)"), { target: { value: "1.000,50" } });
     await userEvent.type(screen.getByLabelText("Nota (opcional)"), "Transferencia");
     await userEvent.upload(screen.getByLabelText("Justificante (opcional)"), new File(["%PDF-"], "t.pdf", { type: "application/pdf" }));
-    await userEvent.click(screen.getByRole("button", { name: "Registrar pago" }));
+    await userEvent.click(screen.getByRole("button", { name: "Registrar cobro" }));
     await vi.waitFor(() => expect(actions.addHitoPaymentAction).toHaveBeenCalled());
     const [projectId, hitoId, form] = vi.mocked(actions.addHitoPaymentAction).mock.calls[0]!;
     expect([projectId, hitoId]).toEqual(["p-1", "hito-h3"]);
@@ -96,6 +101,9 @@ describe("HitoScreen", () => {
       idempotencyKey: expect.any(String),
     });
     expect((form as FormData).get("file")).toMatchObject({ name: "t.pdf" });
+    // Recorded: the form folds away.
+    await waitFor(() => expect(screen.queryByLabelText("Fecha de cobro")).not.toBeInTheDocument());
+    unmount();
 
     const payment: HitoPayment = {
       id: "pay-1",
@@ -152,8 +160,38 @@ describe("HitoScreen", () => {
     expect(actions.removeHitoFileAction).toHaveBeenCalledWith("p-1", "hito-h3", "invoice");
   });
 
-  it("takes no payment dated after today", () => {
+  it("folds the collection form away on Cancelar, recording nothing", async () => {
     renderScreen({ hito: h3 });
+    expect(screen.queryByLabelText("Fecha de cobro")).not.toBeInTheDocument();
+    await openCollection();
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByLabelText("Fecha de cobro")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Registrar cobro" })).toBeInTheDocument();
+    expect(actions.addHitoPaymentAction).not.toHaveBeenCalled();
+  });
+
+  it("keeps a voided collection in the list, struck out, with who voided it", () => {
+    const voided: HitoPayment = {
+      id: "pay-1",
+      paidOn: "2026-09-30",
+      amountCents: 3_000_000,
+      note: null,
+      proof: null,
+      createdBy: "Laura",
+      createdAt: "2026-09-30T10:00:00Z",
+      cancelledAt: "2026-10-01T10:00:00Z",
+      cancelledBy: "Ana",
+    };
+    renderScreen({ hito: h3, payments: [voided] });
+    const row = within(screen.getByRole("list", { name: "Cobros" })).getByRole("listitem");
+    expect(within(row).getByText("30.000,00 €").parentElement).toHaveClass("line-through");
+    expect(within(row).getByText("Anulado · Ana")).toBeInTheDocument();
+    expect(within(row).queryByRole("button", { name: "Anular cobro" })).not.toBeInTheDocument();
+  });
+
+  it("takes no payment dated after today", async () => {
+    renderScreen({ hito: h3 });
+    await openCollection();
     expect(screen.getByLabelText("Fecha de cobro")).toHaveAttribute("max", "2026-10-20");
   });
 
@@ -208,6 +246,6 @@ describe("HitoScreen", () => {
     renderScreen({ canManage: false });
     expect(screen.queryByRole("button", { name: "Editar hito" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Subir factura" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Registrar pago" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Registrar cobro" })).not.toBeInTheDocument();
   });
 });

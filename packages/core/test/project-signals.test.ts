@@ -293,10 +293,11 @@ describe("project signals", () => {
     expect(lean.progress.progressPct).toBeLessThan(100);
     expect(lean.costChapters).toEqual(full.costChapters.map(({ code, name }) => ({ code, name })));
     expect(lean.hitos).toEqual(
-      full.hitos.map(({ id, pctBp, chapters, invoicedOn, paidOn, dueOn }) => ({
+      full.hitos.map(({ id, pctBp, chapters, milestoneState, invoicedOn, paidOn, dueOn }) => ({
         id,
         pctBp,
         chapters: chapters.map(({ code }) => ({ code })),
+        milestoneState,
         invoicedOn,
         paidOn,
         dueOn,

@@ -15,6 +15,7 @@ import {
   type SupplierDocumentation as Documentation,
   type SupplierPurchasing,
 } from "@repo/core/contract";
+import { textMatcher } from "@repo/core/format";
 import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import BackLink from "../../../components/BackLink";
@@ -51,16 +52,17 @@ const viewParams = (view: View) => ({
 /** The documentation the filters leave, and each state's count under the obra and the text. */
 function useFilteredDocumentation(documentation: Documentation | null, filter: DocFilter) {
   const name = useRequirementName();
-  const q = useDeferredValue(filter.q.trim().toLowerCase());
+  const q = useDeferredValue(filter.q);
   if (!documentation) return null;
+  const matches = textMatcher(q);
   // A company's own document counts on every obra it works on; an obra's only on that one. Its workers work on
   // all of its obras.
   const documents = documentation.documents.filter(
     (row) =>
       (!filter.obra || row.projectId === null || row.projectId === filter.obra) &&
-      (!q || name(row.requirementId).toLowerCase().includes(q)),
+      matches(name(row.requirementId)),
   );
-  const workers = documentation.workers.filter((worker) => !q || worker.name.toLowerCase().includes(q));
+  const workers = documentation.workers.filter((worker) => matches(worker.name));
   const stateCounts = { all: documents.length + workers.length, available: 0, pending: 0, expired: 0 };
   for (const row of [...documents, ...workers]) stateCounts[row.availability] += 1;
   const inState = (row: { availability: DocAvailability }) => !filter.state || row.availability === filter.state;
@@ -91,9 +93,9 @@ export default function SupplierScreen({
   const sectionCard = cn(cardVariants(), "scroll-mt-4");
   return (
     <div className="flex flex-col gap-[18px]">
-      <BackLink href={SUPPLIERS_HREF} />
       <SupplierHeading
         supplier={supplier}
+        back={<BackLink href={SUPPLIERS_HREF} />}
         fichaHref={companyHref(supplier.id)}
         editHref={canManage ? editCompanyHref(supplier.id) : null}
         documentsHref={canManage && documentation ? documentsHref : null}

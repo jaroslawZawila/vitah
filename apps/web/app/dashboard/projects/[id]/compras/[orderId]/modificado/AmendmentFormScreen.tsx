@@ -14,7 +14,7 @@ import { amendPurchaseAction } from "../../../../../../actions/purchasing";
 import BackLink from "../../../../../components/BackLink";
 import { useIdempotencyKey } from "../../../../../components/useIdempotencyKey";
 import { formWithFile } from "../../../../../compras/components/invoice-draft";
-import { StageEyebrow } from "../../../components/construction/ObraFrame";
+import PageHeader from "../../../../../components/PageHeader";
 import { useObraFormat } from "../../../components/obra/format";
 import { conceptAndLinesComplete, linesInput, orderDraftFrom } from "../../../components/purchasing/draft";
 import { orderHref } from "../../../components/purchasing/links";
@@ -68,12 +68,12 @@ export default function AmendmentFormScreen({
 
   return (
     <div className="flex flex-col gap-[18px] pb-4">
-      <BackLink href={back} />
-      <header className="min-w-0">
-        <StageEyebrow label={`${order.projectRef} · ${orderLabel(order.number)}`} />
-        <h1 className="mt-1.5">{t("title", { number })}</h1>
-        <p className="mt-1 max-w-[680px] text-[14px] text-muted-foreground">{t("intro")}</p>
-      </header>
+      <PageHeader
+        back={<BackLink href={back} />}
+        eyebrow={orderLabel(order.number)}
+        title={t("title", { number })}
+        description={t("intro")}
+      />
       {documentFailed ? (
         <div role="alert" className="flex flex-col gap-2 rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">
           <p className="m-0 font-semibold">{t("documentFailed", { number })}</p>

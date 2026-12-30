@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import type { BudgetRevision, BudgetRevisionSummary } from "@repo/core/contract";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import PageHeader from "../../../../components/PageHeader";
 import { tabCurrent, tabItem, tabStrip } from "../../../../components/tab-strip";
 import { useActiveInView } from "../../../../components/useActiveInView";
 import { useObraFormat } from "../obra/format";
@@ -41,8 +42,6 @@ function steps(newest: BudgetRevisionSummary, inputCount: number, t: ReturnType<
  */
 export default function BudgetFrame({
   projectId,
-  projectRef,
-  site,
   revision,
   revisions,
   tab,
@@ -54,8 +53,6 @@ export default function BudgetFrame({
   children,
 }: {
   projectId: string;
-  projectRef: string;
-  site: string;
   revision: BudgetRevision;
   revisions: BudgetRevisionSummary[];
   tab: BudgetTab;
@@ -86,17 +83,12 @@ export default function BudgetFrame({
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-3 max-sm:contents md:flex-row md:flex-wrap md:items-end md:justify-between">
-        <div className="min-w-0 max-sm:-order-1">
-          {/* On a phone one line: the address is in full on the project's General tab. */}
-          <p className="eyebrow max-sm:truncate">{[projectRef, site].filter(Boolean).join(" · ")}</p>
-          <div className="relative mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-            <h1>{t("title")}</h1>
-            <RevisionMenu
-              revision={revision}
-              revisions={revisions}
-              hrefOf={revisionHref}
-            />
+      <PageHeader
+        tabsFollow
+        title={t("title")}
+        status={
+          <>
+            <RevisionMenu revision={revision} revisions={revisions} hrefOf={revisionHref} />
             {viewingOld && (
               <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
                 <Lock aria-hidden className="size-3.5" />
@@ -106,26 +98,30 @@ export default function BudgetFrame({
                 </Link>
               </span>
             )}
-          </div>
-          <p className="mt-1.5 text-sm text-muted-foreground">
+          </>
+        }
+        description={
+          <>
             {summary.join(" · ")}
             {revision.status === "draft" && (
               <span className={cn("ml-2", saving ? "text-muted-foreground" : "text-good")} aria-live="polite">
                 {saving ? t("saving") : `✓ ${t("saved")}`}
               </span>
             )}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2 print:hidden">
-          {(["general", "detailed"] as const).map((kind) => (
-            <Link key={kind} href={budgetHref(projectId, "/pdf", revisionParam, { kind })} className={buttonVariants({ variant: "outline" })}>
-              <FileText aria-hidden />
-              {t(kind === "general" ? "pdfGeneral" : "pdfDetailed")}
-            </Link>
-          ))}
-          {actions}
-        </div>
-      </header>
+          </>
+        }
+        actions={
+          <>
+            {(["general", "detailed"] as const).map((kind) => (
+              <Link key={kind} href={budgetHref(projectId, "/pdf", revisionParam, { kind })} className={buttonVariants({ variant: "outline" })}>
+                <FileText aria-hidden />
+                {t(kind === "general" ? "pdfGeneral" : "pdfDetailed")}
+              </Link>
+            ))}
+            {actions}
+          </>
+        }
+      />
 
       {/* On a phone the steps follow the tab's content: the pill beside the title and the banner already say where the
           budget stands, and the tabs are not left a screen above what they switch. */}

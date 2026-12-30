@@ -12,12 +12,12 @@ import {
   type CustomerEvent,
   type CustomerField,
 } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { Field, FieldDescription, FormActions } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { StatusPill } from "@/components/ui/status-pill";
 import { useFormat } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import NewPasswordField from "../../../components/NewPasswordField";
@@ -169,14 +169,11 @@ export function FilesCard({
               {t("hint", { mb: MAX_DOCUMENT_BYTES / 1024 / 1024 })}
             </FieldDescription>
           </Field>
-          <Button
-            type="submit"
-            variant="outline"
-            disabled={pending}
-            className="w-fit"
-          >
-            {t("upload")}
-          </Button>
+          <FormActions>
+            <Button type="submit" variant="outline" disabled={pending}>
+              {t("upload")}
+            </Button>
+          </FormActions>
         </form>
       )}
     </section>
@@ -239,9 +236,11 @@ export function AppAccountCard({
               />
             </Field>
             <NewPasswordField label={t("password")} hint={t("passwordHint")} />
-            <Button type="submit" disabled={pending} className="w-fit">
-              {t("create")}
-            </Button>
+            <FormActions>
+              <Button type="submit" disabled={pending}>
+                {t("create")}
+              </Button>
+            </FormActions>
           </form>
         ) : (
           <p className="text-sm text-muted-foreground">{t("noneReadOnly")}</p>
@@ -251,11 +250,11 @@ export function AppAccountCard({
           <span className="text-sm wrap-anywhere">{account.email}</span>
           {account.deletionRequestedAt && (
             <span className="flex flex-wrap items-center gap-2">
-              <Badge variant="warn">
+              <StatusPill tone="attention">
                 {t("deletionRequested", {
                   date: f.date(account.deletionRequestedAt),
                 })}
-              </Badge>
+              </StatusPill>
               {onClearDeletion && (
                 <Button
                   type="button"

@@ -15,9 +15,8 @@ import { cardVariants } from "@/components/ui/card";
 import { Pager } from "@/components/ui/pager";
 import { cn } from "@/lib/utils";
 import { useListQuery, useSearchText } from "../../components/useListQuery";
-import { FilterSelect } from "../../projects/[id]/components/construction/Filters";
-import Segmented from "../../projects/[id]/components/construction/Segmented";
-import { SearchFilter } from "../../projects/[id]/components/purchasing/Filters";
+import PageHeader from "../../components/PageHeader";
+import { FilterBar, FilterSelect, SearchFilter, Segmented } from "../../components/filters";
 import { newInvoiceHref } from "../../projects/[id]/components/purchasing/links";
 import { InvoiceKpis, InvoiceTable } from "../components/InvoiceListViews";
 import { hasInvoicesFilter, type InvoicesQuery } from "../list-query";
@@ -41,39 +40,34 @@ export default function InvoicesScreen({
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div className="min-w-0">
-          <span className="eyebrow">{t("eyebrow")}</span>
-          <h1 className="mt-1.5">{t("title")}</h1>
-          <p className="mt-1 max-w-[640px] text-[14px] text-muted-foreground">{t("description")}</p>
-        </div>
-        {canManage && (
-          <Link href={newInvoiceHref()} className={cn(buttonVariants(), "w-full sm:w-auto")}>
-            <Plus aria-hidden />
-            {t("new")}
-          </Link>
-        )}
-      </header>
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          canManage && (
+            <Link href={newInvoiceHref()} className={cn(buttonVariants(), "max-sm:w-full")}>
+              <Plus aria-hidden />
+              {t("new")}
+            </Link>
+          )
+        }
+      />
 
       <InvoiceKpis summary={invoices.summary} />
 
       <section
-        className={cn(cardVariants({ size: "flush" }), "pt-4 pb-1.5", list.pending && "opacity-70")}
-        aria-labelledby="invoices-title"
+        className={cn(cardVariants({ size: "flush" }), "pb-1.5", list.pending && "opacity-70")}
+        aria-label={t("tableTitle")}
         aria-busy={list.pending}
       >
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-[18px] pb-3">
-          <h2 id="invoices-title" className="mr-1.5 text-[22px]">
-            {t("tableTitle")}
-          </h2>
+        <FilterBar>
+          <SearchFilter label={t("search")} value={text} onChange={setText} />
           <Segmented
             label={t("groups.label")}
             value={query.group}
             onChange={(group) => list.set({ estado: group === "all" ? null : group })}
             options={GROUPS.map((key) => ({ key, label: t(`groups.${key}`), count: invoices.groupCounts[key] }))}
           />
-        </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-[18px] pb-3.5">
           <FilterSelect
             id="invoices-project"
             label={t("project")}
@@ -88,8 +82,7 @@ export default function InvoicesScreen({
             onChange={(proveedor) => list.set({ proveedor })}
             options={[{ value: "", label: t("allSuppliers") }, ...invoices.suppliers.map((s) => ({ value: s.id, label: s.name }))]}
           />
-          <SearchFilter label={t("search")} value={text} onChange={setText} className="max-w-[320px]" />
-        </div>
+        </FilterBar>
         <InvoiceTable invoices={invoices.invoices} today={invoices.today} empty={hasInvoicesFilter(query) ? t("noMatch") : t("none")} />
         <Pager paging={invoices.paging} hrefOf={list.pageHref} />
       </section>

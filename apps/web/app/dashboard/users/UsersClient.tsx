@@ -4,12 +4,14 @@
 
 import { useState, useActionState } from "react";
 import { useTranslations } from "next-intl";
+import { Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Field, FormMessage } from "@/components/ui/field";
+import { Field, FormActions, FormMessage } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { StatusPill } from "@/components/ui/status-pill";
 import { useFormat } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -32,7 +34,9 @@ import {
   updateUserRole,
   toggleUserActive,
 } from "../../actions/users";
+import FormError from "../components/FormError";
 import NewPasswordField from "../components/NewPasswordField";
+import PageHeader from "../components/PageHeader";
 import { useConfirm } from "../components/useConfirm";
 import PhoneDialog from "./components/PhoneDialog";
 import ResetPasswordDialog from "./components/ResetPasswordDialog";
@@ -52,13 +56,6 @@ type UserRow = {
   mfaEnabled: boolean;
   createdAt: string | Date;
 };
-
-const ROLE_BADGE = {
-  admin: "info",
-  manager: "default",
-  administration: "good",
-  viewer: "outline",
-} as const;
 
 export function UsersClient({
   users,
@@ -147,20 +144,20 @@ export function UsersClient({
   );
 
   const roleBadge = (user: UserRow) => (
-    <Badge variant={ROLE_BADGE[user.role]}>{t(`roles.${user.role}`)}</Badge>
+    <Badge variant={user.role === "admin" ? "default" : "outline"}>{t(`roles.${user.role}`)}</Badge>
   );
 
   const statusBadge = (user: UserRow) => (
-    <Badge variant={user.active ? "good" : "outline"}>
+    <StatusPill tone={user.active ? "done" : "idle"}>
       {user.active ? t("statuses.active") : t("statuses.inactive")}
-    </Badge>
+    </StatusPill>
   );
 
   const twoStep = (user: UserRow) => (
     <div className="flex items-center gap-1.5">
-      <Badge variant={user.mfaEnabled ? "good" : "outline"}>
+      <StatusPill tone={user.mfaEnabled ? "done" : "idle"}>
         {user.mfaEnabled ? t("twoStep.on") : t("twoStep.off")}
-      </Badge>
+      </StatusPill>
       {/* Beside what it removes: for a colleague who lost their phone. */}
       {user.mfaEnabled && (
         <Button
@@ -260,25 +257,23 @@ export function UsersClient({
 
   return (
     <>
-      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end md:justify-between">
-        <h1>
-          {t("title")}
-          <span className="ml-2 font-normal text-muted-foreground">
-            ({users.length})
-          </span>
-        </h1>
-        <Button
-          type="button"
-          className="self-start md:self-auto"
-          onClick={() => setShowForm(!showForm)}
-        >
-          + {t("inviteUser")}
-        </Button>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("description", { count: users.length })}
+        actions={
+          <Button
+            type="button"
+            className="max-sm:w-full"
+            aria-expanded={showForm}
+            onClick={() => setShowForm(!showForm)}
+          >
+            <Plus aria-hidden />
+            {t("new")}
+          </Button>
+        }
+      />
 
-      {rowError && (
-        <FormMessage role="alert">{t(`errors.${rowError}`)}</FormMessage>
-      )}
+      <FormError namespace="usersPage.errors" error={rowError} />
       {resetDone && (
         <FormMessage tone="success" role="status">
           {t("success.passwordReset", { name: resetDone })}
@@ -321,80 +316,72 @@ export function UsersClient({
       {confirm.dialog}
 
       {showForm && (
-        <div>
-          <Card>
-            <div className="text-[14.5px] font-semibold">
-              {t("inviteForm.title")}
-            </div>
+        <Card>
+          <h2 id="user-form-title">{t("form.title")}</h2>
 
-            {formState?.error && (
-              <FormMessage>{t(`errors.${formState.error}`)}</FormMessage>
-            )}
-            {formState?.success && (
-              <FormMessage tone="success">{t("success.created")}</FormMessage>
-            )}
+          <FormError namespace="usersPage.errors" error={formState?.error} />
+          {formState?.success && (
+            <FormMessage tone="success">{t("success.created")}</FormMessage>
+          )}
 
-            <form action={formAction} className="flex flex-col gap-3">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field>
-                  <Label htmlFor="name">{t("inviteForm.nameLabel")}</Label>
-                  <Input
-                    id="name"
-                    name="name"
-                    type="text"
-                    placeholder={t("inviteForm.namePlaceholder")}
-                    required
-                  />
-                </Field>
-                <Field>
-                  <Label htmlFor="email">{t("inviteForm.emailLabel")}</Label>
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    placeholder={t("inviteForm.emailPlaceholder")}
-                    required
-                  />
-                </Field>
-                <NewPasswordField label={t("inviteForm.passwordLabel")} />
-                <Field>
-                  <Label htmlFor="phone">{t("inviteForm.phoneLabel")}</Label>
-                  <Input
-                    id="phone"
-                    name="phone"
-                    type="tel"
-                    maxLength={200}
-                    placeholder={t("inviteForm.phonePlaceholder")}
-                  />
-                </Field>
-                <Field>
-                  <Label htmlFor="role">{t("inviteForm.roleLabel")}</Label>
-                  <NativeSelect
-                    id="role"
-                    name="role"
-                    defaultValue="viewer"
-                  >
-                    {roleOptions}
-                  </NativeSelect>
-                </Field>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button type="submit" disabled={isPending}>
-                  {isPending
-                    ? t("inviteForm.submitting")
-                    : t("inviteForm.submit")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setShowForm(false)}
+          <form action={formAction} aria-labelledby="user-form-title" className="flex flex-col gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field>
+                <Label htmlFor="name">{t("form.nameLabel")}</Label>
+                <Input
+                  id="name"
+                  name="name"
+                  type="text"
+                  placeholder={t("form.namePlaceholder")}
+                  required
+                />
+              </Field>
+              <Field>
+                <Label htmlFor="email">{t("form.emailLabel")}</Label>
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  placeholder={t("form.emailPlaceholder")}
+                  required
+                />
+              </Field>
+              <NewPasswordField label={t("form.passwordLabel")} />
+              <Field>
+                <Label htmlFor="phone">{t("form.phoneLabel")}</Label>
+                <Input
+                  id="phone"
+                  name="phone"
+                  type="tel"
+                  maxLength={200}
+                  placeholder={t("form.phonePlaceholder")}
+                />
+              </Field>
+              <Field>
+                <Label htmlFor="role">{t("form.roleLabel")}</Label>
+                <NativeSelect
+                  id="role"
+                  name="role"
+                  defaultValue="viewer"
                 >
-                  {t("inviteForm.cancel")}
-                </Button>
-              </div>
-            </form>
-          </Card>
-        </div>
+                  {roleOptions}
+                </NativeSelect>
+              </Field>
+            </div>
+            <FormActions>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowForm(false)}
+              >
+                {t("form.cancel")}
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? t("form.submitting") : t("form.submit")}
+              </Button>
+            </FormActions>
+          </form>
+        </Card>
       )}
 
       <Card size="list">

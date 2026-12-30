@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { FileText } from "lucide-react";
+import { FileText, Plus } from "lucide-react";
 import type { PurchaseOrderDocument } from "@repo/core/contract";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { Field, FormActions } from "@/components/ui/field";
@@ -132,6 +133,7 @@ export function OrderDocuments({
         </h2>
         {canManage && open?.kind !== "document" && (
           <Button type="button" variant="ghost" size="sm" onClick={() => setOpen({ kind: "document" })}>
+            <Plus aria-hidden />
             {t("add")}
           </Button>
         )}
@@ -156,9 +158,7 @@ export function OrderDocuments({
               <li key={document.id} className="flex flex-col gap-1.5 border-b py-3 last:border-b-0">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                   <b className="min-w-0 text-sm [overflow-wrap:anywhere]">{document.title}</b>
-                  {current && (
-                    <span className="rounded-full bg-raise px-2 py-px text-xs font-semibold">{t("current", { version: current.version })}</span>
-                  )}
+                  {current && <Badge variant="outline">{t("current", { version: current.version })}</Badge>}
                   {canManage && (
                     <span className="ml-auto flex gap-1">
                       <Button type="button" variant="ghost" size="sm" onClick={() => setOpen({ kind: "version", documentId: document.id })}>

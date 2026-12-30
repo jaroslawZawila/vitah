@@ -44,7 +44,7 @@ describe("ProjectStages", () => {
         <ProjectStages projectId="p-1" obra={{ ...obra, stage: 7 }} canManage />
       </NextIntlClientProvider>,
     );
-    expect(screen.getByText("Pasa sola a Garantía con: H9 pagado")).toBeInTheDocument();
+    expect(screen.getByText("Pasa sola a Garantía con: H9 cobrado")).toBeInTheDocument();
   });
 
   it("promises nothing when what moves it next is already in (the stage set back by hand)", () => {

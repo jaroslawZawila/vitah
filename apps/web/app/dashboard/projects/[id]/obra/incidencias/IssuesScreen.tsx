@@ -6,7 +6,9 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { Plus } from "lucide-react";
 import type { IssueFile, IssueKind, ObraError, ObraIssue } from "@repo/core/contract";
+import { textMatcher } from "@repo/core/format";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -19,11 +21,11 @@ import { useConfirm } from "../../../../components/useConfirm";
 import { useIdempotencyKey } from "../../../../components/useIdempotencyKey";
 import EmptyState from "../../components/EmptyState";
 import { SleepingCamera } from "../../components/illustrations";
-import { FilterSelect } from "../../components/construction/Filters";
+import { FilterBar, FilterSelect, SearchFilter, Segmented } from "../../../../components/filters";
 import { budgetHref } from "../../components/budget/links";
 import { IssueCard, IssueForm, type IssueValues } from "../../components/construction/IssueViews";
 import ObraFrame, { type ObraHeader } from "../../components/construction/ObraFrame";
-import Segmented from "../../components/construction/Segmented";
+import { useIssueRef } from "../../components/construction/SummaryCards";
 
 /** An issue's attachment, served by /api/v1 with the session. */
 export const issueFileUrl = (projectId: string, issueId: string, fileId: string) =>
@@ -157,6 +159,8 @@ export default function IssuesScreen({
   const tf = useTranslations("construction.filters");
   const tk = useTranslations("construction.issueKind");
   const ts = useTranslations("construction.issueStatus");
+  const ref = useIssueRef();
+  const [query, setQuery] = useState("");
   const [kind, setKind] = useState<KindFilter>("all");
   const [chapter, setChapter] = useState("all");
   const [status, setStatus] = useState<StatusFilter>("all");
@@ -167,8 +171,10 @@ export default function IssuesScreen({
   const names = new Map(chapters.map((c) => [c.code, c.name]));
   const editingIssue = issues.find((i) => i.id === editing) ?? null;
 
+  const matches = textMatcher(query);
   const shown = issues.filter(
     (i) =>
+      matches(ref(i), i.description, i.partyName) &&
       (kind === "all" || i.kind === kind) &&
       (chapter === "all" || i.chapterCode === chapter) &&
       (status === "all" || (status === "open" ? i.status !== "resolved" : i.status === status)),
@@ -188,10 +194,12 @@ export default function IssuesScreen({
           {canManage && (
             // Below 1024px the form comes after the records: on site, the way to it is at the top.
             <a href="#issue-form" className={cn(buttonVariants(), "w-full sm:w-fit lg:hidden")}>
+              <Plus aria-hidden />
               {t("newTitle")}
             </a>
           )}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <FilterBar bare>
+            <SearchFilter label={t("search")} value={query} onChange={setQuery} />
             <Segmented
               label={t("kind")}
               value={kind}
@@ -220,7 +228,7 @@ export default function IssuesScreen({
                 ...(["pending", "review", "resolved"] as const).map((s) => ({ value: s, label: ts(s) })),
               ]}
             />
-          </div>
+          </FilterBar>
 
           {issues.length === 0 ? (
             <EmptyState illustration={<SleepingCamera />} title={t("emptyTitle")} text={t("emptyText")} />

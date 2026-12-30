@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { BudgetChapter, BudgetLine, BudgetRevision } from "@repo/core/contract";
+import { textMatcher } from "@repo/core/format";
 import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { chip, codeChip, muted } from "../obra/classes";
+import { FilterBar, SearchFilter, Segmented } from "../../../../components/filters";
+import { codeChip, muted } from "../obra/classes";
 import { useObraFormat } from "../obra/format";
 import LineTable, { type LineOps, type MenuItem } from "./LineTable";
 import PriceBaseButton from "./PriceBasePicker";
@@ -44,12 +46,23 @@ export default function LinesView({
   const t = useTranslations("budget.lines");
   const f = useObraFormat();
   const [filter, setFilter] = useState<Filter>("all");
+  // What was typed, for the chapter it was typed in, and the lines it hid then: one added or edited since stays in sight.
+  const [search, setSearch] = useState<{ chapterId: string; query: string; hidden: ReadonlySet<string> } | null>(null);
   const chapter = revision.chapters.find((c) => c.code === code) ?? revision.chapters[0]!;
+  const searched = search?.chapterId === chapter.id ? search : null;
+  function searchFor(query: string) {
+    const matches = textMatcher(query);
+    setSearch({ chapterId: chapter.id, query, hidden: new Set(chapter.lines.filter((l) => !matches(l.code, l.description)).map((l) => l.id)) });
+  }
   const { computed, perM2Cents } = chapter;
   const editable = handlers && !computed;
   const average = revision.ratios[chapter.code];
   const offAverage = revision.checks.some((c) => c.kind === "ratio" && c.chapterCode === chapter.code);
-  const shown = chapter.lines.filter((l) => (filter === "estimated" ? l.source === "estimated" : filter === "noted" ? Boolean(l.note) : true));
+  const shown = chapter.lines.filter(
+    (l) =>
+      (filter === "estimated" ? l.source === "estimated" : filter === "noted" ? Boolean(l.note) : true) &&
+      !searched?.hidden.has(l.id),
+  );
   const counts: Record<Filter, number> = {
     all: chapter.lines.length,
     estimated: chapter.lines.filter((l) => l.source === "estimated").length,
@@ -125,20 +138,14 @@ export default function LinesView({
           </label>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("filter")}>
-            {(["all", "estimated", "noted"] as const).map((key) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={filter === key}
-                onClick={() => setFilter(key)}
-                className={chip}
-              >
-                {t(`filters.${key}`, { count: counts[key] })}
-              </button>
-            ))}
-          </div>
+        <FilterBar bare className="justify-between">
+          <SearchFilter label={t("search")} value={searched?.query ?? ""} onChange={searchFor} />
+          <Segmented
+            label={t("filter")}
+            value={filter}
+            onChange={setFilter}
+            options={(["all", "estimated", "noted"] as const).map((key) => ({ key, label: t(`filters.${key}`), count: counts[key] }))}
+          />
           {editable && (
             <PriceBaseButton
               label={t("add")}
@@ -149,10 +156,11 @@ export default function LinesView({
               freeLabel={t("addFree")}
             />
           )}
-        </div>
+        </FilterBar>
 
         {computed && <p className={muted}>{t("computed", { pct: f.share(revision.contingencyBp) })}</p>}
         <LineTable label={`${chapter.code} ${chapter.name}`} lines={shown} onUpdate={editable ? handlers.onUpdate : undefined} menuFor={editable ? menuFor : undefined} />
+        {shown.length === 0 && chapter.lines.length > 0 && <p className={cn(muted, "py-3 text-center")}>{t("noMatch")}</p>}
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className={muted}>{editable ? t("saveHint") : ""}</span>

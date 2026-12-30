@@ -3,23 +3,23 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { BudgetApproval, BudgetRevision } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { NativeSelect } from "@/components/ui/native-select";
+import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { cardHead, muted, textLink } from "../obra/classes";
 import { useObraFormat } from "../obra/format";
 
 /** A change (CAM-) of the project, to link to the revision. */
 export type ChangeOption = { id: string; number: number; description: string };
 
-const STATUS_VARIANT = {
-  pending: "info",
-  approved: "good",
-  rejected: "destructive",
-  withdrawn: "outline",
-  lapsed: "outline",
-} as const satisfies Record<BudgetApproval["status"], string>;
+const STATUS_TONE: Record<BudgetApproval["status"], StatusTone> = {
+  pending: "attention",
+  approved: "done",
+  rejected: "blocked",
+  withdrawn: "idle",
+  lapsed: "idle",
+};
 
 /** A change's number as the Obra's Incidencias write it: "CAM-{004}". */
 const padded = (number: number) => String(number).padStart(3, "0");
@@ -156,7 +156,7 @@ function ApprovalLine({
   return (
     <div className="flex flex-col gap-1.5 rounded-[11px] bg-raise px-3.5 py-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant={STATUS_VARIANT[approval.status]}>{t(`status.${approval.status}`)}</Badge>
+        <StatusPill tone={STATUS_TONE[approval.status]}>{t(`status.${approval.status}`)}</StatusPill>
         <span>{state}</span>
         {onWithdraw && (
           <Button type="button" variant="ghost-destructive" size="sm" className="ml-auto" disabled={pending} onClick={onWithdraw}>

@@ -9,7 +9,7 @@ import type { SupplierOffer } from "@repo/core/contract";
 import { Button } from "@/components/ui/button";
 import { approveOfferAction } from "../../../../actions/supplier-quotes";
 import { useConfirm } from "../../../components/useConfirm";
-import { StageEyebrow, type ObraHeader } from "../components/construction/ObraFrame";
+import PageHeader from "../../../components/PageHeader";
 import BackLink from "../../../components/BackLink";
 import { STAGE_PARAMS } from "../../../compras/list-query";
 import { purchasesHref } from "../components/purchasing/links";
@@ -17,12 +17,10 @@ import { OfferCard } from "../components/purchasing/QuoteViews";
 
 export default function ProjectOffersScreen({
   projectId,
-  header,
   offers,
   canApprove,
 }: {
   projectId: string;
-  header: ObraHeader;
   offers: SupplierOffer[];
   canApprove: boolean;
 }) {
@@ -36,14 +34,11 @@ export default function ProjectOffersScreen({
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div className="min-w-0">
-          <StageEyebrow label={header.ref} stage={header.stage} />
-          <h1 className="mt-1.5">{t("title")}</h1>
-          <p className="mt-1 max-w-[640px] text-sm text-muted-foreground">{t("description")}</p>
-        </div>
-        <BackLink href={`${purchasesHref(projectId)}?etapa=${STAGE_PARAMS.offer_received}`} />
-      </header>
+      <PageHeader
+        back={<BackLink href={`${purchasesHref(projectId)}?etapa=${STAGE_PARAMS.offer_received}`} />}
+        title={t("title")}
+        description={t("description")}
+      />
       {offers.length === 0 && <p className="text-sm text-muted-foreground">{t("none")}</p>}
       {chapters.map((code) => (
         <section key={code} className="flex flex-col gap-3">

@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { ContactError, ProjectSiteManager } from "@repo/core/contract";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription } from "@/components/ui/field";
+import { Field, FieldDescription, FormActions } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { ActionState } from "../../../../actions/run";
@@ -54,14 +54,14 @@ export default function SiteManagerTile({ projectId, data }: { projectId: string
         {chosen && <FieldDescription>{t(chosen.phone ? "seenByClient" : "noPhoneHint")}</FieldDescription>}
       </Field>
       <FormError namespace="projectDetailPage.siteManager.errors" error={state?.error} />
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <FormActions>
         <Button type="button" variant="outline" disabled={pending} onClick={() => toggle(false)}>
           {t("cancel")}
         </Button>
         <Button type="submit" disabled={pending || chosenId === currentId}>
           {pending ? t("saving") : t("save")}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 

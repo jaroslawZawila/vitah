@@ -1,6 +1,6 @@
 import type { COLUMN_VALUES } from "@repo/db/schema";
 import { fromCalendarDate, toCalendarDate } from "./calendar";
-import type { BudgetRevisionStatus, Hito, HitoSalesState } from "./contract";
+import type { BudgetRevisionStatus, Hito, MilestoneState } from "./contract";
 import { amountCents, customerCode, issueRef, orderLabel, supplierCodeOf, warrantyRef } from "./contract";
 import { formatDateTime } from "./format";
 import { todayInSpain, unitPrice } from "./obra-calc";
@@ -35,15 +35,15 @@ type Of<K extends keyof typeof COLUMN_VALUES> = Record<(typeof COLUMN_VALUES)[K]
 /** The stored codes in Spanish, by what they are of, worded as the portal does. */
 const LABELS = {
   revision: { draft: "Borrador", issued: "Emitida", accepted: "Aceptada", rejected: "Rechazada", superseded: "Sustituida" } satisfies Record<BudgetRevisionStatus, string>,
-  sales: { pending: "Pendiente", requested: "Hito alcanzado y facturar", invoiced: "Factura emitida", paid: "Pago realizado" } satisfies Record<HitoSalesState, string>,
+  hito: { pending: "Pendiente", reached: "Hito alcanzado, sin facturar", requested: "Hito alcanzado y facturar", invoiced: "Factura emitida", collected: "Cobrado" } satisfies Record<MilestoneState, string>,
   plan: { draft: "Sin aprobar", approved: "Vigente", superseded: "Sustituida" } satisfies Of<"planningStatus">,
   issueKind: { issue: "Incidencia", change: "Cambio" } satisfies Of<"issueKind">,
   issueParty: { client: "Cliente", subcontractor: "Subcontrata", own: "Propia empresa", other: "Otro" } satisfies Of<"issueParty">,
   issueStatus: { pending: "Pendiente", review: "En revisión", resolved: "Resuelta" } satisfies Of<"issueStatus">,
   orderKind: { material: "Material", subcontract: "Subcontrato" } satisfies Of<"purchaseKind">,
   order: {
-    pending: "Pendiente",
-    ordered: "Pedido",
+    pending: "Pedido en tramitación",
+    ordered: "Pedido hecho",
     confirmed: "Confirmado",
     in_transit: "En tránsito",
     delivered: "Entregado",
@@ -55,7 +55,7 @@ const LABELS = {
   vat: { vat21: "21 %", vat10: "10 %", reverse_charge: "Inversión del sujeto pasivo", exempt: "Exenta" } satisfies Of<"purchaseVatKind">,
   review: { pending_review: "Pendiente de revisión", approved: "Aprobada", incident: "Con incidencia" } satisfies Of<"purchaseInvoiceApproval">,
   method: { transfer: "Transferencia", confirming: "Confirming", promissory_note: "Pagaré", direct_debit: "Recibo domiciliado" } satisfies Of<"purchasePaymentMethod">,
-  offer: { received: "Pendiente de selección", approved: "Oferta aprobada", cancelled: "Anulada" } satisfies Of<"supplierOfferStatus">,
+  offer: { received: "Pendiente de selección", approved: "Oferta aprobada", cancelled: "Cancelada" } satisfies Of<"supplierOfferStatus">,
   company: { company: "Sociedad", self_employed: "Autónomo" },
   claimKind: { finishes: "Acabados", plumbing: "Fontanería", electrical: "Electricidad", carpentry: "Carpintería", damp: "Humedades", other: "Otro" } satisfies Of<"warrantyKind">,
   room: {
@@ -252,7 +252,7 @@ export function projectSheets(r: ProjectRecords, hitos: Hito[]): Sheet[] {
       ["Porcentaje", (h) => h.pctBp / 10_000, "percent"],
       ["Importe (sin IVA)", (h) => h.amountCents, "money"],
       ["Importe (con IVA)", (h) => h.totalCents, "money"],
-      ["Estado", (h) => es("sales", h.salesState)],
+      ["Estado", (h) => es("hito", h.milestoneState)],
       ["Factura", (h) => h.invoiceNumber],
       ["Fecha de factura", (h) => h.invoicedOn, "date"],
       ["Vence", (h) => h.dueOn, "date"],

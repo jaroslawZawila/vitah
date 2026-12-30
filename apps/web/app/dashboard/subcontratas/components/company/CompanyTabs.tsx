@@ -24,7 +24,7 @@ export default function CompanyTabs({
   const strip = useRef<HTMLDivElement>(null);
   useActiveInView(strip, tab);
   return (
-    <div ref={strip} role="tablist" aria-label={t("label")} className={tabStrip}>
+    <div ref={strip} role="tablist" aria-label={t("label")} className={cn(tabStrip, "max-sm:-order-1")}>
       {tabs.map((key) => {
         const on = key === tab;
         return (

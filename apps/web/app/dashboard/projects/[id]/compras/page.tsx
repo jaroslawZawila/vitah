@@ -1,17 +1,12 @@
 import { notFound, redirect } from "next/navigation";
 import { hrefWithQuery, lastPageUrl, param, type SearchParams } from "../../../../../lib/list-query";
-import { getProjects } from "../../../../actions/projects";
 import { getPurchaseFlow } from "../../../../actions/purchase-flow";
 import { getProjectPurchaseFigures } from "../../../../actions/purchasing";
 import { getProjectOffers } from "../../../../actions/supplier-quotes";
 import ComprasScreen from "../../../compras/ComprasScreen";
 import { flowPage, parseFlowQuery } from "../../../compras/list-query";
-import { toObraOptions } from "../../components/obra-options";
-import { StageEyebrow } from "../components/construction/ObraFrame";
 import { purchasesHref } from "../components/purchasing/links";
 import { DueBanner, ProjectFigures } from "../components/purchasing/ProjectKpis";
-import { loadHeader } from "../obra/load";
-import ComprasObraBar from "./ComprasObraBar";
 import ProjectOffersScreen from "./ProjectOffersScreen";
 
 /** The views the tab had before its one list (CV-02): the orders and the old internal requests. */
@@ -40,27 +35,14 @@ export default async function ProjectPurchasesPage({
     redirect(hrefWithQuery(purchasesHref(id), filters));
   }
   const offers = vista === "ofertas";
-  // The obra picker on top: another obra opens on the same view.
-  const [options, view] = await Promise.all([getProjects().then(toObraOptions), purchasesView(id, offers, search)]);
-  return (
-    <>
-      <ComprasObraBar projectId={id} options={options} offers={offers} />
-      {view}
-    </>
-  );
-}
-
-/** The view asked for: the one list, or the offers to approve. */
-async function purchasesView(id: string, offers: boolean, search: SearchParams) {
-  const header = loadHeader(id);
   if (offers) {
-    const [{ ref, stage, openIssues }, result] = await Promise.all([header, getProjectOffers(id)]);
+    const result = await getProjectOffers(id);
     if (!result) notFound();
-    return <ProjectOffersScreen projectId={id} header={{ ref, stage, openIssues }} offers={result.offers} canApprove={result.canApprove} />;
+    return <ProjectOffersScreen projectId={id} offers={result.offers} canApprove={result.canApprove} />;
   }
   // The project's own obra, whatever the URL says.
   const query = { ...parseFlowQuery(search), projectId: id };
-  const [{ ref, stage }, result, figures] = await Promise.all([header, getPurchaseFlow(flowPage(query)), getProjectPurchaseFigures(id)]);
+  const [result, figures] = await Promise.all([getPurchaseFlow(flowPage(query)), getProjectPurchaseFigures(id)]);
   if (!result || !figures) notFound();
   const last = lastPageUrl(purchasesHref(id), search, result.flow.paging);
   if (last) redirect(last);
@@ -69,7 +51,6 @@ async function purchasesView(id: string, offers: boolean, search: SearchParams) 
       flow={result.flow}
       query={query}
       project={{
-        eyebrow: <StageEyebrow label={ref} stage={stage} />,
         figures: (
           <>
             <DueBanner invoices={figures.dueAlerts} />

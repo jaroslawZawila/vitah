@@ -33,9 +33,10 @@ import { Card } from "@/components/ui/card";
 import { FormMessage } from "@/components/ui/field";
 import BackLink from "../../components/BackLink";
 import FormError from "../../components/FormError";
+import PageHeader from "../../components/PageHeader";
 import { AccessBadge } from "../components/Badges";
 import DocumentList, { type DocumentGroup } from "../components/DocumentList";
-import { companyHref, workerHref } from "../components/display";
+import { companyHref, companyTabHref, workerHref } from "../components/display";
 import AccessCard from "../components/worker/AccessCard";
 import WorkerForm from "../components/worker/WorkerForm";
 import { documentFacts, emptyWorkerDraft, workerDraftFrom, type CompanyChoice } from "../components/worker/draft";
@@ -108,26 +109,27 @@ export default function WorkerScreen({
     });
   }
 
-  const name = worker ? workerName(worker) : t("newTitle");
+  // One registered from a company's page goes back to it.
+  const parentHref = !worker && initialCompanyId ? companyTabHref(initialCompanyId, "trabajadores") : "/dashboard/subcontratas/trabajadores";
 
   return (
     <>
-      <header className="flex flex-col gap-1.5">
-        <BackLink href="/dashboard/subcontratas/trabajadores" />
-        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
-          <h1>{name}</h1>
-          {headerAccess && <AccessBadge status={headerAccess.status} />}
-        </div>
-        {worker && (
-          <p className="m-0 text-sm text-muted-foreground">
-            <Link className={cn("underline-offset-3 hover:underline", touchLink)} href={companyHref(worker.subcontractorId)}>
-              {worker.subcontractorName}
-            </Link>
-            {worker.trade && ` · ${tr(`trades.${worker.trade}`)}`}
-            {worker.category && ` · ${tr(`categories.${worker.category}`)}`}
-          </p>
-        )}
-      </header>
+      <PageHeader
+        back={<BackLink href={parentHref} />}
+        title={worker ? workerName(worker) : t("newTitle")}
+        status={headerAccess && <AccessBadge status={headerAccess.status} />}
+        description={
+          worker && (
+            <>
+              <Link className={cn("underline-offset-3 hover:underline", touchLink)} href={companyHref(worker.subcontractorId)}>
+                {worker.subcontractorName}
+              </Link>
+              {worker.trade && ` · ${tr(`trades.${worker.trade}`)}`}
+              {worker.category && ` · ${tr(`categories.${worker.category}`)}`}
+            </>
+          )
+        }
+      />
 
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-4">
@@ -138,6 +140,7 @@ export default function WorkerScreen({
             canManage={canManage}
             pending={pending}
             error={error}
+            cancelHref={parentHref}
             submitLabel={worker ? t("save") : t("create")}
             onSubmit={submit}
           />

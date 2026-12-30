@@ -13,6 +13,7 @@ import type {
 } from "@repo/core/contract";
 import messages from "../../../../../messages/es.json";
 import AttentionList from "./AttentionList";
+import CompaniesHeader from "./CompaniesHeader";
 import CompaniesKpis from "./CompaniesKpis";
 import CompaniesTable, { NO_FILTER, filterCompanies } from "./CompaniesTable";
 
@@ -78,6 +79,20 @@ const item = (overrides: Partial<AttentionItem>): AttentionItem => ({
   ...overrides,
 });
 
+describe("CompaniesHeader", () => {
+  it("is headed by the section's name in the menu, with the dossier and registering a company", () => {
+    wrap(<CompaniesHeader dossierHref="/dossier" canManage />);
+    expect(screen.getByRole("heading", { level: 1, name: "Empresas" })).toBeInTheDocument();
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Exportar dossier CAE", "Registrar empresa"]);
+    expect(screen.getByRole("link", { name: "Registrar empresa" })).toHaveAttribute("href", "/dashboard/subcontratas/empresas/nueva");
+  });
+
+  it("offers viewers neither", () => {
+    wrap(<CompaniesHeader dossierHref="/dossier" canManage={false} />);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+});
+
 describe("CompaniesKpis", () => {
   it("shows the four key figures", () => {
     const overview: Pick<SubcontractorsOverview, "counts" | "workers" | "expiring" | "expired" | "onSiteToday"> = {
@@ -130,6 +145,14 @@ describe("AttentionList", () => {
     expect(onRequest).toHaveBeenLastCalledWith(items[2]);
   });
 
+  it("colours each item's icon as its state's pill", () => {
+    wrap(<AttentionList items={[...items, item({ documentId: "d-5", state: "expiring", daysLeft: 9 })]} kindOf={kindOf} canManage busy={false} onRequest={() => {}} />);
+    const icons = screen.getAllByRole("listitem").map((li) => li.firstElementChild!);
+    const tones = ["text-bad", "text-yel", "text-yel", "text-yel", "text-warn"];
+    expect(icons).toHaveLength(tones.length);
+    icons.forEach((icon, i) => expect(icon).toHaveClass(tones[i]!));
+  });
+
   it("offers no actions to viewers", () => {
     wrap(<AttentionList items={items} kindOf={kindOf} canManage={false} busy={false} onRequest={() => {}} />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
@@ -164,11 +187,20 @@ describe("CompaniesTable", () => {
     );
   });
 
-  it("changes the filter from its chips", async () => {
+  it("changes the filter from its bar, each status with its count", async () => {
     const onFilterChange = vi.fn();
-    wrap(<CompaniesTable companies={companies} projects={[]} filter={NO_FILTER} onFilterChange={onFilterChange} />);
+    const projects = [{ id: "p-1", ref: "VTH-26-001", address: "Caviedes", obraStage: 6, chapters: [] }];
+    wrap(<CompaniesTable companies={companies} projects={projects} filter={NO_FILTER} onFilterChange={onFilterChange} />);
 
-    await userEvent.click(screen.getByRole("button", { name: /Bloqueadas/ }));
+    const statuses = within(screen.getByRole("group", { name: "Estado" }));
+    expect(statuses.getAllByRole("button").map((b) => b.textContent)).toEqual(["Todas3", "Aptas1", "Pendientes1", "Bloqueadas1"]);
+    await userEvent.type(screen.getByRole("searchbox", { name: "Buscar empresa o CIF" }), "s");
+    expect(onFilterChange).toHaveBeenLastCalledWith({ ...NO_FILTER, query: "s" });
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Oficio" }), "electrical");
+    expect(onFilterChange).toHaveBeenLastCalledWith({ ...NO_FILTER, trade: "electrical" });
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Obra" }), "p-1");
+    expect(onFilterChange).toHaveBeenLastCalledWith({ ...NO_FILTER, projectId: "p-1" });
+    await userEvent.click(statuses.getByRole("button", { name: /Bloqueadas/ }));
     expect(onFilterChange).toHaveBeenCalledWith({ ...NO_FILTER, status: "bloqueada" });
   });
 

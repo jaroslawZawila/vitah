@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BookmarkPlus, Pencil, Trash2 } from "lucide-react";
+import { BookmarkPlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { exclusionChecklist, MAX_EXCLUSION_TEXT, type ExclusionPreset } from "@repo/core/contract";
 import { Button } from "@/components/ui/button";
@@ -151,7 +151,8 @@ export default function ExclusionChecklist({
             {t("saveForOthers")}
           </label>
           <Button type="submit" variant="outline" size="sm" disabled={!draft.trim()}>
-            + {t("addExclusion")}
+            <Plus aria-hidden />
+            {t("addExclusion")}
           </Button>
         </div>
       </form>

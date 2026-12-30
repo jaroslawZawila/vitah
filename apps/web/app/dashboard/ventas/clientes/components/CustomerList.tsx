@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { customerName, type CustomerListItem } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { StatusPill } from "@/components/ui/status-pill";
 import {
   Table,
   TableBody,
@@ -21,13 +20,13 @@ import { customerHref } from "./links";
 export function AppPill({ app }: { app: CustomerListItem["app"] }) {
   const t = useTranslations("customers");
   return (
-    <Badge variant={app === "active" ? "good" : "outline"}>
+    <StatusPill tone={app === "active" ? "done" : "idle"}>
       {t(`app.state.${app}`)}
-    </Badge>
+    </StatusPill>
   );
 }
 
-/** Presentational: Ventas › Clientes' list (a table from 768px, cards below), each opening its record. */
+/** Presentational: Ventas › Clientes' list, inside its card (a table from 768px, cards below), each opening its record. */
 export default function CustomerList({
   customers,
   searched,
@@ -38,17 +37,15 @@ export default function CustomerList({
   const t = useTranslations("customers");
   if (customers.length === 0) {
     return (
-      <Card>
-        <p className="text-sm text-muted-foreground">
-          {searched ? t("noMatches") : t("empty")}
-        </p>
-      </Card>
+      <p className="px-[18px] py-10 text-center text-sm text-muted-foreground">
+        {searched ? t("noMatches") : t("empty")}
+      </p>
     );
   }
   const projects = (c: CustomerListItem) =>
     c.projects.length > 0 ? c.projects.map((p) => p.ref).join(", ") : "—";
   return (
-    <Card size="list">
+    <div className="px-[18px]">
       <ul
         className="m-0 flex list-none flex-col p-0 md:hidden"
         aria-label={t("title")}
@@ -122,6 +119,6 @@ export default function CustomerList({
           ))}
         </TableBody>
       </Table>
-    </Card>
+    </div>
   );
 }

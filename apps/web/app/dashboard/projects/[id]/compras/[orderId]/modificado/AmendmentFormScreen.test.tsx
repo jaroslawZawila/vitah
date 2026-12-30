@@ -8,7 +8,7 @@ import { editForm, orderDetail } from "../../../../../../../test/purchasing-fixt
 import AmendmentFormScreen from "./AmendmentFormScreen";
 
 const router = { push: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
 vi.mock("../../../../../../actions/purchasing", () => ({ amendPurchaseAction: vi.fn() }));
 const actions = await import("../../../../../../actions/purchasing");
 

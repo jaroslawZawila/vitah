@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ConstructionControl, ControlChapter } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
 import { cardVariants } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import { DateRange } from "../../../../components/DateRange";
 import { cardTop, chapterLink, footnote, moreLink, totalRow } from "./classes";
 import { stretchedLink } from "../../../../components/touch";
 import { deviationTone, useControlFormat, type ControlFormat } from "./format";
-import { ChapterStatePill, SCHEDULE_TONE, Source, SourceLabel } from "./pills";
+import { ChapterStatePill, Source, SourceLabel } from "./pills";
 import { scheduleOf } from "./schedule";
 
 /** "14/09 – 09/10", "21/09 – …" or "—". */
@@ -39,7 +39,7 @@ export function SchedulePill({ chapter, today, long = false }: { chapter: Contro
     count: schedule.days,
   });
   if (schedule.key === "startsIn") return <span className="text-meta text-muted-foreground">{label}</span>;
-  return <Badge variant={SCHEDULE_TONE[schedule.tone]}>{label}</Badge>;
+  return <StatusPill tone={schedule.tone}>{label}</StatusPill>;
 }
 
 /** Presentational: the deviation of what was contracted, "+440" over "+1,4 %" (stacked, to keep the column narrow), or "—". */

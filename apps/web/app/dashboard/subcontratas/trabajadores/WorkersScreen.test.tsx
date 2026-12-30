@@ -58,6 +58,12 @@ const replaced = () => navigation.replace.mock.lastCall?.[0];
 beforeEach(() => navigation.replace.mockReset());
 
 describe("WorkersScreen", () => {
+  it("is headed by its name in the menu, with registering a worker as its main action", () => {
+    renderScreen();
+    expect(screen.getByRole("heading", { level: 1, name: "Trabajadores" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Registrar trabajador" })).toHaveAttribute("href", "/dashboard/subcontratas/trabajadores/nuevo");
+  });
+
   it("shows the page of workers with the whole list's KPIs and counts", () => {
     renderScreen({ access: "pending" }, "acceso=pending&page=2");
 

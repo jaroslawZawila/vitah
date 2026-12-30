@@ -32,9 +32,9 @@ async function formResult(
 // The reads send a signed-out caller to the login page (`requireSession`),
 // like `read` in ./run.
 
-/** The tenant's projects. */
-export async function getProjects() {
-  return svc.listProjects(await requireSession());
+/** Every obra by name, for the pickers and the strip on top of a project. */
+export async function getObras() {
+  return svc.listObras(await requireSession());
 }
 
 /** The project list: every project with its budget's state (Presupuesto filter and pill) and its signals (Atención). */

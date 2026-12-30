@@ -87,8 +87,6 @@ type Dialog =
 
 type Props = {
   projectId: string;
-  projectRef: string;
-  site: string;
   clientName: string | null;
   budget: ProjectBudget & { revision: BudgetRevision };
   canManage: boolean;
@@ -105,8 +103,6 @@ type Props = {
 
 export default function BudgetScreen({
   projectId,
-  projectRef,
-  site,
   clientName,
   budget,
   canManage,
@@ -381,8 +377,6 @@ export default function BudgetScreen({
   return (
     <BudgetFrame
       projectId={projectId}
-      projectRef={projectRef}
-      site={site}
       revision={revision}
       revisions={revisions}
       tab={tab}

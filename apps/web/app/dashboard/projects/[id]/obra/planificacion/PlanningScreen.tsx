@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Plus } from "lucide-react";
 import type { ConstructionControl, ControlChapter, PlanningDraftNewInput, ProjectPlanning } from "@repo/core/contract";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
@@ -19,7 +20,8 @@ import FormError from "../../../../components/FormError";
 import Modal from "../../components/Modal";
 import { StateFilterBar, type StateFilter } from "../../components/construction/Filters";
 import { GanttLegend, timelineOf } from "../../components/construction/Gantt";
-import ObraFrame, { chapterHref, type ObraHeader } from "../../components/construction/ObraFrame";
+import ObraFrame, { type ObraHeader } from "../../components/construction/ObraFrame";
+import { chapterHref } from "../../components/construction/links";
 import { Source } from "../../components/construction/pills";
 import { ProgressCards, ProgressTable, type ChapterPlans, type ProgressActions } from "../../components/construction/ProgressViews";
 import { chip, muted } from "../../components/obra/classes";
@@ -99,6 +101,7 @@ export default function PlanningScreen({
     <div className="flex flex-wrap gap-2">
       {canManage && (
         <Button type="button" variant="outline" onClick={() => setIssueFor("")}>
+          <Plus aria-hidden />
           {tc("recordIssue")}
         </Button>
       )}

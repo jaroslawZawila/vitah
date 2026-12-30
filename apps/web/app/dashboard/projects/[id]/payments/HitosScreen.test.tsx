@@ -13,7 +13,7 @@ const actions = await import("../../../../actions/obra");
 function renderScreen(props: Partial<Parameters<typeof HitosScreen>[0]> = {}) {
   return render(
     <NextIntlClientProvider locale="es" messages={messages} timeZone="Europe/Madrid">
-      <HitosScreen projectId="p-1" projectRef="VTH-26-001" obra={obra} canManage {...props} />
+      <HitosScreen projectId="p-1" obra={obra} canManage {...props} />
     </NextIntlClientProvider>,
   );
 }
@@ -53,7 +53,7 @@ describe("HitosScreen", () => {
     expect(document.body).not.toHaveTextContent("IVA");
     expect(within(h3).getAllByText("67.230,75 €")).toHaveLength(2);
     const h0 = table.getByRole("link", { name: "Señal de reserva" }).closest("[role=row]") as HTMLElement;
-    expect(within(h0).getByText("Pago realizado")).toBeInTheDocument();
+    expect(within(h0).getByText("Cobrado")).toBeInTheDocument();
     expect(within(h0).getAllByText("22.410,25 €")).toHaveLength(2);
     // The fixture's plan adds up to 40 %.
     expect(screen.getByText("Los porcentajes suman 40 %, no el 100 %.")).toBeInTheDocument();
@@ -64,6 +64,20 @@ describe("HitosScreen", () => {
     const table = within(screen.getByRole("table", { name: "Ventas" }));
     await userEvent.selectOptions(table.getByRole("combobox", { name: "Estado de H4 en Ventas" }), "requested");
     expect(actions.setHitoSalesStateAction).toHaveBeenCalledWith("p-1", "hito-h4", { state: "requested" });
+  });
+
+  it("names a hito whose chapters are finished «sin facturar», in the selector and as a viewer's pill", () => {
+    const reached = obra.hitos.map((h) => (h.code === "H4" ? { ...h, milestoneState: "reached" as const } : h));
+    const { unmount } = renderScreen({ obra: { ...obra, hitos: reached } });
+    const selector = within(screen.getByRole("table", { name: "Ventas" })).getByRole("combobox", { name: "Estado de H4 en Ventas" });
+    expect(within(selector).getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "Hito alcanzado, sin facturar",
+      "Hito alcanzado y facturar",
+    ]);
+    unmount();
+
+    renderScreen({ obra: { ...obra, hitos: reached }, canManage: false });
+    expect(within(screen.getByRole("table", { name: "Ventas" })).getByText("Hito alcanzado, sin facturar")).toBeInTheDocument();
   });
 
   it("shows why the selector failed", async () => {

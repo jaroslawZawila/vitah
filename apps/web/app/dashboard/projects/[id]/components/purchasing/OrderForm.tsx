@@ -7,7 +7,7 @@ import {
   type PurchaseForm,
 } from "@repo/core/contract";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Field, FieldDescription } from "@/components/ui/field";
+import { Field, FieldDescription, FormActions } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -210,16 +210,14 @@ export default function OrderForm({
             {totals.deviationCents === null ? "—" : f.signedMoney(totals.deviationCents)}
           </div>
         </div>
-        <div className="flex w-full flex-col-reverse gap-2 sm:ml-auto sm:w-auto sm:flex-row sm:flex-wrap">
+        <FormActions className="w-full md:ml-auto md:w-auto md:flex-wrap">
+          <Link href={cancelHref} className={buttonVariants({ variant: "ghost" })}>
+            {t("cancel")}
+          </Link>
           {editing ? (
-            <>
-              <Link href={cancelHref} className={buttonVariants({ variant: "outline" })}>
-                {t("cancel")}
-              </Link>
-              <Button type="submit" disabled={pending}>
-                {pending ? t("saving") : t("saveChanges")}
-              </Button>
-            </>
+            <Button type="submit" disabled={pending}>
+              {pending ? t("saving") : t("saveChanges")}
+            </Button>
           ) : (
             <>
               <Button type="button" variant="outline" disabled={pending} onClick={() => onSave(false)}>
@@ -230,7 +228,7 @@ export default function OrderForm({
               </Button>
             </>
           )}
-        </div>
+        </FormActions>
         <div className="basis-full empty:hidden">
           <FormError namespace="purchasing.errors" error={error} />
         </div>

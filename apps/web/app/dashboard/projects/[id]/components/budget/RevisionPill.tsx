@@ -1,19 +1,19 @@
 import type { ComponentProps } from "react";
 import { useTranslations } from "next-intl";
 import type { BudgetRevisionStatus, BudgetRevisionSummary } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
+import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { useObraFormat } from "../obra/format";
 
-const VARIANT: Record<BudgetRevisionStatus, "outline" | "info" | "good" | "destructive" | "warn"> = {
-  draft: "outline",
-  issued: "info",
-  accepted: "good",
-  rejected: "destructive",
-  superseded: "outline",
+const TONE: Record<BudgetRevisionStatus, StatusTone> = {
+  draft: "idle",
+  issued: "active",
+  accepted: "done",
+  rejected: "blocked",
+  superseded: "idle",
 };
 
 /**
- * Presentational: "Rev.1 · Borrador" as a status pill. Other Badge props pass
+ * Presentational: "Rev.1 · Borrador" as a status pill. Other pill props pass
  * through (`render` makes it a button, `children` follow the label).
  */
 export default function RevisionPill({
@@ -21,13 +21,13 @@ export default function RevisionPill({
   status,
   children,
   ...props
-}: { number: number; status: BudgetRevisionStatus } & Omit<ComponentProps<typeof Badge>, "variant">) {
+}: { number: number; status: BudgetRevisionStatus } & Omit<ComponentProps<typeof StatusPill>, "tone">) {
   const t = useTranslations("budget.revisionPill");
   return (
-    <Badge variant={VARIANT[status]} {...props}>
+    <StatusPill tone={TONE[status]} {...props}>
       {t("label", { number, status: t(`status.${status}`) })}
       {children}
-    </Badge>
+    </StatusPill>
   );
 }
 

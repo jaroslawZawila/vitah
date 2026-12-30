@@ -177,11 +177,8 @@ describe("a page that can show what was asked for", () => {
 
   it("opens a project's Compras on its one list, its own obra whatever the URL says, with nothing to create there", async () => {
     const { project } = await setup("manager");
-    const open = async (query: Record<string, string>) => {
-      const page = await ProjectPurchasesPage({ ...params({ id: project.id }), ...search(query) });
-      const [, view] = propsOf(page).children as ReactElement[];
-      return propsOf(view!);
-    };
+    const open = async (query: Record<string, string>) =>
+      propsOf(await ProjectPurchasesPage({ ...params({ id: project.id }), ...search(query) }));
 
     expect(await open({ etapa: "pedido", obra: "another-obra" })).toMatchObject({
       query: { stage: "ordered", projectId: project.id },

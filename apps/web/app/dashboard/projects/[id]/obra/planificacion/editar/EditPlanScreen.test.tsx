@@ -55,7 +55,8 @@ describe("EditPlanScreen", () => {
     renderScreen();
     expect(screen.getByRole("heading", { level: 1, name: "Editar el plan" })).toBeInTheDocument();
     expect(screen.getByText("Borrador v3 · sin aprobar")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "← Volver" })).toHaveAttribute("href", PLAN);
+    expect(screen.getByRole("link", { name: "← Volver a Planificación" })).toHaveAttribute("href", PLAN);
+    expect(screen.getByRole("link", { name: "Cancelar" })).toHaveAttribute("href", PLAN);
     // No start rule, order-by date or comparison with the baseline: the order is the sequence.
     expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
       "Cap.",

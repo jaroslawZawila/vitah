@@ -10,8 +10,8 @@ import { updateClaimAction, type WarrantyState } from "../../../../../actions/wa
 import BackLink from "../../../../components/BackLink";
 import { useConfirm } from "../../../../components/useConfirm";
 import { useObraAction } from "../../components/obra/useObraAction";
-import TabHeader from "../../components/TabHeader";
-import { ClaimFacts, ClaimForm, ClaimHistory, type ClaimValues } from "../../components/warranty/WarrantyViews";
+import PageHeader from "../../../../components/PageHeader";
+import { ClaimFacts, ClaimForm, ClaimHistory, UrgentPill, WarrantyStatusPill, type ClaimValues } from "../../components/warranty/WarrantyViews";
 
 /** A claim's photo (or its thumbnail), served by /api/v1 with the session. */
 export const claimPhotoUrl = (projectId: string, claimId: string, photoId: string, thumb: boolean) =>
@@ -19,12 +19,10 @@ export const claimPhotoUrl = (projectId: string, claimId: string, photoId: strin
 
 export default function ClaimScreen({
   projectId,
-  projectRef,
   claim,
   canManage,
 }: {
   projectId: string;
-  projectRef: string;
   claim: WarrantyClaim;
   canManage: boolean;
 }) {
@@ -54,11 +52,17 @@ export default function ClaimScreen({
 
   return (
     <div className="flex flex-col gap-5">
-      <BackLink href={`/dashboard/projects/${projectId}/garantia`} />
-      <TabHeader
-        projectRef={t("claim.label", { ref: projectRef })}
+      <PageHeader
+        back={<BackLink href={`/dashboard/projects/${projectId}/garantia`} />}
+        eyebrow={t("claim.label")}
         title={warrantyRef(claim.number)}
-        summary={`${t(`kind.${claim.kind}`)} · ${t(`room.${claim.room}`)}`}
+        status={
+          <>
+            <WarrantyStatusPill status={claim.status} />
+            {claim.urgent && <UrgentPill />}
+          </>
+        }
+        description={`${t(`kind.${claim.kind}`)} · ${t(`room.${claim.room}`)}`}
       />
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">

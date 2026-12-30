@@ -203,3 +203,13 @@ export function formatMonth(value: string | Date, locale: string): string {
 
 /** Lower case without accents, for matching what is typed: "Peñacastillo" is found as "penacastillo". */
 export const foldAccents = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+/** Whether a text has every word typed in a search box, in any order, accents and case aside; an empty search keeps all. */
+export function textMatcher(query: string): (...texts: (string | null | undefined)[]) => boolean {
+  const words = foldAccents(query).split(/\s+/).filter(Boolean);
+  return (...texts) => {
+    if (words.length === 0) return true;
+    const text = foldAccents(texts.join(" "));
+    return words.every((word) => text.includes(word));
+  };
+}

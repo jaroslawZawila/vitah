@@ -2,8 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { ChevronRight } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { cardVariants } from "@/components/ui/card";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import type { CostRollup } from "./cost-rollup";
 import { ChapterContracting, ChapterLabel, LineOrders, type CostChapter } from "./CostTable";
@@ -104,7 +104,7 @@ export default function CostCards({
                           </Figure>
                           <Figure label={t("contracted")}>
                             {line.contractedCents === null ? (
-                              <Badge variant="outline">{t("notContracted")}</Badge>
+                              <StatusPill tone="idle">{t("notContracted")}</StatusPill>
                             ) : (
                               <span className="num">{f.amount(line.contractedCents)}</span>
                             )}

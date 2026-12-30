@@ -832,7 +832,7 @@ export async function requestSigningInvoices(
 }
 
 // ─── Payments ────────────────────────────────────────────────────────────────
-// Each collection received for a hito, with its proof: partial ones add up, and the hito is «Pago realizado» once
+// Each collection received for a hito, with its proof: partial ones add up, and the hito is «Cobrado» once
 // they reach its price with VAT (`obra_hitos.paid_on` then holds the day of the last of them, `paid_amount_cents`
 // their sum). A payment registered by mistake is cancelled, never deleted.
 

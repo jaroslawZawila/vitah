@@ -18,7 +18,7 @@ import HitoTable, { HitoCards } from "../components/obra/HitoTable";
 import Kpi from "../components/obra/Kpi";
 import PlanForm from "../components/obra/PlanForm";
 import { useObraAction } from "../components/obra/useObraAction";
-import TabHeader from "../components/TabHeader";
+import PageHeader from "../../../components/PageHeader";
 
 /**
  * The payment plan H0–H9 (Proyectos › Ventas): each hito's state, invoice, what it collected and still owes; the
@@ -26,12 +26,10 @@ import TabHeader from "../components/TabHeader";
  */
 export default function HitosScreen({
   projectId,
-  projectRef,
   obra,
   canManage,
 }: {
   projectId: string;
-  projectRef: string;
   obra: ProjectObra;
   canManage: boolean;
 }) {
@@ -58,11 +56,10 @@ export default function HitosScreen({
 
   return (
     <div className="flex flex-col gap-5">
-      <TabHeader
-        projectRef={projectRef}
+      <PageHeader
         title={t("title")}
-        summary={obra.budget ? t("summary", { total: f.money(total) }) : t("noBudget")}
-        action={
+        description={obra.budget ? t("summary", { total: f.money(total) }) : t("noBudget")}
+        actions={
           canManage && (
             <Button
               type="button"

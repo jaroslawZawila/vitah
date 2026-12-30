@@ -19,7 +19,7 @@ vi.mock("../../../../../actions/purchasing", () => ({
 vi.mock("../../../../../actions/purchase-invoices", () => ({ setOrderMilestonesAction: vi.fn() }));
 vi.mock("../../../../../actions/purchase-checks", () => ({ recheckDocumentAction: vi.fn(), dismissCheckAction: vi.fn() }));
 const router = { refresh: vi.fn(), push: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
 const checkActions = await import("../../../../../actions/purchase-checks");
 const actions = await import("../../../../../actions/purchasing");
 const invoiceActions = await import("../../../../../actions/purchase-invoices");
@@ -45,7 +45,7 @@ describe("OrderScreen", () => {
     renderScreen();
 
     expect(screen.getByRole("heading", { level: 1, name: "Mampostería de piedra natural, 24 m²" })).toBeInTheDocument();
-    expect(screen.getByText("VTH-26-001 · PED-049")).toBeInTheDocument();
+    expect(screen.getByText("PED-049")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Piedra de Liébana" })).toHaveAttribute("href", "/dashboard/subcontratas/empresas/sup-liebana");
 
     const late = screen.getByRole("status");
@@ -54,8 +54,8 @@ describe("OrderScreen", () => {
 
     const steps = within(screen.getByRole("region", { name: "Estado del pedido" }));
     expect(steps.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-      "Pendiente2 oct 2026",
-      "Pedido3 oct 2026",
+      "Pedido en tramitación2 oct 2026",
+      "Pedido hecho3 oct 2026",
       "Confirmado",
       "En tránsito13 oct 2026",
       "Entregadoprevisto 14 oct 2026",
@@ -152,7 +152,7 @@ describe("OrderScreen", () => {
   it("adds a document named after its file, a new version with its reason, and removes one", async () => {
     renderScreen();
     const documents = within(screen.getByRole("region", { name: /Documentos/ }));
-    await userEvent.click(documents.getByRole("button", { name: "+ Añadir documento" }));
+    await userEvent.click(documents.getByRole("button", { name: "Añadir documento" }));
     const contract = new File(["%PDF"], "Contrato firmado.pdf", { type: "application/pdf" });
     await userEvent.upload(documents.getByLabelText("Elegir archivo"), contract);
     expect(documents.getByLabelText("Nombre")).toHaveValue("Contrato firmado");
@@ -160,8 +160,8 @@ describe("OrderScreen", () => {
     const [projectId, orderId, added] = vi.mocked(actions.addOrderDocumentAction).mock.calls[0]!;
     expect([projectId, orderId, added.get("title"), added.get("file")]).toEqual(["p-1", "order-49", "Contrato firmado", contract]);
     // The form closes once the upload is in: only then is the next thing clicked.
-    await waitFor(() => expect(documents.queryByRole("form", { name: "+ Añadir documento" })).not.toBeInTheDocument());
-    const remove = documents.getByRole("button", { name: "Quitar Pedido PED-049" });
+    await waitFor(() => expect(documents.queryByRole("form", { name: "Añadir documento" })).not.toBeInTheDocument());
+    const remove = documents.getByRole("button", { name: "Eliminar Pedido PED-049" });
     await waitFor(() => expect(remove).toBeEnabled());
 
     await userEvent.click(documents.getByRole("button", { name: "Nueva versión" }));
@@ -172,17 +172,17 @@ describe("OrderScreen", () => {
     const [, , documentId, version] = vi.mocked(actions.addOrderDocumentVersionAction).mock.calls[0]!;
     expect([documentId, version.get("file"), version.get("note")]).toEqual(["doc-1", v3, "Precio corregido"]);
     await waitFor(() => expect(documents.queryByRole("form", { name: "Nueva versión de Pedido PED-049" })).not.toBeInTheDocument());
-    // "Quitar" is disabled while an upload runs.
+    // "Eliminar" is disabled while an upload runs.
     await waitFor(() => expect(remove).toBeEnabled());
 
     await userEvent.click(remove);
     // It says what happens: it leaves the order, and an admin can restore it.
-    const dialog = within(await screen.findByRole("alertdialog", { name: "¿Quitar el documento «Pedido PED-049» del pedido?" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "¿Eliminar el documento «Pedido PED-049» del pedido?" }));
     expect(
-      dialog.getByText("Se quita con todas sus versiones y deja de verse en el pedido. Un administrador puede restaurarlo desde Elementos eliminados."),
+      dialog.getByText("Se elimina con todas sus versiones y deja de verse en el pedido. Un administrador puede restaurarlo desde Elementos eliminados."),
     ).toBeInTheDocument();
     expect(actions.deleteOrderDocumentAction).not.toHaveBeenCalled();
-    await userEvent.click(dialog.getByRole("button", { name: "Quitar documento" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Eliminar documento" }));
     expect(actions.deleteOrderDocumentAction).toHaveBeenCalledWith("p-1", "order-49", "doc-1");
     await waitFor(() => expect(remove).toBeEnabled());
   });
@@ -190,9 +190,9 @@ describe("OrderScreen", () => {
   it("says why a document couldn't be removed", async () => {
     vi.mocked(actions.deleteOrderDocumentAction).mockResolvedValue({ error: "not_found" });
     renderScreen();
-    await userEvent.click(screen.getByRole("button", { name: "Quitar Pedido PED-049" }));
+    await userEvent.click(screen.getByRole("button", { name: "Eliminar Pedido PED-049" }));
     const dialog = within(await screen.findByRole("alertdialog"));
-    await userEvent.click(dialog.getByRole("button", { name: "Quitar documento" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Eliminar documento" }));
     // In the dialog, which stays open; closing it leaves the card clean.
     expect(await dialog.findByRole("alert")).toHaveTextContent("No se ha encontrado el pedido.");
     // Cancel waits until the action has finished.
@@ -204,7 +204,7 @@ describe("OrderScreen", () => {
 
   it("refuses a PDF over 4 MB before sending it", async () => {
     renderScreen();
-    await userEvent.click(screen.getByRole("button", { name: "+ Añadir documento" }));
+    await userEvent.click(screen.getByRole("button", { name: "Añadir documento" }));
     const big = new File(["%PDF"], "grande.pdf", { type: "application/pdf" });
     Object.defineProperty(big, "size", { value: 5 * 1024 * 1024 });
     await userEvent.upload(screen.getByLabelText("Elegir archivo"), big);
@@ -229,7 +229,7 @@ describe("OrderScreen", () => {
     renderScreen({ canManage: false });
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Editar" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "+ Añadir documento" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Añadir documento" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /Pedido_PED-049\.pdf/ })).toHaveLength(2);
   });
 
@@ -253,7 +253,9 @@ describe("OrderScreen", () => {
     it("shows the schedule, its invoices, the order's invoicing and its terms; registers an invoice", () => {
       renderScreen({ order: structure });
 
-      expect(screen.getByRole("link", { name: "Registrar factura" })).toHaveAttribute("href", "/dashboard/compras/facturas/nueva?pedido=order-4");
+      // In the header and beside the order's invoices.
+      const register = screen.getAllByRole("link", { name: "Registrar factura" });
+      expect(register.map((link) => link.getAttribute("href"))).toEqual(Array(2).fill("/dashboard/compras/facturas/nueva?pedido=order-4"));
       const schedule = within(screen.getByRole("region", { name: "Hitos de pago del contrato" }));
       const second = schedule.getByText("Entrega en obra").closest("tr")!;
       expect(within(second).getByText("34,48")).toBeInTheDocument();
@@ -284,13 +286,13 @@ describe("OrderScreen", () => {
       await userEvent.click(schedule.getByRole("button", { name: "Editar hitos" }));
 
       expect(schedule.getByRole("textbox", { name: "Importe del hito 1" })).toBeDisabled();
-      expect(schedule.queryByRole("button", { name: "Quitar el hito 1" })).not.toBeInTheDocument();
+      expect(schedule.queryByRole("button", { name: "Eliminar el hito 1" })).not.toBeInTheDocument();
       const third = schedule.getByRole("textbox", { name: "Importe del hito 3" });
       await userEvent.clear(third);
       await userEvent.type(third, "18000");
       expect(schedule.getByRole("button", { name: "Guardar hitos" })).toBeDisabled();
 
-      await userEvent.click(schedule.getByRole("button", { name: "+ Añadir hito" }));
+      await userEvent.click(schedule.getByRole("button", { name: "Añadir hito" }));
       await userEvent.type(schedule.getByRole("textbox", { name: "Concepto del hito 4" }), "Recepción");
       expect(schedule.getByRole("textbox", { name: "Importe del hito 4" })).toHaveValue("9.000,00");
       await userEvent.click(schedule.getByRole("button", { name: "Guardar hitos" }));

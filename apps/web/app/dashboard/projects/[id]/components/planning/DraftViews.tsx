@@ -15,12 +15,14 @@ import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { PlanningCalendar, PlanningCheck, PlanningItemInput, PlanningRow } from "@repo/core/contract";
 import type { Dates } from "@repo/core/planning-calc";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
+import { FormActions } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -425,6 +427,7 @@ export function ApproveCard({
   canApprove,
   error,
   saved,
+  cancelHref,
   onReason,
   onApprove,
   onSave,
@@ -438,6 +441,8 @@ export function ApproveCard({
   canApprove: boolean;
   error?: React.ReactNode;
   saved: boolean;
+  /** The way out without saving: Planificación. */
+  cancelHref: string;
   onReason: (reason: string) => void;
   onApprove: () => void;
   onSave: () => void;
@@ -459,18 +464,21 @@ export function ApproveCard({
       </div>
       {error}
       {saved && <p className="text-sm text-good" role="status">{t("saved")}</p>}
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" className="flex-auto" disabled={pending || !canApprove || (!first && !reason.trim())} onClick={onApprove}>
-          {t("submit", { number })}
+      <p className={cn(muted, "leading-normal")}>{t("who")}</p>
+      <FormActions className="md:flex-wrap">
+        <Button type="button" variant="ghost-destructive" className="md:mr-auto" disabled={pending} onClick={onDiscard}>
+          {t("discard")}
         </Button>
-        <Button type="button" variant="outline" className="flex-auto" disabled={pending || !canApprove} onClick={onSave}>
+        <Link href={cancelHref} className={buttonVariants({ variant: "ghost" })}>
+          {t("cancel")}
+        </Link>
+        <Button type="button" variant="outline" disabled={pending || !canApprove} onClick={onSave}>
           {t("save")}
         </Button>
-      </div>
-      <p className={cn(muted, "leading-normal")}>{t("who")}</p>
-      <Button type="button" variant="ghost-destructive" className="w-fit" disabled={pending} onClick={onDiscard}>
-        {t("discard")}
-      </Button>
+        <Button type="button" disabled={pending || !canApprove || (!first && !reason.trim())} onClick={onApprove}>
+          {t("submit", { number })}
+        </Button>
+      </FormActions>
     </section>
   );
 }

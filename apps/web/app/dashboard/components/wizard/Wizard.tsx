@@ -5,13 +5,15 @@ import type { FormEvent, ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
-import { FormMessage } from "@/components/ui/field";
+import { FormActions, FormMessage } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
+import BackLink from "../BackLink";
+import PageHeader from "../PageHeader";
 
 export type WizardStepLink = { id: string; title: string; reachable: boolean };
 
 /**
- * Presentational wizard layout: title, stepper, the current step's content and
+ * Presentational wizard layout: way back, title, stepper, the current step's content and
  * the footer buttons. Submitting the form means "next" (or "finish" on the
  * review screen), so native field validation runs before moving on.
  */
@@ -38,6 +40,7 @@ export default function Wizard({
   isReview: boolean;
   pending: boolean;
   finishLabel: string;
+  /** The list the flow was opened from: "Volver a …" and Cancelar. */
   cancelHref: string;
   error?: string;
   onNext: () => void;
@@ -59,13 +62,12 @@ export default function Wizard({
       onSubmit={handleSubmit}
       aria-labelledby="wizard-title"
     >
-      <header className="flex flex-col gap-1.5">
-        <h1 id="wizard-title">{title}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("stepOf", { current: position + 1, total: steps.length })}
-          {current && ` · ${current.title}`}
-        </p>
-      </header>
+      <PageHeader
+        back={<BackLink href={cancelHref} />}
+        title={title}
+        titleId="wizard-title"
+        description={`${t("stepOf", { current: position + 1, total: steps.length })}${current ? ` · ${current.title}` : ""}`}
+      />
 
       <ol className="m-0 flex list-none gap-1.5 p-0">
         {steps.map((step, index) => {
@@ -109,29 +111,19 @@ export default function Wizard({
         )}
       </section>
 
-      <footer className="flex flex-col-reverse gap-2 md:flex-row md:items-center md:justify-end">
-        <Link
-          href={cancelHref}
-          className={buttonVariants({ variant: "ghost" })}
-        >
+      <FormActions>
+        <Link href={cancelHref} className={buttonVariants({ variant: "ghost" })}>
           {t("cancel")}
         </Link>
-        <div className="flex flex-col-reverse gap-2 md:flex-row">
-          {!isFirst && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onBack}
-              disabled={pending}
-            >
-              {t("back")}
-            </Button>
-          )}
-          <Button type="submit" disabled={pending}>
-            {isReview ? finishLabel : t("next")}
+        {!isFirst && (
+          <Button type="button" variant="outline" onClick={onBack} disabled={pending}>
+            {t("back")}
           </Button>
-        </div>
-      </footer>
+        )}
+        <Button type="submit" disabled={pending}>
+          {isReview ? finishLabel : t("next")}
+        </Button>
+      </FormActions>
     </form>
   );
 }

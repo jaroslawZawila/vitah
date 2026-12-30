@@ -17,9 +17,5 @@ export const kv = "flex items-baseline justify-between gap-3 border-t py-[7px] t
 /** A table's total row: a heavy rule over it. */
 export const totalRow = "border-t-2 border-t-foreground font-bold hover:bg-transparent";
 
-/** A small label beside a select or input in a filter bar. */
-export const filterBox =
-  "inline-flex min-h-[40px] items-center gap-2 rounded-[10px] border bg-card px-3 text-sm pointer-coarse:min-h-11";
-
 /** A footnote under a card or page. */
 export const footnote = "text-meta text-muted-foreground";

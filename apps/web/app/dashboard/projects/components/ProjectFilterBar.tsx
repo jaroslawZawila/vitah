@@ -4,9 +4,7 @@ import { useTranslations } from "next-intl";
 import { ATTENTION_FILTERS, BUDGET_FILTERS, OBRA_FILTERS, type AttentionFilter, type BudgetFilter, type ObraFilter } from "@repo/core/contract";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { FilterSelect } from "../[id]/components/construction/Filters";
-import Segmented from "../[id]/components/construction/Segmented";
-import { SearchFilter } from "../[id]/components/purchasing/Filters";
+import { FilterBar, SearchFilter, SegmentedOrSelect } from "../../components/filters";
 import type { ProjectFilters } from "../project-list";
 
 /**
@@ -19,6 +17,7 @@ export default function ProjectFilterBar({
   budgetCounts,
   obraCounts,
   attentionCounts,
+  count,
   onChange,
   onClear,
 }: {
@@ -26,6 +25,8 @@ export default function ProjectFilterBar({
   budgetCounts: Record<BudgetFilter, number>;
   obraCounts: Record<ObraFilter, number>;
   attentionCounts: Record<AttentionFilter, number>;
+  /** How many projects show, in words. */
+  count: string;
   onChange: (filters: Partial<ProjectFilters>) => void;
   /** Shown while any filter or search is on. */
   onClear: (() => void) | null;
@@ -34,30 +35,31 @@ export default function ProjectFilterBar({
 
   return (
     <div className="flex flex-col gap-3.5 border-b px-[18px] pt-4 pb-3.5">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <SearchFilter label={t("search")} value={filters.query} onChange={(query) => onChange({ query })} className="max-w-[360px]" />
+      <FilterBar bare>
+        <SearchFilter label={t("search")} value={filters.query} onChange={(query) => onChange({ query })} />
+        <span className="text-meta text-muted-foreground">{count}</span>
         {onClear && (
           <button type="button" onClick={onClear} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "ml-auto text-brand-ink")}>
             {t("clear")}
           </button>
         )}
-      </div>
+      </FilterBar>
       <div className="flex flex-wrap items-start gap-2.5 sm:gap-x-6 sm:gap-y-3">
-        <FilterGroup
+        <SegmentedOrSelect
           id="projects-budget"
           label={t("budget")}
           value={filters.budget}
           options={BUDGET_FILTERS.map((key) => ({ key, label: t(`budgetOptions.${key}`), count: budgetCounts[key] }))}
           onChange={(budget) => onChange({ budget })}
         />
-        <FilterGroup
+        <SegmentedOrSelect
           id="projects-obra"
           label={t("obra")}
           value={filters.obra}
           options={OBRA_FILTERS.map((key) => ({ key, label: t(`obraOptions.${key}`), count: obraCounts[key] }))}
           onChange={(obra) => onChange({ obra })}
         />
-        <FilterGroup
+        <SegmentedOrSelect
           id="projects-attention"
           label={t("attention")}
           value={filters.attention}
@@ -65,38 +67,6 @@ export default function ProjectFilterBar({
           onChange={(attention) => onChange({ attention })}
         />
       </div>
-    </div>
-  );
-}
-
-function FilterGroup<K extends string>({
-  id,
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: K;
-  options: { key: K; label: string; count: number }[];
-  onChange: (key: K) => void;
-}) {
-  const t = useTranslations("projectsPage.filters");
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="eyebrow hidden sm:block" aria-hidden>
-        {label}
-      </span>
-      <Segmented label={label} value={value} options={options} onChange={onChange} className="hidden sm:inline-flex" />
-      <FilterSelect
-        id={id}
-        label={label}
-        value={value}
-        onChange={(key) => onChange(key as K)}
-        options={options.map((o) => ({ value: o.key, label: t("optionCount", { label: o.label, count: o.count }) }))}
-        className="sm:hidden"
-      />
     </div>
   );
 }

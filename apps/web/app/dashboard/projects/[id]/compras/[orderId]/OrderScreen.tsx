@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Plus } from "lucide-react";
 import {
   canAmend,
   canCancel,
@@ -26,7 +27,7 @@ import {
 import { setOrderMilestonesAction } from "../../../../../actions/purchase-invoices";
 import FormError from "../../../../components/FormError";
 import { useConfirm } from "../../../../components/useConfirm";
-import { obraHref } from "../../components/construction/ObraFrame";
+import { obraHref } from "../../components/construction/links";
 import { useObraAction } from "../../components/obra/useObraAction";
 import {
   amendOrderHref,
@@ -77,19 +78,6 @@ export default function OrderScreen({
 
   const actions = canManage && order.status !== "cancelled" && (
     <>
-      {registerHref && (
-        <Link href={registerHref} className={buttonVariants({ variant: next ? "outline" : "default" })}>
-          {t("registerInvoice")}
-        </Link>
-      )}
-      {next && (
-        <Button type="button" onClick={() => advance(next)} disabled={status.pending}>
-          {t(`advance.${next}`)}
-        </Button>
-      )}
-      <Link href={editOrderHref(projectId, order.id)} className={buttonVariants({ variant: "outline" })}>
-        {t("edit")}
-      </Link>
       {canCancel(order.status) && (
         <Button
           type="button"
@@ -110,14 +98,26 @@ export default function OrderScreen({
           {t("cancelOrder")}
         </Button>
       )}
+      <Link href={editOrderHref(projectId, order.id)} className={buttonVariants({ variant: "outline" })}>
+        {t("edit")}
+      </Link>
+      {registerHref && (
+        <Link href={registerHref} className={buttonVariants({ variant: next ? "outline" : "default" })}>
+          <Plus aria-hidden />
+          {t("registerInvoice")}
+        </Link>
+      )}
+      {next && (
+        <Button type="button" onClick={() => advance(next)} disabled={status.pending}>
+          {t(`advance.${next}`)}
+        </Button>
+      )}
     </>
   );
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <BackLink href={purchasesHref(projectId)} />
-
-      <OrderHeading order={order} actions={actions || undefined} />
+      <OrderHeading order={order} back={<BackLink href={purchasesHref(projectId)} />} actions={actions || undefined} />
       {confirm.dialog}
       {!dated && <FormError namespace="purchasing.errors" error={status.state?.error} />}
 

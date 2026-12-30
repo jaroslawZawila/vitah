@@ -12,9 +12,9 @@ import {
 } from "@repo/core/contract";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import { Dash } from "../../projects/[id]/components/construction/SummaryTable";
-import { Dot } from "../../projects/[id]/components/construction/pills";
 import { usePurchaseFormat } from "../../projects/[id]/components/purchasing/format";
 import { supplierHref } from "../../projects/[id]/components/purchasing/links";
 import { stretchedLink, touchLink } from "../../components/touch";
@@ -29,10 +29,7 @@ export function useSupplierType() {
   return (s: Pick<PurchaseSupplierItem, "kind" | "suppliesOnly">) => ty(`${companyType(s)}.label`);
 }
 
-export const AVAILABILITY_TONE = { available: "good", pending: "yel", expired: "destructive" } as const satisfies Record<
-  DocAvailability,
-  string
->;
+export const AVAILABILITY_TONE: Record<DocAvailability, StatusTone> = { available: "done", pending: "attention", expired: "blocked" };
 
 /**
  * A supplier's documents as one pill: the worst of them ("2 caducados", "1 pendiente", "Disponible"), or
@@ -46,12 +43,9 @@ export function DocsPill({ docs, full = false }: { docs: SupplierDocCounts | nul
   const text = full ? `header_${worst}` : worst === "available" ? "available" : `${worst}Count`;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      <Badge variant={AVAILABILITY_TONE[worst]}>
-        <Dot />
-        {t(text, { count: docs[worst] })}
-      </Badge>
+      <StatusPill tone={AVAILABILITY_TONE[worst]}>{t(text, { count: docs[worst] })}</StatusPill>
       {full && worst === "expired" && docs.pending > 0 && (
-        <Badge variant={AVAILABILITY_TONE.pending}>{t("pendingCount", { count: docs.pending })}</Badge>
+        <StatusPill tone={AVAILABILITY_TONE.pending}>{t("pendingCount", { count: docs.pending })}</StatusPill>
       )}
     </span>
   );

@@ -1,78 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, type ComponentProps, type ReactNode } from "react";
+import { useRef } from "react";
 import { useTranslations } from "next-intl";
-import type { ObraStage } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import PageHeader from "../../../../components/PageHeader";
 import { tabCurrent, tabItem, tabStrip } from "../../../../components/tab-strip";
 import { useActiveInView } from "../../../../components/useActiveInView";
-import { Dot } from "./pills";
-
-/** The Obra tab's pages, in the order of its sub-navigation. */
-export const OBRA_TABS = ["summary", "planning", "costs", "milestones", "issues", "photos"] as const;
-export type ObraTab = (typeof OBRA_TABS)[number];
-
-const TAB_PATH: Record<ObraTab, string> = {
-  summary: "",
-  planning: "/planificacion",
-  costs: "/costes",
-  milestones: "/hitos",
-  issues: "/incidencias",
-  photos: "/fotos",
-};
-
-export const obraHref = (projectId: string, tab: ObraTab = "summary") =>
-  `/dashboard/projects/${projectId}/obra${TAB_PATH[tab]}`;
-
-/** A chapter's page, under Planificación (at its old Avance address; codes are free text, so encoded). */
-export const chapterHref = (projectId: string, code: string) =>
-  `${obraHref(projectId)}/avance/${encodeURIComponent(code)}`;
+import { OBRA_TABS, obraHref, type ObraTab } from "./links";
 
 /** What every Obra page's header needs. */
-export type ObraHeader = { ref: string; stage: ObraStage; openIssues: number };
-
-/** Presentational: an obra's stage as a pill, "Etapa 6 · Ejecución de obra" (what comes first: `children`). */
-export function StagePill({
-  stage,
-  variant,
-  children,
-}: {
-  stage: ObraStage;
-  variant?: ComponentProps<typeof Badge>["variant"];
-  children?: ReactNode;
-}) {
-  const t = useTranslations("obra");
-  return (
-    <Badge variant={variant}>
-      {children}
-      {t("stagePill", { number: stage, name: t(`stages.${stage}`) })}
-    </Badge>
-  );
-}
-
-/** Presentational: the project ref and its stage, as the Obra pages' eyebrow. */
-export function StageEyebrow({ label, stage }: { label: string; stage?: ObraStage }) {
-  return (
-    <div className="flex flex-wrap items-center gap-2.5">
-      <span className="eyebrow text-brand-ink">{label}</span>
-      {stage !== undefined && (
-        <StagePill stage={stage}>
-          <Dot />
-        </StagePill>
-      )}
-    </div>
-  );
-}
+export type ObraHeader = { openIssues: number };
 
 /**
- * Presentational: an Obra page's header (ref and stage, title, what the page
- * is for, and its sources or actions on the right) above the sub-navigation
+ * Presentational: an Obra page's header (title, what the page is for, and
+ * its sources or actions on the right) above the sub-navigation
  * Resumen · Planificación · Costes · Hitos · Incidencias · Fotos.
  * On a phone the sub-navigation comes straight after the title and the aside
- * after it, as the page's first content (the header box gives way:
- * `max-sm:contents`, and the title and tabs go first: `max-sm:-order-1`).
+ * after it, as the page's first content (PageHeader's `tabsFollow`).
  */
 export default function ObraFrame({
   projectId,
@@ -97,14 +42,7 @@ export default function ObraFrame({
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 max-sm:contents">
-        <div className="min-w-0 max-sm:-order-1">
-          <StageEyebrow label={header.ref} stage={header.stage} />
-          <h1 className="mt-1.5">{title}</h1>
-          {description && <div className="mt-1 max-w-[80ch] text-[14px] text-muted-foreground">{description}</div>}
-        </div>
-        {aside}
-      </header>
+      <PageHeader title={title} description={description} actions={aside} tabsFollow />
 
       {/* `relative`: the count's screen-reader text (absolute) stays inside the strip, which clips it. */}
       <nav ref={tabs} aria-label={t("label")} className={cn(tabStrip, "max-sm:-order-1")}>

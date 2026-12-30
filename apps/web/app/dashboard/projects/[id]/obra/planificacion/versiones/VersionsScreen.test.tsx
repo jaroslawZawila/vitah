@@ -23,6 +23,7 @@ describe("VersionsScreen", () => {
   it("lists the versions and compares the baseline with the one before", () => {
     renderScreen();
     expect(screen.getByRole("heading", { level: 1, name: "Versiones del plan" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "← Volver a Planificación" })).toHaveAttribute("href", "/dashboard/projects/p-1/obra/planificacion");
     expect(list().getAllByRole("button").map((b) => b.querySelector("span span")?.textContent)).toEqual([
       "Borrador v3",
       "Línea base v2",

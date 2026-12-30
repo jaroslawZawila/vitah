@@ -2,30 +2,22 @@
 
 import { useTranslations } from "next-intl";
 import type { CompanyStatus, DocState, WorkerAccessStatus } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
-import { ACCESS_VARIANT, COMPANY_STATUS_VARIANT, DOC_STATE_VARIANT } from "./display";
+import { StatusPill } from "@/components/ui/status-pill";
+import { ACCESS_TONE, COMPANY_STATUS_TONE, DOC_STATE_TONE } from "./display";
 
 // Presentational: the status pills of the Subcontratas pages.
-
-const Dot = () => <span aria-hidden className="size-1.5 rounded-full bg-current" />;
 
 export function CompanyStatusBadge({ status, className }: { status: CompanyStatus; className?: string }) {
   const t = useTranslations("subcontractors.status");
   return (
-    <Badge variant={COMPANY_STATUS_VARIANT[status]} className={className}>
-      <Dot />
-      {t(status)}
-    </Badge>
+    <StatusPill tone={COMPANY_STATUS_TONE[status]} className={className}>{t(status)}</StatusPill>
   );
 }
 
 export function AccessBadge({ status, className }: { status: WorkerAccessStatus; className?: string }) {
   const t = useTranslations("subcontractors.access");
   return (
-    <Badge variant={ACCESS_VARIANT[status]} className={className}>
-      <Dot />
-      {t(status)}
-    </Badge>
+    <StatusPill tone={ACCESS_TONE[status]} className={className}>{t(status)}</StatusPill>
   );
 }
 
@@ -52,8 +44,6 @@ export function DocStateBadge({
         ? t(`short.${state === "validated" ? "ok" : state}`)
         : t(`docState.${state}`);
   return (
-    <Badge variant={DOC_STATE_VARIANT[state]} className={className}>
-      {label}
-    </Badge>
+    <StatusPill tone={DOC_STATE_TONE[state]} className={className}>{label}</StatusPill>
   );
 }

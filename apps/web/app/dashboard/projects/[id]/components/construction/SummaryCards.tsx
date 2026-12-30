@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { AttentionItem, ControlMilestone, ObraIssue } from "@repo/core/contract";
 import { nextMilestone } from "@repo/core/control-calc";
-import { Badge } from "@/components/ui/badge";
 import { cardVariants } from "@/components/ui/card";
+import { Dot, StatusPill, TONE_TEXT, type StatusTone } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
-import { DOC_STATE_VARIANT, useDates, useRequirementName } from "../../../../subcontratas/components/display";
+import { DOC_STATE_TONE, useDates, useRequirementName } from "../../../../subcontratas/components/display";
 import { cardTop, footnote, kv, moreLink } from "./classes";
 import { touchLink } from "../../../../components/touch";
 import { useControlFormat } from "./format";
@@ -124,15 +124,6 @@ export function OpenIssuesCard({ issues, href }: { issues: ObraIssue[]; href: st
   );
 }
 
-const DOT_TONE: Record<string, string> = {
-  destructive: "text-bad",
-  warn: "text-warn",
-  yel: "text-yel",
-  info: "text-info",
-  good: "text-good",
-  outline: "text-muted-foreground",
-};
-
 /** Subcontractor documents of this obra that need doing (read-only: Administration updates them). */
 export function DocumentAlertsCard({ items, subcontractorsHref }: { items: AttentionItem[]; subcontractorsHref: string }) {
   const t = useTranslations("construction.summary.documents");
@@ -148,6 +139,9 @@ export function DocumentAlertsCard({ items, subcontractorsHref }: { items: Atten
     expiring && t("expiring", { count: expiring }),
     toValidate && t("toValidate", { count: toValidate }),
   ].filter(Boolean);
+  // Red only when something has expired or was rejected; the rest just waits for someone.
+  const blocked = items.some((i) => DOC_STATE_TONE[i.state] === "blocked");
+  const tone: StatusTone = items.length === 0 ? "done" : blocked ? "blocked" : "attention";
 
   function what(item: AttentionItem) {
     const title =
@@ -167,7 +161,7 @@ export function DocumentAlertsCard({ items, subcontractorsHref }: { items: Atten
     <section className={cn(cardVariants(), "gap-2.5")} aria-labelledby="summary-documents">
       <div className={cardTop}>
         <h2 id="summary-documents">{t("title")}</h2>
-        {summary.length > 0 ? <Badge variant="destructive">{summary.join(" · ")}</Badge> : <Badge variant="good">{t("ok")}</Badge>}
+        <StatusPill tone={tone}>{summary.length > 0 ? summary.join(" · ") : t("ok")}</StatusPill>
       </div>
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("empty")}</p>
@@ -175,8 +169,8 @@ export function DocumentAlertsCard({ items, subcontractorsHref }: { items: Atten
         <ul className="m-0 flex list-none flex-col gap-2.5 p-0 text-sm leading-snug">
           {items.slice(0, 6).map((item) => (
             <li key={`${item.documentId ?? item.subcontractorId}|${item.requirementIds.join(",")}`} className="flex gap-2.5">
-              <span aria-hidden className={cn("font-bold", DOT_TONE[DOC_STATE_VARIANT[item.state]])}>
-                ●
+              <span className={cn("mt-1.5", TONE_TEXT[DOC_STATE_TONE[item.state]])}>
+                <Dot />
               </span>
               <span>
                 <b>{item.subcontractorName}</b>

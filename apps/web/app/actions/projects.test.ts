@@ -13,7 +13,7 @@ import {
   deleteProject,
   getProject,
   getProjectList,
-  getProjects,
+  getObras,
   updateProject,
 } from "./projects";
 
@@ -47,7 +47,7 @@ describe("project actions", () => {
     const { tenant } = await setup();
     const project = await createTestProject(tenant.id);
 
-    expect((await getProjects()).map((p) => p.id)).toEqual([project.id]);
+    expect((await getObras()).map((p) => p.id)).toEqual([project.id]);
     expect(await getProject(project.id)).toMatchObject({ id: project.id });
   });
 
@@ -68,7 +68,7 @@ describe("project actions", () => {
     await createTestProject(other.id);
     await setup();
 
-    expect(await getProjects()).toEqual([]);
+    expect(await getObras()).toEqual([]);
     expect(await getProjectList()).toEqual([]);
   });
 
@@ -86,7 +86,7 @@ describe("project actions", () => {
     const project = await createTestProject(tenant.id);
     signInAs(null);
 
-    await expect(getProjects()).rejects.toEqual(TO_LOGIN);
+    await expect(getObras()).rejects.toEqual(TO_LOGIN);
     await expect(getProjectList()).rejects.toEqual(TO_LOGIN);
     await expect(getProject(project.id)).rejects.toEqual(TO_LOGIN);
     // A write whose session ended sends the browser to the login page.
@@ -165,7 +165,7 @@ describe("project actions", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/dashboard/projects");
     // And it is gone from the portal.
     await expect(getProject(project.id)).rejects.toEqual(NOT_FOUND);
-    expect((await getProjects()).map((p) => p.id)).toEqual([other.id]);
+    expect((await getObras()).map((p) => p.id)).toEqual([other.id]);
     expect((await getProjectList()).map((p) => p.id)).toEqual([other.id]);
     expect(await updateProject(project.id, { address: "Otra" })).toEqual({ error: "not_found" });
   });

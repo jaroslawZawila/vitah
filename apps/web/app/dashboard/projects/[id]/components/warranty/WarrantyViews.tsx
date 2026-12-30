@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ChevronRight } from "lucide-react";
-import type { VariantProps } from "class-variance-authority";
 import {
   MAX_WARRANTY_ANSWER,
   STAFF_WARRANTY_STATUSES,
@@ -16,13 +15,14 @@ import {
   type WarrantyEvent,
   type WarrantyStatus,
 } from "@repo/core/contract";
-import { Badge, type badgeVariants } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { Field, FieldDescription, FormActions, FormMessage } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 import { useFormat } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -32,23 +32,21 @@ import { cardHead, muted } from "../obra/classes";
 // Presentational: the project's Garantía tab, the warranty claims the client
 // sends from the app. The containers (../../garantia) call the actions.
 
-type Variant = NonNullable<VariantProps<typeof badgeVariants>["variant"]>;
-
-const STATUS_TONE: Record<WarrantyStatus, Variant> = {
-  received: "info",
-  in_review: "yel",
-  scheduled: "default",
-  resolved: "good",
-  rejected: "destructive",
-  cancelled: "outline",
+const STATUS_TONE: Record<WarrantyStatus, StatusTone> = {
+  received: "attention",
+  in_review: "active",
+  scheduled: "active",
+  resolved: "done",
+  rejected: "blocked",
+  cancelled: "blocked",
 };
 
 export function WarrantyStatusPill({ status }: { status: WarrantyStatus }) {
   const t = useTranslations("warranty.status");
-  return <Badge variant={STATUS_TONE[status]}>{t(status)}</Badge>;
+  return <StatusPill tone={STATUS_TONE[status]}>{t(status)}</StatusPill>;
 }
 
-function UrgentPill() {
+export function UrgentPill() {
   const t = useTranslations("warranty.claim");
   return <Badge variant="warn">{t("urgent")}</Badge>;
 }
@@ -87,17 +85,17 @@ export function CoverageCard({ info }: { info: WarrantyCoverageInfo }) {
   );
 }
 
-/** The claims, newest first: each opens its page. */
+/** The claims, newest first, in the list's card: each opens its page. */
 export function ClaimList({ claims, href }: { claims: WarrantyClaimSummary[]; href: (claim: WarrantyClaimSummary) => string }) {
   const t = useTranslations("warranty");
   const f = useFormat();
   return (
-    <ul className={cn(cardVariants({ size: "flush" }), "m-0 list-none p-0")}>
+    <ul className="m-0 list-none border-t p-0">
       {claims.map((claim) => (
         <li key={claim.id} className="border-b last:border-b-0">
           <Link
             href={href(claim)}
-            className="flex min-h-11 items-center gap-3 px-4 py-3 transition-colors hover:bg-raise"
+            className="flex min-h-11 items-center gap-3 px-[18px] py-3 transition-colors hover:bg-raise"
           >
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -129,13 +127,7 @@ export function ClaimFacts({ claim, photoUrl }: { claim: WarrantyClaim; photoUrl
   const f = useFormat();
   return (
     <section className={cn(cardVariants(), "gap-3")} aria-labelledby="warranty-claim-facts">
-      <div className={cardHead}>
-        <h2 id="warranty-claim-facts">{t("claim.title")}</h2>
-        <span className="flex flex-wrap gap-2">
-          <WarrantyStatusPill status={claim.status} />
-          {claim.urgent && <UrgentPill />}
-        </span>
-      </div>
+      <h2 id="warranty-claim-facts">{t("claim.title")}</h2>
       <p className={muted}>
         {t("claim.sentBy", { name: claim.createdBy ?? t("claim.client"), date: f.dateTime(claim.createdAt) })}
       </p>

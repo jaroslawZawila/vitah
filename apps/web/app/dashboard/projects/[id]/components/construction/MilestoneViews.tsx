@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { MILESTONE_STATES, type ChapterState, type ControlMilestone } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
 import { cardVariants } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { moreLink, totalRow } from "./classes";
 import { useControlFormat } from "./format";
-import { MILESTONE_TONE, MilestoneStatePill } from "./pills";
+import { MilestoneStatePill } from "./pills";
 import { Dash, Figure } from "./SummaryTable";
 import { touchLink } from "../../../../components/touch";
 
@@ -28,7 +27,6 @@ const ChapterDot = ({ state }: { state: ChapterState }) => (
 /** The five states a hito goes through, in order. */
 export function MilestoneSteps() {
   const t = useTranslations("construction.milestones");
-  const ts = useTranslations("construction.milestoneState");
   return (
     // Two a row on a phone, so the hitos come sooner.
     <ol
@@ -37,7 +35,7 @@ export function MilestoneSteps() {
     >
       {MILESTONE_STATES.map((state) => (
         <li key={state} className="flex min-w-0 flex-col items-start gap-1.5 rounded-xl border bg-card px-3.5 py-3 text-meta max-sm:px-3">
-          <Badge variant={MILESTONE_TONE[state]}>{ts(state)}</Badge>
+          <MilestoneStatePill state={state} />
           <span className="text-muted-foreground">{t(`steps.${state}`)}</span>
         </li>
       ))}
@@ -259,10 +257,15 @@ export function InvoiceRequests({ milestones }: { milestones: ControlMilestone[]
     .filter((m) => m.request)
     .sort((a, b) => b.request!.requestedAt.localeCompare(a.request!.requestedAt));
 
+  /** Its state, and since when. */
   function status(m: ControlMilestone) {
-    if (m.state === "collected") return <Badge variant="good">{m.paidOn ? t("collectedOn", { date: f.date(m.paidOn) }) : t("collectedShort")}</Badge>;
-    if (m.state === "invoiced") return <Badge variant="info">{m.invoicedOn ? t("invoicedOn", { date: f.date(m.invoicedOn) }) : t("invoicedShort")}</Badge>;
-    return <Badge variant="yel">{t("toInvoice")}</Badge>;
+    const since = m.state === "collected" ? m.paidOn : m.state === "invoiced" ? m.invoicedOn : null;
+    return (
+      <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+        <MilestoneStatePill state={m.state} />
+        {since && <span className="num text-meta text-muted-foreground">{f.date(since)}</span>}
+      </span>
+    );
   }
 
   return (

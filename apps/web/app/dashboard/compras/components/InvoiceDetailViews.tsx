@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { CircleCheck, Clock, FileText } from "lucide-react";
+import { CircleCheck, Clock, FileText, Plus, Upload } from "lucide-react";
 import {
   PURCHASE_PAYMENT_METHODS,
   orderLabel,
@@ -13,6 +13,7 @@ import {
   type PurchaseVatKind,
 } from "@repo/core/contract";
 import { todayInSpain } from "@repo/core/obra-calc";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { Field, FieldDescription, FormActions } from "@/components/ui/field";
@@ -24,7 +25,7 @@ import FormError from "../../components/FormError";
 import { companyHref } from "../../subcontratas/components/display";
 import FileSlot from "../../subcontratas/empresas/nueva/steps/FileSlot";
 import { daysBetween } from "../../projects/[id]/components/construction/format";
-import { StageEyebrow } from "../../projects/[id]/components/construction/ObraFrame";
+import PageHeader from "../../components/PageHeader";
 import ProgressBar from "../../projects/[id]/components/obra/ProgressBar";
 import { usePurchaseFormat } from "../../projects/[id]/components/purchasing/format";
 import { invoiceFileUrl, invoiceHref, orderHref } from "../../projects/[id]/components/purchasing/links";
@@ -39,18 +40,17 @@ import { touchLink } from "../../components/touch";
 const day = (iso: string) => todayInSpain(new Date(iso));
 
 /** The supplier's number, its state; the supplier, order and milestone. */
-export function InvoiceHeading({ invoice, actions }: { invoice: PurchaseInvoiceDetail; actions?: React.ReactNode }) {
+export function InvoiceHeading({ invoice, back, actions }: { invoice: PurchaseInvoiceDetail; back: React.ReactNode; actions?: React.ReactNode }) {
   const t = useTranslations("purchasing.invoice");
   const credit = invoice.kind === "credit_note";
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <StageEyebrow label={t(credit ? "creditEyebrow" : "eyebrow", { ref: invoice.projectRef })} />
-          <InvoiceStatePill state={invoice.state} />
-        </div>
-        <h1 className="num mt-1.5 font-mono text-[30px] [overflow-wrap:anywhere] sm:text-[36px]">{invoice.number}</h1>
-        <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[14px] text-muted-foreground">
+    <PageHeader
+      back={back}
+      eyebrow={t(credit ? "creditEyebrow" : "eyebrow", { ref: invoice.projectRef })}
+      title={invoice.number}
+      status={<InvoiceStatePill state={invoice.state} />}
+      description={
+        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
           <Link href={companyHref(invoice.subcontractorId)} className={cn("font-semibold text-brand-ink hover:text-primary", touchLink)}>
             {invoice.supplierName}
           </Link>
@@ -60,10 +60,10 @@ export function InvoiceHeading({ invoice, actions }: { invoice: PurchaseInvoiceD
           </Link>
           <span>{invoice.orderDescription}</span>
           {invoice.milestoneConcept && <span>· {invoice.milestoneConcept}</span>}
-        </p>
-      </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-    </header>
+        </span>
+      }
+      actions={actions}
+    />
   );
 }
 
@@ -366,6 +366,7 @@ export function InvoiceFiles({
         </h2>
         {canUpload && !open && (
           <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)}>
+            {invoice.files.length > 0 ? <Plus aria-hidden /> : <Upload aria-hidden />}
             {invoice.files.length > 0 ? t("newVersion") : t("upload")}
           </Button>
         )}
@@ -380,9 +381,9 @@ export function InvoiceFiles({
                 <FileText aria-hidden className="size-4 flex-none" />
                 {file.filename}
               </a>
-              <span className="rounded-full bg-raise px-2 py-px text-xs font-semibold">
+              <Badge variant="outline">
                 {index === 0 ? t("current", { version: file.version }) : t("version", { version: file.version })}
-              </span>
+              </Badge>
               <span className="text-meta text-muted-foreground">
                 {f.date(day(file.at))} · {f.fileSize(file.sizeBytes)}
                 {file.by && ` · ${file.by}`}

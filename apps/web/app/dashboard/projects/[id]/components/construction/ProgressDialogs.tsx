@@ -5,7 +5,6 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { CheckCircle2, CircleCheck, Circle, Flag } from "lucide-react";
 import type { ControlChapter, ControlMilestone, ObraError } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldDescription, FormActions } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -14,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import FormError from "../../../../components/FormError";
 import { daysBetween, spanDays, useControlFormat } from "./format";
-import { MockBadge } from "./pills";
+import { MilestoneStatePill, MockBadge } from "./pills";
 
 // Presentational: the dialogs that record a chapter's actual dates. Each is
 // shown inside a Modal by the container; Cancel saves nothing.
@@ -146,7 +145,6 @@ export function StartDialog({
 
 /** What finishing will do: the hito it completes (the técnico then marks it to invoice on Ventas). */
 export type FinishContext = {
-  projectRef: string;
   milestone: ControlMilestone | null;
   /** Finishing this chapter completes the hito. */
   completes: boolean;
@@ -187,7 +185,7 @@ export function FinishDialog({
         onSubmit(date);
       }}
     >
-      <p className="eyebrow">{t("chapterLabel", { code: chapter.code })} · {context.projectRef}</p>
+      <p className="eyebrow">{t("chapterLabel", { code: chapter.code })}</p>
       <div className={cn("grid gap-4", completes && "md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]")}>
         <div className="flex flex-col gap-4">
           <DateField id="finish-date" label={t("actualEnd")} value={date} max={today} onChange={setDate} hint={t("dateHint")} />
@@ -273,7 +271,7 @@ export function FinishedNotice({
         {context.completes && context.milestone && (
           <>
             <Row label={t("milestoneLabel", { code: context.milestone.code })}>
-              <Badge variant="yel">{t("reached")}</Badge>
+              <MilestoneStatePill state="reached" />
             </Row>
             <Row label={t("request")}>{t("requestWhere")}</Row>
           </>

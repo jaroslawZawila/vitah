@@ -144,7 +144,7 @@ mockups don't cover, extend the same visual language. Concept B on the canvas wa
   (Subcontratas); Compras, Ventas (Facturas y cobros · Clientes; its badge the hitos to invoice) and Gerencia list
   their pages under them (`PagedSection` in `Sidebar.tsx`). A section with pages of its own renders that
   second row marked `data-sub-row` (`SubList subRow`), and the bar makes room for it. The place strip (`Topbar`) and
-  the project layout's "Volver a proyectos" show from `lg` only. A strip that scrolls sideways brings its current item
+  the project layout's "Volver a Proyectos" show from `lg` only. A strip that scrolls sideways brings its current item
   into view (`useActiveInView`)
 - Touch targets minimum 44px (`Button`, `Input` and `NativeSelect` grow to 44px on `pointer-coarse`). A text link in a
   cell or a card line takes `touchLink`, a card's or row's main link is stretched over it (`stretchedLink`, or
@@ -227,7 +227,7 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   from the dashboard to `/password`) and sets the page's script policy (see Operations). It does **not** turn a
   signed-out visitor away: next-auth calls our handler even when `authorized` says no. The pages do that themselves (the dashboard layout, `read()` /
   `requireSession`, every server action via `getSessionContext()`), and the API routes authenticate per request: a new page or action must too
-- User roles: `admin`, `manager`, `viewer` (staff, portal only) and `client` (homeowner, mobile app only) — Postgres enum. Use `isStaffUser` / `isClientUser` / `STAFF_ROLES` from `@repo/db`. `Ctx` is staff-only: client tokens are rejected by `/api/v1`
+- User roles: `admin`, `manager` (called **Técnico / Technician** everywhere in the portal), `viewer` (staff, portal only) and `client` (homeowner, mobile app only) — Postgres enum. Use `isStaffUser` / `isClientUser` / `STAFF_ROLES` from `@repo/db`. `Ctx` is staff-only: client tokens are rejected by `/api/v1`
 - A project's buyer is a **customer** (Ventas › Clientes, below); their app login is a `users` row (role client) plus
   `client_profiles`, set up by an admin from the customer's page (`customersService.createAppAccount`: email + first
   password) and linked as `customers.user_id`. Client emails are unique across tenants. A project has at most one
@@ -425,7 +425,8 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   `lateToFinishDays`) and the API (`schedule` of `GET …/obra/control` and `…/planning`) all read it; never compute it apart
 - Finishing the last chapter of a hito only reaches it (`reached`); it asks for no invoice (since 2026-12-20: the
   técnico marks it on Ventas, below; `invoiceRequested` stays null in the finish/correct answers). Hito states pending →
-  reached → requested → invoiced → collected (`milestoneState`) follow Ventas' list, the invoice and the payments. A finished chapter counts as 100 %
+  reached → requested → invoiced → collected (`milestoneState`; also on every `Hito`, so Obra, Ventas and the hito's page
+  say the same, in the words of `obra.salesState`) follow Ventas' list, the invoice and the payments. A finished chapter counts as 100 %
   built for the hitos and the client's app (`loadObra`), so start/finish/correct call `markChanged(["obra"])`
 - Planned dates are the approved Planning baseline (`loadObra`'s `planDates`, below; `sources.planning: "live"`). A
   project without one has them **simulated** in `control-calc.ts` (hitos in turn, each a share of the works' time like
@@ -573,10 +574,12 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   this answer's `summary` (three tiles: contracted, deviation, invoiced) and `dueAlerts` over the project's list, read
   alone by `getProjectPurchaseFigures` (the same arithmetic, `purchaseFigures`; the budget's lines, the orders and the
   invoices only; `GET /api/v1/projects/:id/purchases/figures`). The by-line API (`…/purchases/lines`) is unchanged
-- The project's Compras list views open with an obra picker at the top (`compras/page.tsx` › `ComprasObraBar`,
-  `projects/components/ObraPicker` + `obra-options.ts`), and choosing another obra keeps the view (`?vista=ofertas`). Its data
-  is the project list (`GET /api/v1/projects`). The rail's old Proyectos › "Compras de obra"
-  (`dashboard/projects/compras`) now redirects to the project list
+- Every tab of a project opens with the project strip (`[id]/components/ProjectStrip`, in the project's layout): its code,
+  client, address and stage, and an obra picker (`projects/components/ObraPicker` + `obra-options.ts`) that opens another
+  project on the same tab (`same-tab.ts`: a record's page goes to its list, `?vista=ofertas` is kept). Its data is core
+  `listObras` (`getObras`; id, ref, address, stage, client's name), not the project list. So no page under a project
+  repeats the project's code in its header. The rail's old Proyectos › "Compras de obra"
+  (`dashboard/projects/compras`) redirects to the project list
 - Portal: the project tab (`projects/[id]/compras`) is the one list on that obra, under its three tiles
   (`ProjectFigures` + `DueBanner` in `components/purchasing/ProjectKpis`): read there, nothing is created or exported
   (`?vista=compras`, its old address, redirects to it with its filters); `?vista=ofertas` is the técnico's approval page, reached from a
@@ -619,7 +622,9 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
 - The spec: «Vitah — Ventas: Clientes y Facturación» (`doc/Vitah_Ventas_ES_EN_Clientes_y_Facturacion (1).docx`).
   Web-only and staff-only, but a hito's payments reach the app's figures (`markChanged(["obra"])`)
 - A hito's Ventas state (`Hito.salesState`, `HITO_SALES_STATES`, `hitoSalesState` in `obra-calc.ts`): «Pendiente» →
-  «Hito alcanzado y facturar» → «Factura emitida» (also partly collected) → «Pago realizado» (collected in full)
+  «Hito alcanzado y facturar» → «Factura emitida» (also partly collected) → «Cobrado» (collected in full); a pending hito whose
+  chapters are finished reads «Hito alcanzado, sin facturar» (`Hito.milestoneState`, what the screens show). Money from
+  the client is a **cobro**, money to a supplier a **pago**
 - The project's Ventas tab (`projects/[id]/payments`, `HitosScreen`, views `components/obra/HitoTable` + `SalesState`):
   each hito's amount, state, invoice (PDF link), collected and outstanding (without VAT; `HitoTable withVat` is Ventas › Facturas'). The técnico (admins, managers:
   `requireTechnician`) picks «Pendiente» / «Hito alcanzado y facturar» (`hitosService.setSalesState`, `PUT
@@ -790,7 +795,7 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   waits for and the totals; pure rules in `budget-overview-rules.ts` via `@repo/core/contract`), served only by
   `GET /api/v1/budgets` now; the portal's project list filters by the budget instead (below). No obra switcher beside a
   budget (removed: too much space); the budget pages (route group `budget/(obras)/`, no layout of its own) go back with
-  the project's "Volver a proyectos". The old Proyectos › Presupuestos page (`dashboard/projects/presupuestos`)
+  the project's "Volver a Proyectos". The old Proyectos › Presupuestos page (`dashboard/projects/presupuestos`)
   redirects to the project list. Staff-only, read-only, web-only
 - Changes to the contract and the client's consent (core `budget-approvals.ts`, `budgetApprovalsService`): staff link
   the changes (CAM-, `obra_issues` of kind change) a revision from Rev.1 on prices (`budget_revision_changes`, a link
@@ -829,7 +834,7 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
 - `dashboard/projects` (`ProjectsListClient` container, views `components/ProjectFilterBar` + `ProjectsTable`, pure
   `project-list.ts`): every project with three filters, kept in the URL (`?presupuesto=&obra=&atencion=&q=`, replaced, not pushed;
   read with `useSearchParams`, so the browser's back and the rail's Proyectos win; the project layout's "Volver a
-  proyectos", `ProjectsBackLink`, returns to the list as last filtered in the tab):
+  Proyectos", `ProjectsBackLink`, returns to the list as last filtered in the tab):
   **Presupuesto** by the newest revision's state (`BUDGET_FILTERS`/`budgetFilterOf`; the AI drafting counts as a draft)
   and **Obra** by the project's stage (`OBRA_FILTERS`/`obraFilterOf` in core `project-filters.ts`: stages 1–5 not
   started, 6 under construction, 7–8 finished) and **Atención** (`ATTENTION_FILTERS`: all, needs attention = late or a
@@ -1052,7 +1057,7 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   - Uses `class-variance-authority`, `clsx`, `tailwind-merge`
   - Utility: `cn()` from `@/lib/utils` for conditional class merging
   - The components are themed to the portal look — restyle them there, not per screen. Variants added:
-    `Badge` `good` / `yel` / `warn` / `destructive` / `info` / `outline` (status pills); `Button` `outline` is the
+    `Badge` `good` / `yel` / `warn` / `destructive` / `info` / `outline` (states go through `StatusPill`, below); `Button` `outline` is the
     secondary button, `secondary` the dark-ink one, `ghost-destructive` a quiet delete
   - Portal-specific primitives in the same folder: `Card` / `cardVariants({ size })` (use `cardVariants` on a
     `form` or `section`), and `field.tsx` (`Field`, `FieldDescription`, `FormActions`, `FormMessage`). Translated
@@ -1072,6 +1077,22 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   client's PDF needs it): an order's page shows its invoices without VAT, its VAT kind goes by the kind of order (one
   set otherwise before, or by the API, is kept), and a
   figure that only exists with VAT (what a supplier is owed) is left to Compras and Gerencia
+- **One look for the same thing** (`app/dashboard/components/` unless said):
+  - `PageHeader`: every page's h1. Title = the menu's own name or the record's name; an eyebrow only says what kind of
+    record it is and its code; one line of description; status pills in `status`; actions right, the main one last;
+    `tabsFollow` on a page with tabs of its own. The section is not repeated: the strip above says it
+  - `StatusPill` (`components/ui/status-pill.tsx`) for every state, by meaning: `idle` nothing yet, `active` under way,
+    `attention` waits for one of us, `late` a date passed or about to, `blocked` rejected / cancelled / expired / overdue,
+    `done`. `Badge` is for what isn't a state (a kind, a code, a count)
+  - `filters.tsx`: `FilterBar` in the list's card, search first, then `Segmented` (2–5 exclusive choices), `FilterSelect`
+    (longer lists; `SegmentedOrSelect` is the first with the second on a phone), `CheckFilter` (yes/no). Chips only for on/off switches
+  - `BackLink href`: names where it goes by itself (`back-place.ts`: a new page or record needs its row there, else
+    `back-place.test.ts` fails) and returns to the last page visited that isn't a form, with its filters; else `href`
+  - Words: **Nuevo** for what is made here, **Registrar** for what exists or happened outside (an invoice, a company),
+    with the `Plus` icon, never a "+" in the text; **Eliminar** is restorable, **Quitar** only unlinks, **Anular** is a
+    money record that stays, **Cancelar** an order, a request or an offer. No "Borrar"
+  - Forms end with `FormActions`: Cancelar, then the main button. A bar fixed to the bottom only on the order and
+    supplier invoice forms
 - **Shared portal behaviour** (`app/dashboard/components/`): `useConfirm` (the confirmation dialog for anything that
   deletes, cancels or cannot be undone; never the browser's `confirm`), `useUrlState` (a view's filters and open
   groups kept in the URL, replaced not pushed; long tables fold by chapter with `FoldRow`), and `place.ts`

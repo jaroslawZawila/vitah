@@ -6,7 +6,8 @@ import { DELETED_KINDS, type DeletedItem, type DeletedKind, type DeletedProjectO
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FilterSelect } from "../../projects/[id]/components/construction/Filters";
+import { FilterBar, FilterSelect } from "../../components/filters";
+import PageHeader from "../../components/PageHeader";
 import { useDeletedText } from "./text";
 
 // Presentational: the page of what users deleted. The container
@@ -17,13 +18,7 @@ export type DeletedFilterValue = { kind: DeletedKind | ""; projectId: string };
 /** What the page is: nothing is erased, and here it comes back. */
 export function DeletedIntro() {
   const t = useTranslations("deletedPage");
-  return (
-    <header className="min-w-0">
-      <span className="eyebrow">{t("eyebrow")}</span>
-      <h1 className="mt-1.5">{t("title")}</h1>
-      <p className="mt-1 max-w-[640px] text-[14px] text-muted-foreground">{t("intro")}</p>
-    </header>
-  );
+  return <PageHeader title={t("title")} description={t("intro")} />;
 }
 
 /** By kind of record and by obra (the ones with deleted records, a deleted obra among them). */
@@ -38,7 +33,7 @@ export function DeletedFilterBar({
 }) {
   const t = useTranslations("deletedPage");
   return (
-    <>
+    <FilterBar>
       <FilterSelect
         id="deleted-kind"
         label={t("filters.kind")}
@@ -56,7 +51,7 @@ export function DeletedFilterBar({
           ...projects.map((p) => ({ value: p.id, label: p.deleted ? t("filters.deletedProject", { ref: p.ref }) : p.ref })),
         ]}
       />
-    </>
+    </FilterBar>
   );
 }
 
@@ -143,7 +138,7 @@ export function DeletedTable({ items, empty, onRestore }: { items: DeletedItem[]
                 <span className="num text-meta font-semibold">{item.projectRef}</span>
               </span>
               <span className="min-w-0">
-                <span className="block text-[14px] font-medium break-words">{text.title(item)}</span>
+                <span className="block text-sm font-medium break-words">{text.title(item)}</span>
                 {detail && <span className="block text-sm break-words text-muted-foreground">{detail}</span>}
               </span>
               <span className="text-meta text-muted-foreground">

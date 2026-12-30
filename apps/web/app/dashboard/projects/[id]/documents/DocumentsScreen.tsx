@@ -21,18 +21,16 @@ import DocumentUploadForm from "../components/DocumentUploadForm";
 import EmptyState from "../components/EmptyState";
 import { EmptyFolder } from "../components/illustrations";
 import Modal from "../components/Modal";
-import TabHeader from "../components/TabHeader";
+import PageHeader from "../../../components/PageHeader";
 import { useConfirm } from "../../../components/useConfirm";
 
 /** The project's documents; staff choose which ones the client sees in the app. */
 export default function DocumentsScreen({
   projectId,
-  projectRef,
   documents,
   canManage,
 }: {
   projectId: string;
-  projectRef: string;
   documents: ProjectDocument[];
   canManage: boolean;
 }) {
@@ -68,15 +66,14 @@ export default function DocumentsScreen({
 
   return (
     <>
-      <TabHeader
-        projectRef={projectRef}
+      <PageHeader
         title={t("title")}
-        summary={
+        description={
           documents.length > 0
             ? `${t("count", { count: documents.length })} · ${t("visibleCount", { count: visible })}`
             : t("count", { count: 0 })
         }
-        action={
+        actions={
           canManage && (
             <Button type="button" onClick={() => setUploadOpen(true)}>
               <Upload size={16} aria-hidden />

@@ -2,8 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import type { PlanningStatus, PlanningVersions } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
 import { cardVariants } from "@/components/ui/card";
+import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { muted } from "../obra/classes";
@@ -14,7 +14,7 @@ import { daysBetween, useControlFormat } from "../construction/format";
 
 type Version = PlanningVersions["versions"][number];
 
-const STATUS_TONE: Record<PlanningStatus, "yel" | "good" | "outline"> = { draft: "yel", approved: "good", superseded: "outline" };
+const STATUS_TONE: Record<PlanningStatus, StatusTone> = { draft: "idle", approved: "done", superseded: "idle" };
 
 /** A chapter's end moving later (warn), sooner (good), or not / new (muted). */
 const endTone = (delta: number | null) =>
@@ -41,7 +41,7 @@ export function VersionList({ versions, picked, onPick }: { versions: Version[];
               <span className="font-heading text-[22px] font-semibold">
                 {v.status === "draft" ? t("draft", { number: v.number }) : t("baseline", { number: v.number })}
               </span>
-              <Badge variant={STATUS_TONE[v.status]}>{t(`status.${v.status}`)}</Badge>
+              <StatusPill tone={STATUS_TONE[v.status]}>{t(`status.${v.status}`)}</StatusPill>
             </span>
             {v.reason && <span className="text-sm leading-snug">«{v.reason}»</span>}
             <span className={muted}>

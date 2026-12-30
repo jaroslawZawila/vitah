@@ -7,6 +7,7 @@
 import { useTranslations } from "next-intl";
 import type { TenantPayments } from "@repo/core/contract";
 import { Pager } from "@/components/ui/pager";
+import PageHeader from "../../components/PageHeader";
 import { useListQuery } from "../../components/useListQuery";
 import { useConfirm } from "../../components/useConfirm";
 import { useVatLabel } from "../../components/vat-basis";
@@ -29,11 +30,7 @@ export default function PaymentsScreen({
   const list = useListQuery();
   return (
     <div className="flex flex-col gap-[18px]">
-      <header className="min-w-0">
-        <span className="eyebrow">{t("eyebrow")}</span>
-        <h1 className="mt-1.5">{t("title")}</h1>
-        <p className="mt-1 max-w-[640px] text-[14px] text-muted-foreground">{t("description")}</p>
-      </header>
+      <PageHeader title={t("title")} description={t("description")} />
       <PaymentForecast forecast={payments.forecast} />
       {remove.dialog}
       <PaymentTable

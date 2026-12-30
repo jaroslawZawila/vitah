@@ -10,7 +10,7 @@ import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { PlanningCalendar, PlanningDraft, PlanningItemInput } from "@repo/core/contract";
 import { chainRules, criticalPath, moveChapter, planCheck, planEnd, planProblem, schedulePlan, type Recorded } from "@repo/core/planning-calc";
-import { Badge } from "@/components/ui/badge";
+import { StatusPill } from "@/components/ui/status-pill";
 import {
   approvePlanningDraftAction,
   discardPlanningDraftAction,
@@ -18,6 +18,7 @@ import {
 } from "../../../../../../actions/planning";
 import BackLink from "../../../../../components/BackLink";
 import FormError from "../../../../../components/FormError";
+import PageHeader from "../../../../../components/PageHeader";
 import { useConfirm } from "../../../../../components/useConfirm";
 import { useObraAction } from "../../../components/obra/useObraAction";
 import { ApproveCard, CalendarBar, DraftCheck, DraftTable, type RuleChange } from "../../../components/planning/DraftViews";
@@ -89,15 +90,12 @@ export default function EditPlanScreen({
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <BackLink href={back} />
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-        <div className="min-w-0">
-          <span className="eyebrow text-brand-ink">{t("eyebrow", { ref: draft.ref })}</span>
-          <h1 className="mt-1.5">{t("title")}</h1>
-          <p className="mt-1 max-w-[80ch] text-[14px] text-muted-foreground">{t("description")}</p>
-        </div>
-        <Badge variant="yel">{t("badge", { number: draft.version.number })}</Badge>
-      </header>
+      <PageHeader
+        back={<BackLink href={back} />}
+        title={t("title")}
+        status={<StatusPill tone="idle">{t("badge", { number: draft.version.number })}</StatusPill>}
+        description={t("description")}
+      />
 
       <CalendarBar
         startDate={startDate}
@@ -128,6 +126,7 @@ export default function EditPlanScreen({
             pending={action.pending || confirm.pending}
             canApprove={problem === null}
             saved={saved}
+            cancelHref={back}
             error={<FormError namespace="planning.errors" error={action.state?.error} />}
             onReason={setReason}
             onApprove={() => action.run(() => approvePlanningDraftAction(projectId, input, reason), () => router.push(back))}

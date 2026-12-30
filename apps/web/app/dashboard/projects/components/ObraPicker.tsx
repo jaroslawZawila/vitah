@@ -5,16 +5,18 @@ import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import { ChevronDown, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { filterBox } from "../[id]/components/construction/classes";
+import { filterBox } from "../../components/filters";
 import ObraLabel from "./ObraLabel";
-import { matchesObra, type ObraOption } from "./obra-options";
+import StagePill from "./StagePill";
+import { obraMatcher, type ObraOption } from "./obra-options";
 
 /**
  * Presentational: the bar at the top of a section that shows its obra and
  * picks another by code, client or address (a combobox: type, then arrows
  * and Enter, or a click; Escape closes the list, then clears). Choosing the
- * obra on screen just closes it. On a phone it is one line, the obra's code
- * and client, that opens the search.
+ * obra on screen just closes it. With its stage (a project's own strip), it
+ * shows that too. On a phone it is one line, the obra's code and client, that
+ * opens the search.
  */
 export default function ObraPicker({
   options,
@@ -37,8 +39,9 @@ export default function ObraPicker({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const current = options.find((o) => o.id === currentId);
-  const matches = options.filter((o) => matchesObra(o, query));
-  const highlighted = open ? matches[active] : undefined;
+  // The list is only searched while it is open.
+  const matches = open ? options.filter(obraMatcher(query)) : [];
+  const highlighted = matches[active];
 
   function show() {
     setOpen(true);
@@ -78,15 +81,17 @@ export default function ObraPicker({
             {current.clientName ? ` · ${current.clientName}` : ""}
           </span>
         )}
+        {current?.stage && <StagePill stage={current.stage} short />}
         <ChevronDown
           aria-hidden
           className={cn("ml-auto size-4 flex-none text-muted-foreground transition-transform", expanded && "rotate-180")}
         />
         <span className="sr-only">{t("change")}</span>
       </button>
-      <div className="flex min-w-0 flex-1 items-baseline gap-2.5 max-sm:hidden">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5 max-sm:hidden">
         <span className="eyebrow flex-none">{t("label")}</span>
         {current && <ObraLabel obra={current} />}
+        {current?.stage && <StagePill stage={current.stage} />}
       </div>
       <div id={searchId} className={cn("relative w-full sm:w-[300px] sm:flex-none", expanded ? "max-sm:pb-2.5" : "max-sm:hidden")}>
         <label className={cn(filterBox, "w-full text-muted-foreground focus-within:border-primary")}>
@@ -100,7 +105,7 @@ export default function ObraPicker({
             aria-activedescendant={highlighted ? `${listId}-${highlighted.id}` : undefined}
             aria-label={t("search")}
             value={query}
-            placeholder={t("placeholder")}
+            placeholder={t(current ? "placeholder" : "pick")}
             className="min-h-9 w-full min-w-0 bg-transparent text-foreground outline-none pointer-coarse:min-h-11"
             onFocus={show}
             onBlur={() => setOpen(false)}

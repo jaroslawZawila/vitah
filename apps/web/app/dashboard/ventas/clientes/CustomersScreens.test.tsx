@@ -105,7 +105,7 @@ describe("Ventas › Clientes", () => {
   it("lists the customers, each opening its record, and searches on the server", async () => {
     wrap(<CustomersScreen customers={[ana]} q="" canCreate />);
     expect(
-      screen.getByRole("link", { name: "+ Nuevo cliente" }),
+      screen.getByRole("link", { name: "Nuevo cliente" }),
     ).toHaveAttribute("href", "/dashboard/ventas/clientes/nuevo");
     const table = within(screen.getByRole("table"));
     expect(
@@ -128,7 +128,7 @@ describe("Ventas › Clientes", () => {
       screen.getByText("Ningún cliente coincide con la búsqueda."),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "+ Nuevo cliente" }),
+      screen.queryByRole("link", { name: "Nuevo cliente" }),
     ).not.toBeInTheDocument();
   });
 
@@ -137,6 +137,8 @@ describe("Ventas › Clientes", () => {
       .mockResolvedValueOnce({ error: "invalid_tax_id" })
       .mockResolvedValueOnce({ success: true, id: "c-9" });
     wrap(<CustomerFormScreen />);
+    expect(screen.getByRole("heading", { level: 1, name: "Nuevo cliente" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Cancelar" })).toHaveAttribute("href", "/dashboard/ventas/clientes");
     await userEvent.type(
       screen.getByLabelText("Nombre (o razón social)"),
       "Luis",
@@ -167,9 +169,13 @@ describe("Ventas › Clientes", () => {
   it("edits a customer with its record filled in", async () => {
     wrap(<CustomerFormScreen customer={detail} />);
     expect(
-      screen.getByRole("heading", { name: "Editar CLI001" }),
+      screen.getByRole("heading", { level: 1, name: "Editar cliente" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("CLI001")).toBeInTheDocument();
     expect(screen.getByLabelText("Población")).toHaveValue("Santander");
+    // Both ways out lead to the record, saving nothing.
+    expect(screen.getByRole("link", { name: "← Volver al cliente" })).toHaveAttribute("href", "/dashboard/ventas/clientes/c-1");
+    expect(screen.getByRole("link", { name: "Cancelar" })).toHaveAttribute("href", "/dashboard/ventas/clientes/c-1");
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
     await vi.waitFor(() =>
       expect(actions.updateCustomerAction).toHaveBeenCalledWith(

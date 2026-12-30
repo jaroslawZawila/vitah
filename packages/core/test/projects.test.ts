@@ -22,6 +22,7 @@ import {
   budgetIssueService,
   budgetService,
   constructionService,
+  customersService,
   documentsService,
   hitosService,
   obraService,
@@ -53,6 +54,30 @@ async function otherTenantCtx(): Promise<Ctx> {
 beforeEach(async () => {
   await resetDatabase();
   files.clear();
+});
+
+describe("listObras", () => {
+  it("names each obra with its stage and its client: the customer's name first, else the app client's", async () => {
+    const { tenant, ctx } = await setup();
+    const account = await createTestUser(tenant.id, { role: "client", name: "Luis Gómez" });
+    const customer = await customersService.createCustomer(ctx, { type: "person", firstName: "Ana", surnames: "Peña Ruiz" });
+    const [sold, inApp, free, gone] = [
+      await createTestProject(tenant.id, { ref: "VTH-1", obraStage: 6 }),
+      await createTestProject(tenant.id, { ref: "VTH-2", clientUserId: account.id }),
+      await createTestProject(tenant.id, { ref: "VTH-3" }),
+      await createTestProject(tenant.id, { ref: "VTH-4" }),
+    ];
+    await db.update(projects).set({ customerId: customer.id }).where(eq(projects.id, sold!.id));
+    await svc.deleteProject(ctx, gone!.id);
+
+    const obras = await svc.listObras({ ...ctx, role: "viewer" });
+    expect(Object.fromEntries(obras.map((o) => [o.id, [o.ref, o.stage, o.clientName]]))).toEqual({
+      [sold!.id]: ["VTH-1", 6, "Ana Peña Ruiz"],
+      [inApp!.id]: ["VTH-2", 1, "Luis Gómez"],
+      [free!.id]: ["VTH-3", 1, null],
+    });
+    expect(await svc.listObras(await otherTenantCtx())).toEqual([]);
+  });
 });
 
 describe("createProject with a client", () => {

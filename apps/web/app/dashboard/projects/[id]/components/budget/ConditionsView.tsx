@@ -6,6 +6,7 @@ import { ofBp } from "@repo/core/obra-calc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import { cardHead, codeChip, columns, muted, table } from "../obra/classes";
 import { useObraFormat } from "../obra/format";
@@ -52,7 +53,7 @@ export default function ConditionsView({
             <h2 id="plan-title">{t("plan")}</h2>
           </div>
           <span className="flex flex-wrap items-center gap-2">
-            <Badge variant={pctTotal === 10_000 ? "good" : "warn"}>{t(pctTotal === 10_000 ? "planOk" : "planOff", { pct: f.share(pctTotal) })}</Badge>
+            <StatusPill tone={pctTotal === 10_000 ? "done" : "attention"}>{t(pctTotal === 10_000 ? "planOk" : "planOff", { pct: f.share(pctTotal) })}</StatusPill>
             {onEditPlan && <Button type="button" variant="outline" size="sm" onClick={onEditPlan}>{t("editPlan")}</Button>}
           </span>
         </div>

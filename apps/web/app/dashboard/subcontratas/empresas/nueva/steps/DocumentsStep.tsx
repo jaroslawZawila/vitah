@@ -2,10 +2,10 @@
 
 import { useTranslations } from "next-intl";
 import { requirementsFor, type DocumentRequirement } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { StatusPill } from "@/components/ui/status-pill";
 import SummaryList from "../../../../components/wizard/SummaryList";
 import { useRequirementBasis, useRequirementName } from "../../../components/display";
 import { documentDraft, type CompanyFlowDraft, type CompanyStepProps, type DocumentDraft } from "../draft";
@@ -70,11 +70,11 @@ function DocumentRow({
           </div>
         </div>
         {doc.notApplicable ? (
-          <Badge variant="outline">{t("notApplicable")}</Badge>
+          <StatusPill tone="idle">{t("notApplicable")}</StatusPill>
         ) : doc.file ? (
-          <Badge variant="info">{t("willUpload")}</Badge>
+          <StatusPill tone="active">{t("willUpload")}</StatusPill>
         ) : (
-          <Badge variant={req.mandatory ? "yel" : "outline"}>{t("missing")}</Badge>
+          <StatusPill tone={req.mandatory ? "attention" : "idle"}>{t("missing")}</StatusPill>
         )}
       </div>
       {!doc.notApplicable && (

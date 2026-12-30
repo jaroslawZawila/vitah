@@ -42,7 +42,7 @@ const claim: WarrantyClaim = {
 function renderScreen(props: Partial<Parameters<typeof ClaimScreen>[0]> = {}) {
   return render(
     <NextIntlClientProvider locale="es" messages={messages} timeZone="Europe/Madrid">
-      <ClaimScreen projectId="p-1" projectRef="VTH-26-001" claim={claim} canManage {...props} />
+      <ClaimScreen projectId="p-1" claim={claim} canManage {...props} />
     </NextIntlClientProvider>,
   );
 }
@@ -54,6 +54,9 @@ describe("ClaimScreen", () => {
     renderScreen();
 
     expect(screen.getByRole("heading", { level: 1, name: "GAR-003" })).toBeInTheDocument();
+    // Its state and urgency sit beside the title.
+    expect(screen.getByText("Recibida", { selector: "span" })).toBeInTheDocument();
+    expect(screen.getByText("Urgente", { selector: "span" })).toBeInTheDocument();
     expect(screen.getByText("Electricidad · Cocina")).toBeInTheDocument();
     expect(screen.getByText(/Enviada por Elena Ruiz/)).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Foto 1" })).toHaveAttribute("src", "/api/v1/projects/p-1/warranty/c-1/photos/ph-1?size=thumb");

@@ -7,6 +7,7 @@ import type { BudgetPdfKind } from "@repo/core/contract";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import BackLink from "../../../../components/BackLink";
+import PageHeader from "../../../../components/PageHeader";
 
 /**
  * Presentational: a revision's PDF in the browser's viewer, with the
@@ -29,12 +30,21 @@ export default function BudgetPdfScreen({
 }) {
   const t = useTranslations("budget.pdf");
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-rail px-4 py-2.5 text-rail-foreground">
-        <BackLink href={backHref} className="text-sm font-semibold text-rail-foreground hover:text-rail-foreground hover:underline">
-          {t("back")}
-        </BackLink>
-        <div className="inline-flex rounded-[10px] bg-white/10 p-0.5" role="tablist" aria-label={t("kind")}>
+    <div className="flex flex-col gap-[18px]">
+      <PageHeader
+        back={<BackLink href={backHref} />}
+        title={t("title")}
+        description={t(draft ? "draftHint" : "issuedHint")}
+        actions={
+          <a href={fileUrl} download className={buttonVariants()}>
+            <Download aria-hidden />
+            {t("download")}
+          </a>
+        }
+      />
+      {/* The viewer: its dark bar picks which PDF it shows. */}
+      <div className="overflow-hidden rounded-[14px] border bg-rail">
+        <div className="m-2.5 inline-flex rounded-[10px] bg-white/10 p-0.5" role="tablist" aria-label={t("kind")}>
           {(["general", "detailed"] as const).map((key) => (
             <Link
               key={key}
@@ -47,15 +57,8 @@ export default function BudgetPdfScreen({
             </Link>
           ))}
         </div>
-        <span className="flex flex-wrap items-center gap-2.5">
-          <span className="text-meta text-rail-muted">{t(draft ? "draftHint" : "issuedHint")}</span>
-          <a href={fileUrl} download className={buttonVariants({ size: "sm" })}>
-            <Download aria-hidden />
-            {t("download")}
-          </a>
-        </span>
+        <iframe title={t(kind)} src={fileUrl} className="block h-[calc(100vh-300px)] min-h-[600px] w-full bg-white" />
       </div>
-      <iframe title={t(kind)} src={fileUrl} className="h-[calc(100vh-220px)] min-h-[600px] w-full rounded-[14px] border bg-white" />
     </div>
   );
 }

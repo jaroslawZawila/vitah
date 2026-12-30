@@ -50,7 +50,8 @@ export function chapterTiming(dates: Dates | undefined, plan: Plan, today: strin
 
 /** A hito's place, from its chapters, its invoice request and what Sales recorded. */
 export function milestoneState(hito: {
-  chapterStates: ChapterState[];
+  /** Its chapters are all finished (`hitoMet`). */
+  met: boolean;
   requested: boolean;
   invoicedOn: string | null;
   paidOn: string | null;
@@ -58,7 +59,7 @@ export function milestoneState(hito: {
   if (hito.paidOn) return "collected";
   if (hito.invoicedOn) return "invoiced";
   if (hito.requested) return "requested";
-  return milestoneMet(hito.chapterStates) ? "reached" : "pending";
+  return hito.met ? "reached" : "pending";
 }
 
 /**
@@ -68,6 +69,14 @@ export function milestoneState(hito: {
  */
 export function nextMilestone<M extends { state: MilestoneState }>(milestones: M[]): M | undefined {
   return milestones.find((m) => m.state !== "collected");
+}
+
+/**
+ * A hito's chapters are all finished, from the codes recorded as finished. Chapter 20 (the contingency reserve) is
+ * never recorded, so it isn't waited for.
+ */
+export function hitoMet(chapters: { code: string }[], finished: ReadonlySet<string>) {
+  return milestoneMet(chapters.filter((c) => c.code !== CONTINGENCY_CHAPTER).map((c) => (finished.has(c.code) ? "finished" : "pending")));
 }
 
 /** Every chapter of a hito is finished: it can be invoiced. */

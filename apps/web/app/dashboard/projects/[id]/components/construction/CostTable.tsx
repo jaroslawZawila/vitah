@@ -7,12 +7,13 @@ import { orderLabel, type ConstructionCosts, type CostLine } from "@repo/core/co
 import { Badge } from "@/components/ui/badge";
 import { cardVariants } from "@/components/ui/card";
 import { Table, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import { touchLink } from "../../../../components/touch";
 import type { CostRollup } from "./cost-rollup";
 import FoldRow from "./FoldRow";
 import { deviationTone, useControlFormat } from "./format";
-import { ChapterStatePill, Dot } from "./pills";
+import { ChapterStatePill } from "./pills";
 
 /** The orders that contract a line, each linked; a late delivery flagged. */
 export function LineOrders({ line, orderHref }: { line: CostLine; orderHref: (orderId: string) => string }) {
@@ -26,19 +27,17 @@ export function LineOrders({ line, orderHref }: { line: CostLine; orderHref: (or
           </Link>
           <span>{order.supplierName}</span>
           {order.lateDays !== null && (
-            <Badge variant="warn" className="px-2 py-px">
-              <Dot />
+            <StatusPill tone="late" className="px-2 py-px">
               {t("late")}
-            </Badge>
+            </StatusPill>
           )}
         </li>
       ))}
       {line.contracting === "open" && (
         <li>
-          <Badge className="px-2 py-px">
-            <Dot />
+          <StatusPill tone="active" className="px-2 py-px">
             {t("openLine")}
-          </Badge>
+          </StatusPill>
         </li>
       )}
     </ul>
@@ -58,15 +57,13 @@ export function ChapterLabel({ chapter }: { chapter: CostChapter }) {
       {chapter.state === "in_progress" && <ChapterStatePill state={chapter.state} />}
       {rollup.overruns > 0 && (
         <Badge variant="destructive" className="px-2 py-px">
-          <Dot />
           {t("overruns", { count: rollup.overruns })}
         </Badge>
       )}
       {rollup.lateOrders > 0 && (
-        <Badge variant="warn" className="px-2 py-px">
-          <Dot />
+        <StatusPill tone="late" className="px-2 py-px">
           {t("lateOrders", { count: rollup.lateOrders })}
-        </Badge>
+        </StatusPill>
       )}
     </>
   );
@@ -204,7 +201,7 @@ export default function CostTable({
                         {line.contractedCents === null ? (
                           <>
                             <TableCell colSpan={2} className="text-right">
-                              <Badge variant="outline">{t("notContracted")}</Badge>
+                              <StatusPill tone="idle">{t("notContracted")}</StatusPill>
                             </TableCell>
                             <TableCell />
                             <TableCell className="pr-[18px]" />

@@ -9,12 +9,12 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 import { normalizeIdNumber, type PurchaseSupplierItem, type TenantSuppliers } from "@repo/core/contract";
+import { textMatcher } from "@repo/core/format";
 import { buttonVariants } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { FilterSelect } from "../../projects/[id]/components/construction/Filters";
-import Segmented from "../../projects/[id]/components/construction/Segmented";
-import { SearchFilter } from "../../projects/[id]/components/purchasing/Filters";
+import PageHeader from "../../components/PageHeader";
+import { FilterBar, FilterSelect, SearchFilter, Segmented } from "../../components/filters";
 import { NEW_COMPANY_HREF } from "../../subcontratas/components/display";
 import { SupplierList } from "../components/SupplierPurchasingViews";
 
@@ -54,11 +54,12 @@ export default function SuppliersScreen({ suppliers }: { suppliers: TenantSuppli
   const asCode = /^(prv\d*|\d+)$/.test(searched);
   // A CIF as typed ("B-39 123450") against its stored form.
   const taxText = normalizeIdNumber(searched);
+  const named = textMatcher(searched);
   const matching = all.filter(
     (s) =>
       ofType(s, type) &&
       (!searched ||
-        s.legalName.toLowerCase().includes(searched) ||
+        named(s.legalName) ||
         (asCode && s.supplierCode?.toLowerCase().includes(searched)) ||
         (taxText.length >= 3 && s.taxId.includes(taxText))),
   );
@@ -66,32 +67,28 @@ export default function SuppliersScreen({ suppliers }: { suppliers: TenantSuppli
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-        <div className="min-w-0">
-          <span className="eyebrow">{t("eyebrow")}</span>
-          <h1 className="mt-1.5">{t("title")}</h1>
-          <p className="mt-1 max-w-[720px] text-sm text-muted-foreground">{t("description")}</p>
-        </div>
-        {suppliers.canManage && (
-          <Link href={NEW_COMPANY_HREF} className={buttonVariants()}>
-            <Plus aria-hidden />
-            {t("register")}
-          </Link>
-        )}
-      </header>
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          suppliers.canManage && (
+            <Link href={NEW_COMPANY_HREF} className={cn(buttonVariants(), "max-sm:w-full")}>
+              <Plus aria-hidden />
+              {t("register")}
+            </Link>
+          )
+        }
+      />
 
-      <section className={cn(cardVariants({ size: "flush" }), "pt-4 pb-1.5")} aria-labelledby="suppliers-title">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-[18px] pb-3.5">
-          <h2 id="suppliers-title" className="mr-1.5 text-[22px]">
-            {t("list.title")}
-          </h2>
+      <section className={cn(cardVariants({ size: "flush" }), "pb-1.5")} aria-label={t("list.title")}>
+        <FilterBar>
+          <SearchFilter label={t("search")} value={query} onChange={setQuery} />
           <Segmented
             label={t("groups.label")}
             value={group}
             onChange={setGroup}
             options={GROUPS.map((key) => ({ key, label: t(`groups.${key}`), count: matching.filter((s) => inGroup(s, key)).length }))}
           />
-          <SearchFilter label={t("search")} value={query} onChange={setQuery} className="max-w-[320px]" />
           <FilterSelect
             id="suppliers-type"
             label={t("type.label")}
@@ -99,7 +96,7 @@ export default function SuppliersScreen({ suppliers }: { suppliers: TenantSuppli
             onChange={(value) => setType(value as SupplierType)}
             options={TYPES.map((key) => ({ value: key, label: t(`type.${key}`) }))}
           />
-        </div>
+        </FilterBar>
         <SupplierList suppliers={shown} empty={all.length === 0 ? t("none") : t("noMatch")} />
       </section>
       <p className="max-w-[860px] text-meta leading-normal text-muted-foreground">{t("footnote")}</p>

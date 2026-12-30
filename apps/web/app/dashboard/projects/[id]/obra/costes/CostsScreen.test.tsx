@@ -214,7 +214,7 @@ describe("CostsScreen", () => {
   it("on a phone, filters by contracting with a select", async () => {
     renderScreen();
     const select = screen.getByRole("combobox", { name: "Contratación" });
-    expect(within(select).getByRole("option", { name: "Con sobrecoste · 3" })).toBeInTheDocument();
+    expect(within(select).getByRole("option", { name: "Con sobrecoste (3)" })).toBeInTheDocument();
     await userEvent.selectOptions(select, "overrun");
     expect(params()).toEqual({ estado: "overrun" });
     expect(screen.getByRole("button", { name: /^Con sobrecoste/ })).toHaveAttribute("aria-pressed", "true");

@@ -1,12 +1,13 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { codeRange, OPTION_KINDS, type BudgetOption, type BudgetRevision, type OptionKind, type PriceBaseItem } from "@repo/core/contract";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { NativeSelect } from "@/components/ui/native-select";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import type { openGroups } from "../../../../components/useUrlState";
 import { FoldAllButtons } from "../construction/Filters";
@@ -60,7 +61,8 @@ export default function OptionsView({ revision, folds, handlers }: { revision: B
               freeLabel={t("empty")}
             />
             <Button type="button" variant="ghost" onClick={handlers.onAddEmptyOption}>
-              + {t("empty")}
+              <Plus aria-hidden />
+              {t("empty")}
             </Button>
           </span>
         )}
@@ -108,8 +110,8 @@ function OptionCard({ option, open, onToggle, handlers }: { option: BudgetOption
               <span className={codeChip}>{option.code}</span>
               <Badge variant={OPTION_VARIANT[option.optionKind]}>{t(`kinds.${option.optionKind}`)}</Badge>
               {open && <span className="eyebrow">{t("range", { range: codeRange(option.lines) })}</span>}
-              {option.chosen === true && <Badge variant="good">{t("chosen")}</Badge>}
-              {option.chosen === false && <Badge variant="outline">{t("declined")}</Badge>}
+              {option.chosen === true && <StatusPill tone="done">{t("chosen")}</StatusPill>}
+              {option.chosen === false && <StatusPill tone="idle">{t("declined")}</StatusPill>}
             </div>
             {handlers && open ? (
               <SaveOnBlur

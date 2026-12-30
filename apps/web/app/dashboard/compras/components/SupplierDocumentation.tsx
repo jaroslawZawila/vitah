@@ -14,13 +14,12 @@ import {
 } from "@repo/core/contract";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { StatusPill } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { FilterSelect } from "../../projects/[id]/components/construction/Filters";
-import Segmented from "../../projects/[id]/components/construction/Segmented";
+import { FilterBar, FilterSelect, SearchFilter, Segmented } from "../../components/filters";
 import { Dash } from "../../projects/[id]/components/construction/SummaryTable";
 import { usePurchaseFormat } from "../../projects/[id]/components/purchasing/format";
-import { SearchFilter } from "../../projects/[id]/components/purchasing/Filters";
 import { useAccessReason, useRequirementName, versionUrl, workerHref } from "../../subcontratas/components/display";
 import { phoneFigures, phoneLabel } from "../../components/phone-table";
 import { touchLink } from "../../components/touch";
@@ -205,44 +204,46 @@ export function SupplierDocumentation({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-1.5" aria-label={t("company")}>
         {DOC_AVAILABILITY.filter((key) => key === "available" || docs[key] > 0).map((key) => (
-          <Badge key={key} variant={AVAILABILITY_TONE[key]}>
+          <StatusPill key={key} tone={AVAILABILITY_TONE[key]}>
             {tc(`${key}Count`, { count: docs[key] })}
-          </Badge>
+          </StatusPill>
         ))}
       </div>
 
-      <div role="search" aria-label={t("filters")} className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-        {documentation.obras.length > 0 && (
-          <FilterSelect
-            id="supplier-docs-obra"
-            label={t("obra")}
-            value={filter.obra ?? ""}
-            onChange={(value) => onFilter({ ...filter, obra: value || null })}
-            options={[
-              { value: "", label: t("allObras") },
-              ...documentation.obras.map((obra) => ({ value: obra.projectId, label: `${obra.projectRef} · ${obra.projectAddress}` })),
-            ]}
+      <div role="search" aria-label={t("filters")}>
+        <FilterBar bare>
+          <SearchFilter label={t("search")} value={filter.q} onChange={(q) => onFilter({ ...filter, q })} />
+          <Segmented
+            label={t("states.label")}
+            value={filter.state ?? "all"}
+            onChange={(key) => onFilter({ ...filter, state: key === "all" ? null : key })}
+            options={(["all", ...DOC_AVAILABILITY] as const).map((key) => ({
+              key,
+              label: t(`states.${key}`),
+              count: stateCounts[key],
+            }))}
           />
-        )}
-        <Segmented
-          label={t("states.label")}
-          value={filter.state ?? "all"}
-          onChange={(key) => onFilter({ ...filter, state: key === "all" ? null : key })}
-          options={(["all", ...DOC_AVAILABILITY] as const).map((key) => ({
-            key,
-            label: t(`states.${key}`),
-            count: stateCounts[key],
-          }))}
-        />
-        <SearchFilter label={t("search")} value={filter.q} onChange={(q) => onFilter({ ...filter, q })} className="max-w-[280px]" />
-        <span className="text-meta text-muted-foreground" aria-live="polite">
-          {t("shown", { shown: documents.length + workers.length, total })}
-        </span>
-        {filtered && (
-          <Button type="button" variant="ghost" onClick={() => onFilter(NO_DOC_FILTER)}>
-            {t("clear")}
-          </Button>
-        )}
+          {documentation.obras.length > 0 && (
+            <FilterSelect
+              id="supplier-docs-obra"
+              label={t("obra")}
+              value={filter.obra ?? ""}
+              onChange={(value) => onFilter({ ...filter, obra: value || null })}
+              options={[
+                { value: "", label: t("allObras") },
+                ...documentation.obras.map((obra) => ({ value: obra.projectId, label: `${obra.projectRef} · ${obra.projectAddress}` })),
+              ]}
+            />
+          )}
+          <span className="text-meta text-muted-foreground" aria-live="polite">
+            {t("shown", { shown: documents.length + workers.length, total })}
+          </span>
+          {filtered && (
+            <Button type="button" variant="ghost" onClick={() => onFilter(NO_DOC_FILTER)}>
+              {t("clear")}
+            </Button>
+          )}
+        </FilterBar>
       </div>
 
       <section aria-labelledby="supplier-docs-company" className="-mx-[18px] flex flex-col gap-1.5">

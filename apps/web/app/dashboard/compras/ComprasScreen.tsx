@@ -25,10 +25,9 @@ import { cardVariants } from "@/components/ui/card";
 import { Pager } from "@/components/ui/pager";
 import { cn } from "@/lib/utils";
 import { exportPurchaseFlow } from "../../actions/purchase-flow";
+import PageHeader from "../components/PageHeader";
 import { useListQuery, useSearchText } from "../components/useListQuery";
-import { FilterSelect } from "../projects/[id]/components/construction/Filters";
-import Segmented from "../projects/[id]/components/construction/Segmented";
-import { CheckFilter, SearchFilter } from "../projects/[id]/components/purchasing/Filters";
+import { CheckFilter, FilterBar, FilterSelect, SearchFilter, Segmented } from "../components/filters";
 import FlowList from "../projects/[id]/components/purchasing/FlowViews";
 import { newQuoteHref } from "../projects/[id]/components/purchasing/links";
 import { toCsv } from "../projects/[id]/components/purchasing/orders";
@@ -58,10 +57,10 @@ export default function ComprasScreen({
   /** The filters as the URL has them (on a project, `projectId` is the project's). */
   query: FlowQuery;
   /**
-   * One obra's list (its Compras tab): no obra filter or column, no export; `eyebrow` is its ref and stage, `figures`
+   * One obra's list (its Compras tab): no obra filter or column, no export; `figures` is
    * what the tab shows above the list (the obra's purchasing figures).
    */
-  project?: { eyebrow: ReactNode; figures?: ReactNode } | null;
+  project?: { figures: ReactNode } | null;
   /** Whether a request for an offer starts here: Administración and admins, on the rail's list. */
   canQuote: boolean;
   /** Admins and managers approve an offer. */
@@ -101,48 +100,45 @@ export default function ComprasScreen({
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div className="min-w-0">
-          {project ? project.eyebrow : <span className="eyebrow">{t("eyebrow")}</span>}
-          <h1 className="mt-1.5">{t("title")}</h1>
-          <p className="mt-1 max-w-[640px] text-sm text-muted-foreground">{project ? t("projectDescription") : t("description")}</p>
-        </div>
-        {(canQuote || !project) && (
-          <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
-            {canQuote && (
-              // On the obra the list is narrowed to, if any.
-              <Link href={newQuoteHref(query.projectId || undefined)} className={cn(buttonVariants(), "w-full sm:w-auto")}>
-                <Plus aria-hidden />
-                {t("newQuote")}
-              </Link>
-            )}
-            {!project && (
-              <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={exportCsv} disabled={paging.total === 0 || exporting}>
-                <Download aria-hidden />
-                {t("export")}
-              </Button>
-            )}
-          </div>
-        )}
-      </header>
+      <PageHeader
+        title={project ? t("projectTitle") : t("title")}
+        description={project ? t("projectDescription") : t("description")}
+        actions={
+          (canQuote || !project) && (
+            <>
+              {!project && (
+                <Button type="button" variant="outline" className="max-sm:w-full" onClick={exportCsv} disabled={paging.total === 0 || exporting}>
+                  <Download aria-hidden />
+                  {t("export")}
+                </Button>
+              )}
+              {canQuote && (
+                // On the obra the list is narrowed to, if any.
+                <Link href={newQuoteHref(query.projectId || undefined)} className={cn(buttonVariants(), "max-sm:-order-1 max-sm:w-full")}>
+                  <Plus aria-hidden />
+                  {t("newQuote")}
+                </Link>
+              )}
+            </>
+          )
+        }
+      />
 
       {project?.figures}
 
       <section
-        className={cn(cardVariants({ size: "flush" }), "pt-4 pb-1.5", list.pending && "opacity-70")}
+        className={cn(cardVariants({ size: "flush" }), "pb-1.5", list.pending && "opacity-70")}
         aria-label={t("table")}
         aria-busy={list.pending}
       >
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-[18px] pb-3">
+        <FilterBar>
+          <SearchFilter label={t("search")} value={text} onChange={setText} />
           <Segmented
             label={ts("label")}
             value={query.stage}
             onChange={(stage) => list.set({ etapa: stage === "all" ? null : STAGE_PARAMS[stage] })}
             options={(["all", ...PURCHASE_FLOW_STAGES] as const).map((key) => ({ key, label: ts(key), count: stageCounts[key] }))}
           />
-          <SearchFilter label={t("search")} value={text} onChange={setText} className="max-w-[320px]" />
-        </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-[18px] pb-3.5">
           {!project && (
             <FilterSelect
               id="flow-project"
@@ -171,7 +167,7 @@ export default function ComprasScreen({
             ]}
           />
           <CheckFilter id="flow-late" label={t("lateOnly")} checked={query.lateOnly} onChange={(late) => list.set({ retraso: late ? "1" : null })} />
-        </div>
+        </FilterBar>
 
         <FlowList rows={rows} showProject={!project} canApprove={canApprove} empty={empty} />
         <Pager paging={paging} hrefOf={list.pageHref} />

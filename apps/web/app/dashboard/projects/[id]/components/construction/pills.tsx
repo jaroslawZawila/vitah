@@ -1,54 +1,38 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { VariantProps } from "class-variance-authority";
 import type { ChapterState, IssueKind, IssueStatus, MilestoneState } from "@repo/core/contract";
-import { Badge, type badgeVariants } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
+import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
-import type { ScheduleTone } from "./schedule";
 
 // Presentational: the Obra tab's status pills and source labels.
 
-type Variant = NonNullable<VariantProps<typeof badgeVariants>["variant"]>;
+const CHAPTER_TONE: Record<ChapterState, StatusTone> = { pending: "idle", in_progress: "active", finished: "done" };
 
-export const CHAPTER_TONE: Record<ChapterState, Variant> = {
-  pending: "outline",
-  in_progress: "default",
-  finished: "good",
+/** A hito waits for someone while it is reached (the técnico) or to be invoiced (Administración). */
+const MILESTONE_TONE: Record<MilestoneState, StatusTone> = {
+  pending: "idle",
+  reached: "attention",
+  requested: "attention",
+  invoiced: "active",
+  collected: "done",
 };
 
-export const MILESTONE_TONE: Record<MilestoneState, Variant> = {
-  pending: "outline",
-  reached: "default",
-  requested: "yel",
-  invoiced: "info",
-  collected: "good",
-};
-
-const ISSUE_STATUS_TONE: Record<IssueStatus, Variant> = { pending: "outline", review: "yel", resolved: "good" };
-
-export const SCHEDULE_TONE: Record<ScheduleTone, Variant> = { good: "good", yel: "yel", warn: "warn", muted: "outline" };
-
-/** The small dot pills lead with. */
-export const Dot = () => <span aria-hidden className="size-1.5 rounded-full bg-current" />;
+const ISSUE_STATUS_TONE: Record<IssueStatus, StatusTone> = { pending: "idle", review: "active", resolved: "done" };
 
 export function ChapterStatePill({ state }: { state: ChapterState }) {
   const t = useTranslations("construction.chapterState");
   return (
-    <Badge variant={CHAPTER_TONE[state]}>
-      <Dot />
-      {t(state)}
-    </Badge>
+    <StatusPill tone={CHAPTER_TONE[state]}>{t(state)}</StatusPill>
   );
 }
 
+/** A hito's state, by the same names wherever it shows: Obra, Ventas and its own page. */
 export function MilestoneStatePill({ state }: { state: MilestoneState }) {
-  const t = useTranslations("construction.milestoneState");
+  const t = useTranslations("obra.salesState");
   return (
-    <Badge variant={MILESTONE_TONE[state]}>
-      <Dot />
-      {t(state)}
-    </Badge>
+    <StatusPill tone={MILESTONE_TONE[state]} className="whitespace-normal">{t(state)}</StatusPill>
   );
 }
 
@@ -60,10 +44,7 @@ export function IssueKindPill({ kind }: { kind: IssueKind }) {
 export function IssueStatusPill({ status }: { status: IssueStatus }) {
   const t = useTranslations("construction.issueStatus");
   return (
-    <Badge variant={ISSUE_STATUS_TONE[status]}>
-      <Dot />
-      {t(status)}
-    </Badge>
+    <StatusPill tone={ISSUE_STATUS_TONE[status]}>{t(status)}</StatusPill>
   );
 }
 
@@ -82,7 +63,6 @@ export function LiveBadge() {
   const t = useTranslations("construction.sources");
   return (
     <Badge variant="good" className="px-2 py-0 text-xs" title={t("liveHint")}>
-      <Dot />
       {t("live")}
     </Badge>
   );

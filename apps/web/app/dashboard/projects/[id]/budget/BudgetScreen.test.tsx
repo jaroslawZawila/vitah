@@ -74,8 +74,6 @@ function screenWith(props: Partial<Parameters<typeof BudgetScreen>[0]> = {}) {
     <NextIntlClientProvider locale="es" messages={messages} timeZone="Europe/Madrid">
       <BudgetScreen
         projectId="p-1"
-        projectRef="VTH-26-001"
-        site="Zarzalejo"
         clientName="Roberto Guzmán"
         budget={draft}
         canManage
@@ -341,10 +339,10 @@ describe("BudgetScreen", () => {
     renderScreen({ tab: "lines", chapterCode: "05" });
 
     await userEvent.click(screen.getByRole("button", { name: "Más acciones de 05.91" }));
-    await userEvent.click(screen.getByRole("button", { name: /Borrar partida/ }));
-    const dialog = await confirmation("¿Borrar la partida 05.91?");
-    expect(dialog.getByText("«Remates de chapa» se borra del borrador, y no se puede deshacer.")).toBeInTheDocument();
-    await userEvent.click(dialog.getByRole("button", { name: "Borrar partida" }));
+    await userEvent.click(screen.getByRole("button", { name: /Eliminar partida/ }));
+    const dialog = await confirmation("¿Eliminar la partida 05.91?");
+    expect(dialog.getByText("«Remates de chapa» se elimina del borrador, y no se puede deshacer.")).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "Eliminar partida" }));
     expect(actions.deleteLineAction).toHaveBeenCalledWith("p-1", "line-2");
   });
 
@@ -459,10 +457,46 @@ describe("BudgetScreen", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/projects/p-1/budget/options"));
   });
 
+  it("filters a chapter's lines by text and by how they were priced", async () => {
+    renderScreen({ tab: "lines", chapterCode: "05" });
+    const search = screen.getByRole("searchbox", { name: "Buscar partida" });
+    const lines = () => screen.queryAllByRole("button", { name: /^Más acciones de/ }).map((b) => b.getAttribute("aria-label"));
+
+    await userEvent.type(search, "remates");
+    expect(lines()).toEqual(["Más acciones de 05.91"]);
+    await userEvent.type(search, " zzz");
+    expect(lines()).toEqual([]);
+    expect(screen.getByText("Ninguna partida coincide con los filtros.")).toBeInTheDocument();
+    await userEvent.clear(search);
+    expect(lines().length).toBeGreaterThan(1);
+
+    await userEvent.click(within(screen.getByRole("group", { name: "Filtrar partidas" })).getByRole("button", { name: /^Estimadas\s*1$/ }));
+    expect(lines()).toHaveLength(1);
+  });
+
+  it("keeps a line added after a search in sight, and starts each chapter without one", async () => {
+    const view = renderScreen({ tab: "lines", chapterCode: "05" });
+    const search = () => screen.getByRole("searchbox", { name: "Buscar partida" });
+    const lines = () => screen.queryAllByRole("button", { name: /^Más acciones de/ }).map((b) => b.getAttribute("aria-label"));
+    await userEvent.type(search(), "remates");
+
+    const { revision } = draft;
+    const chapters = revision.chapters.map((c) =>
+      c.code === "05" ? { ...c, lines: [...c.lines, { ...c.lines[0]!, id: "line-new", code: "05.92", description: "Puerta de paso" }] } : c,
+    );
+    const budget = { ...draft, revision: { ...revision, chapters } };
+    view.rerender(screenWith({ tab: "lines", chapterCode: "05", budget }));
+    expect(lines()).toEqual(["Más acciones de 05.91", "Más acciones de 05.92"]);
+
+    const other = revision.chapters.find((c) => c.code !== "05")!;
+    view.rerender(screenWith({ tab: "lines", chapterCode: other.code, budget }));
+    expect(search()).toHaveValue("");
+  });
+
   it("adds a line from outside the price base, marked estimated", async () => {
     renderScreen({ tab: "lines", chapterCode: "05" });
 
-    await userEvent.click(screen.getByRole("button", { name: "+ Añadir partida" }));
+    await userEvent.click(screen.getByRole("button", { name: "Añadir partida" }));
     await waitFor(() => expect(actions.searchPriceBaseAction).toHaveBeenCalledWith("", "05"));
     await userEvent.click(screen.getByRole("button", { name: "Partida nueva fuera de la base" }));
     const dialog = await openedDialog("Partida nueva fuera de la base");
@@ -753,15 +787,15 @@ describe("BudgetScreen: Gastos no incluidos as a checklist", () => {
     const section = conditions();
     const field = section.getByLabelText("Nueva línea de gastos no incluidos");
 
-    expect(section.getByRole("button", { name: "+ Añadir línea" })).toBeDisabled();
+    expect(section.getByRole("button", { name: "Añadir línea" })).toBeDisabled();
     await userEvent.type(field, "Piscina ");
-    await userEvent.click(section.getByRole("button", { name: "+ Añadir línea" }));
+    await userEvent.click(section.getByRole("button", { name: "Añadir línea" }));
     await waitFor(() => expect(actions.updateRevisionAction).toHaveBeenCalledWith("p-1", "rev-1", { exclusion: { text: "Piscina", included: true } }));
     await waitFor(() => expect(field).toHaveValue(""));
 
     await userEvent.type(field, "Acometidas");
     await userEvent.click(section.getByRole("checkbox", { name: "Guardar para otros proyectos" }));
-    await userEvent.click(section.getByRole("button", { name: "+ Añadir línea" }));
+    await userEvent.click(section.getByRole("button", { name: "Añadir línea" }));
     await waitFor(() =>
       expect(actions.updateRevisionAction).toHaveBeenCalledWith("p-1", "rev-1", { exclusion: { text: "Acometidas", included: true, save: true } }),
     );
@@ -777,7 +811,7 @@ describe("BudgetScreen: Gastos no incluidos as a checklist", () => {
 
     await userEvent.type(field, "Acometidas");
     await userEvent.click(section.getByRole("checkbox", { name: "Guardar para otros proyectos" }));
-    await userEvent.click(section.getByRole("button", { name: "+ Añadir línea" }));
+    await userEvent.click(section.getByRole("button", { name: "Añadir línea" }));
 
     expect(await screen.findByText(/La lista de la empresa está llena/)).toBeInTheDocument();
     expect(field).toHaveValue("Acometidas");
@@ -809,10 +843,10 @@ describe("BudgetScreen: Gastos no incluidos as a checklist", () => {
       expect(actions.updateRevisionAction).toHaveBeenCalledWith("p-1", "rev-1", { exclusion: { text: "Mobiliario y cocina", included: true, replaces: "Mobiliario" } }),
     );
 
-    await userEvent.click(section.getByRole("button", { name: "Quitar la línea 2 de la lista" }));
-    const dialog = await confirmation("¿Quitar la línea de la lista?");
+    await userEvent.click(section.getByRole("button", { name: "Eliminar la línea 2 de la lista" }));
+    const dialog = await confirmation("¿Eliminar la línea de la lista?");
     expect(dialog.getByText(/«Licencia de obras» deja de ofrecerse/)).toBeInTheDocument();
-    await userEvent.click(dialog.getByRole("button", { name: "Quitar de la lista" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Eliminar de la lista" }));
     expect(actions.deleteExclusionPresetAction).toHaveBeenCalledWith("p-1", "preset-2");
   });
 

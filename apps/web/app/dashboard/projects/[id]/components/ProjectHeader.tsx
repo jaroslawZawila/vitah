@@ -15,10 +15,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Field, FormMessage } from "@/components/ui/field";
+import { Field, FormActions } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useFormat } from "@/lib/format";
+import FormError from "../../../components/FormError";
+import PageHeader from "../../../components/PageHeader";
 import { useConfirm } from "../../../components/useConfirm";
 import ProjectDownloadDialog from "./ProjectDownloadDialog";
 
@@ -28,7 +30,8 @@ function toInputDate(date: Date | null): string {
 }
 
 /**
- * What can be done to the project is in its "⋯" menu. `canEdit` (admins and managers): change its data. `isAdmin`: also
+ * The General tab's header and the project's dates (its code, client, address and stage are the strip's, above). What
+ * can be done to the project is in its "⋯" menu. `canEdit` (admins and managers): change its data. `isAdmin`: also
  * download the whole project, or delete it (both admins only in core).
  */
 export default function ProjectHeader({
@@ -84,110 +87,108 @@ export default function ProjectHeader({
 
   if (editing) {
     return (
-      <Card className="grid gap-3 sm:grid-cols-2">
-        <Field className="sm:col-span-2">
-          <Label htmlFor="project-address">{t("address")}</Label>
-          <Input
-            id="project-address"
-            value={form.address}
-            onChange={(e) => setForm({ ...form, address: e.target.value })}
-          />
-        </Field>
-        <Field>
-          <Label htmlFor="project-start">{t("startDate")}</Label>
-          <Input
-            id="project-start"
-            type="date"
-            value={form.startDate}
-            onChange={(e) => setForm({ ...form, startDate: e.target.value })}
-          />
-        </Field>
-        <Field>
-          <Label htmlFor="project-completion">{t("completionDate")}</Label>
-          <Input
-            id="project-completion"
-            type="date"
-            value={form.completionDate}
-            onChange={(e) => setForm({ ...form, completionDate: e.target.value })}
-          />
-        </Field>
-        {error && (
-          <FormMessage role="alert" className="sm:col-span-2">
-            {t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.generic")}
-          </FormMessage>
-        )}
-        <div className="flex flex-wrap items-center justify-end gap-2 sm:col-span-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setEditing(false);
-              setError(null);
-            }}
-          >
-            {t("cancel")}
-          </Button>
-          <Button type="button" onClick={handleSave} disabled={isPending}>
-            {t("save")}
-          </Button>
-        </div>
-      </Card>
+      <>
+        <PageHeader title={t("title")} description={t("description")} />
+        <Card className="grid gap-3 sm:grid-cols-2">
+          <Field className="sm:col-span-2">
+            <Label htmlFor="project-address">{t("address")}</Label>
+            <Input
+              id="project-address"
+              value={form.address}
+              onChange={(e) => setForm({ ...form, address: e.target.value })}
+            />
+          </Field>
+          <Field>
+            <Label htmlFor="project-start">{t("startDate")}</Label>
+            <Input
+              id="project-start"
+              type="date"
+              value={form.startDate}
+              onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+            />
+          </Field>
+          <Field>
+            <Label htmlFor="project-completion">{t("completionDate")}</Label>
+            <Input
+              id="project-completion"
+              type="date"
+              value={form.completionDate}
+              onChange={(e) => setForm({ ...form, completionDate: e.target.value })}
+            />
+          </Field>
+          <div className="empty:hidden sm:col-span-2">
+            <FormError namespace="projectDetailPage.header.errors" error={error} />
+          </div>
+          <FormActions className="sm:col-span-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setEditing(false);
+                setError(null);
+              }}
+            >
+              {t("cancel")}
+            </Button>
+            <Button type="button" onClick={handleSave} disabled={isPending}>
+              {t("save")}
+            </Button>
+          </FormActions>
+        </Card>
+      </>
     );
   }
 
   return (
-    <Card>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="font-heading text-[26px] leading-[1.05] font-bold tracking-[0.01em] text-brand-ink">
-            {project.ref}
+    <>
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          canEdit && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={<Button type="button" variant="outline" size="icon" className="flex-none" aria-label={t("more")} />}
+              >
+                <Ellipsis aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem onClick={() => setEditing(true)}>
+                  <Pencil aria-hidden />
+                  {t("edit")}
+                </DropdownMenuItem>
+                {isAdmin && (
+                  <>
+                    <DropdownMenuItem onClick={() => setDownloading(true)}>
+                      <Download aria-hidden />
+                      {t("download")}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onClick={handleDelete}>
+                      <Trash2 aria-hidden />
+                      {t("delete")}
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )
+        }
+      />
+      <Card>
+        <dl className="m-0 grid grid-cols-2 gap-3.5 sm:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
+          <div className="flex flex-col gap-1">
+            <dt className="eyebrow">{t("startShort")}</dt>
+            <dd className="text-[14px] font-semibold">{formatDate(project.startDate)}</dd>
           </div>
-          <div className="mt-1 text-sm wrap-anywhere text-muted-foreground">
-            {project.address}
+          <div className="flex flex-col gap-1">
+            <dt className="eyebrow">{t("endShort")}</dt>
+            <dd className="text-[14px] font-semibold">{formatDate(project.completionDate)}</dd>
           </div>
-        </div>
-        {canEdit && (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={<Button type="button" variant="outline" size="icon" className="flex-none" aria-label={t("more")} />}
-            >
-              <Ellipsis aria-hidden />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuItem onClick={() => setEditing(true)}>
-                <Pencil aria-hidden />
-                {t("edit")}
-              </DropdownMenuItem>
-              {isAdmin && (
-                <>
-                  <DropdownMenuItem onClick={() => setDownloading(true)}>
-                    <Download aria-hidden />
-                    {t("download")}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onClick={handleDelete}>
-                    <Trash2 aria-hidden />
-                    {t("delete")}
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      </div>
-
-      <dl className="grid grid-cols-2 gap-3.5 border-t pt-3.5 sm:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
-        <div className="flex flex-col gap-1">
-          <dt className="eyebrow">{t("startShort")}</dt>
-          <dd className="text-[14px] font-semibold">{formatDate(project.startDate)}</dd>
-        </div>
-        <div className="flex flex-col gap-1">
-          <dt className="eyebrow">{t("endShort")}</dt>
-          <dd className="text-[14px] font-semibold">{formatDate(project.completionDate)}</dd>
-        </div>
-      </dl>
+        </dl>
+      </Card>
       {isAdmin && <ProjectDownloadDialog projectId={project.id} open={downloading} onOpenChange={setDownloading} />}
       {confirm.dialog}
-    </Card>
+    </>
   );
 }

@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { PlanningCalendar, PlanningRow, PlanningRule, ProjectPlanning } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import Kpi from "../obra/Kpi";
 import { muted } from "../obra/classes";
@@ -50,7 +50,7 @@ export function BaselineBanner({ baseline }: { baseline: Baseline }) {
   const f = useControlFormat();
   return (
     <div className={cn(cardVariants(), "flex-row flex-wrap items-center gap-x-3.5 gap-y-2 py-3")}>
-      <Badge variant="good">{t("baselineBadge", { number: baseline.number })}</Badge>
+      <StatusPill tone="done">{t("baselineBadge", { number: baseline.number })}</StatusPill>
       <span className={muted}>
         {baseline.approvedAt &&
           (baseline.approvedBy
@@ -135,7 +135,7 @@ export function DraftNotice({
   return (
     <div className={cn(cardVariants(), "flex-row flex-wrap items-center justify-between gap-3 border-yel/40 bg-yel-soft/40 py-3")}>
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <Badge variant="yel">{t("badge", { number: draft.number })}</Badge>
+        <StatusPill tone="idle">{t("badge", { number: draft.number })}</StatusPill>
         <span className={muted}>{t("text", { name: draft.createdBy ?? "—", date: f.date(draft.createdAt) })}</span>
       </span>
       <Link

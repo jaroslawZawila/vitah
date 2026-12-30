@@ -596,7 +596,7 @@ function ProjectTabs({ projectId, pathname }: { projectId: string; pathname: str
 
   return (
     <div data-sub-row="" className={cn("max-lg:flex max-lg:items-center max-lg:gap-1 lg:contents", subRowClass)}>
-      {/* Below `lg` the project layout's "← Volver a proyectos" gives way to this arrow (and, like it,
+      {/* Below `lg` the project layout's "← Volver a Proyectos" gives way to this arrow (and, like it,
           to a page's own way back). */}
       <ProjectsBackLink
         label={t("backToProjects")}

@@ -10,7 +10,7 @@ import NewProjectScreen from "./NewProjectScreen";
 import { PROJECT_STEPS } from "./steps";
 
 const router = { push: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
 vi.mock("../../../actions/projects", () => ({ createProject: vi.fn() }));
 const { createProject } = await import("../../../actions/projects");
 
@@ -47,6 +47,9 @@ describe("NewProjectScreen", () => {
     vi.mocked(createProject).mockResolvedValue({ success: true, id: "new-id" });
     renderScreen();
 
+    expect(screen.getByRole("heading", { level: 1, name: "Nuevo proyecto" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "← Volver a Proyectos" })).toHaveAttribute("href", "/dashboard/projects");
+    expect(screen.getByRole("link", { name: "Cancelar" })).toHaveAttribute("href", "/dashboard/projects");
     expect(screen.getByText("Paso 1 de 2 · Datos del proyecto")).toBeInTheDocument();
     await fillDetails();
     await next();

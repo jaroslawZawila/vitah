@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import type { SupplierQuoteForm } from "@repo/core/contract";
 import { createQuoteAction } from "../../../../actions/supplier-quotes";
 import BackLink from "../../../components/BackLink";
+import PageHeader from "../../../components/PageHeader";
 import { useIdempotencyKey } from "../../../components/useIdempotencyKey";
 import ObraPicker from "../../../projects/components/ObraPicker";
 import type { ObraOption } from "../../../projects/components/obra-options";
@@ -55,12 +56,7 @@ export default function NewQuoteScreen({
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <BackLink href={back} />
-      <header className="min-w-0">
-        <span className="eyebrow">{t("eyebrow")}</span>
-        <h1 className="mt-1.5">{t("title")}</h1>
-        <p className="mt-1 max-w-[640px] text-sm text-muted-foreground">{t("description")}</p>
-      </header>
+      <PageHeader back={<BackLink href={back} />} title={t("title")} description={t("description")} />
       <ObraPicker options={options} currentId={projectId ?? ""} onSelect={(id) => router.replace(newQuoteHref(id))} />
       {projectId && suppliers ? (
         <NewQuoteForm
@@ -70,7 +66,7 @@ export default function NewQuoteScreen({
           pending={pending}
           error={error}
           onSubmit={create}
-          onCancel={() => router.push(back)}
+          cancelHref={back}
         />
       ) : (
         <p className="text-meta text-muted-foreground">{t("pickObra")}</p>

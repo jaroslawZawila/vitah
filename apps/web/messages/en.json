@@ -48,7 +48,7 @@
       "documents": "Documents",
       "purchases": "Purchasing",
       "warranty": "Warranty",
-      "backToProjects": "Back to projects"
+      "backToProjects": "Back to Projects"
     },
     "network": "Network",
     "subcontractors": "Subcontractors",
@@ -191,8 +191,8 @@
   },
   "topbar": {
     "titles": {
-      "projects": "Projects — Full Pipeline",
-      "users": "User Management",
+      "projects": "Projects",
+      "users": "Users",
       "project": "Project",
       "clients": "Customers",
       "newProject": "New project",
@@ -209,11 +209,31 @@
     "documentTitle": "{label} · ViTAH"
   },
   "navigation": {
-    "back": "Back"
+    "back": "Back",
+    "backTo": "Back to {place}",
+    "to": {
+      "order": "Back to the order",
+      "hito": "Back to the milestone",
+      "claim": "Back to the warranty claim",
+      "chapter": "Back to the chapter",
+      "planning": "Back to Planning",
+      "planVersions": "Back to the plan's versions",
+      "costs": "Back to Costs",
+      "milestones": "Back to Milestones",
+      "issues": "Back to Issues",
+      "photos": "Back to Photos",
+      "quote": "Back to the quote request",
+      "invoice": "Back to the invoice",
+      "supplier": "Back to the supplier",
+      "remittance": "Back to the remittance",
+      "customer": "Back to the customer",
+      "company": "Back to the company",
+      "worker": "Back to the worker"
+    }
   },
   "projectsPage": {
-    "count": "All ({count})",
-    "newProject": "New Project",
+    "count": "{count, plural, one {# project} other {# projects}}",
+    "newProject": "New project",
     "empty": "No projects yet.",
     "table": {
       "project": "Project",
@@ -266,10 +286,12 @@
         "late_deliveries": "{count, plural, one {# material delivery late} other {# material deliveries late}}",
         "documents": "{count, plural, one {# CAE document alert} other {# CAE document alerts}}"
       }
-    }
+    },
+    "title": "Projects",
+    "description": "Every home with its budget, how its works stand and what needs attention."
   },
   "projectDetailPage": {
-    "backToProjects": "Back to projects",
+    "backToProjects": "Back to Projects",
     "header": {
       "edit": "Edit project",
       "save": "Save",
@@ -296,7 +318,9 @@
       "startShort": "Start",
       "endShort": "Handover",
       "more": "More actions",
-      "download": "Download project…"
+      "download": "Download project…",
+      "title": "General",
+      "description": "Its dates, its client, its site manager and the stage it is at."
     },
     "export": {
       "title": "Download project",
@@ -351,7 +375,7 @@
         "file_too_large": "The file is larger than the 4 MB limit.",
         "project_not_found": "Project not found.",
         "not_found": "Document not found.",
-        "forbidden": "Only admins and managers can manage documents.",
+        "forbidden": "Only admins and technicians can manage documents.",
         "budget_document": "This document belongs to the budget and can't be deleted.",
         "generation_running": "The AI is reading this document: wait for it to finish or cancel it.",
         "approval_document": "The client was asked to approve this PDF: it must stay in their app."
@@ -385,7 +409,7 @@
         "missing_fields": "Choose a site manager.",
         "user_not_found": "That user is no longer active. Choose another.",
         "project_not_found": "Project not found.",
-        "forbidden": "Only admins and managers can choose the site manager.",
+        "forbidden": "Only admins and technicians can choose the site manager.",
         "generic": "It couldn't be saved. Please try again."
       }
     },
@@ -411,8 +435,7 @@
     }
   },
   "usersPage": {
-    "title": "System Users",
-    "inviteUser": "Invite User",
+    "title": "Users",
     "table": {
       "name": "Name",
       "email": "Email",
@@ -425,7 +448,7 @@
     },
     "roles": {
       "admin": "Administrator",
-      "manager": "Manager",
+      "manager": "Technician",
       "administration": "Administration",
       "viewer": "Viewer"
     },
@@ -447,20 +470,6 @@
     "twoStep": {
       "on": "On",
       "off": "No"
-    },
-    "inviteForm": {
-      "title": "New User",
-      "nameLabel": "Full name",
-      "namePlaceholder": "First and last name",
-      "emailLabel": "Email",
-      "emailPlaceholder": "user@vitah.es",
-      "passwordLabel": "Temporary password",
-      "roleLabel": "Role",
-      "submit": "Create user",
-      "submitting": "Creating…",
-      "cancel": "Cancel",
-      "phoneLabel": "Phone (optional)",
-      "phonePlaceholder": "+34 600 000 000"
     },
     "errors": {
       "missing_fields": "All fields are required.",
@@ -512,7 +521,23 @@
       "saving": "Saving…",
       "cancel": "Cancel",
       "close": "Close"
-    }
+    },
+    "form": {
+      "title": "New user",
+      "nameLabel": "Full name",
+      "namePlaceholder": "First and last name",
+      "emailLabel": "Email",
+      "emailPlaceholder": "user@vitah.es",
+      "passwordLabel": "Temporary password",
+      "roleLabel": "Role",
+      "submit": "Create user",
+      "submitting": "Creating…",
+      "cancel": "Cancel",
+      "phoneLabel": "Phone (optional)",
+      "phonePlaceholder": "+34 600 000 000"
+    },
+    "new": "New user",
+    "description": "Who signs in to the portal and what their role lets them do: {count, plural, one {# user} other {# users}}."
   },
   "wizard": {
     "stepOf": "Step {current} of {total}",
@@ -573,7 +598,6 @@
       "7": "Handover",
       "8": "Warranty"
     },
-    "stagePill": "Stage {number} · {name}",
     "process": "Process",
     "stageOf": "Stage {number} of {total}",
     "showStages": "See the {total} stages",
@@ -596,15 +620,15 @@
         "2": "project files registered",
         "3": "first budget draft",
         "4": "revision accepted",
-        "5": "H0 paid",
+        "5": "H0 collected",
         "6": "first chapter started in Planning",
         "7": "every chapter finished",
-        "8": "H9 paid"
+        "8": "H9 collected"
       }
     },
     "stageMeta": {
       "budget": "Rev.{number} accepted · {total}",
-      "paid": "{code} paid {date}",
+      "paid": "{code} collected {date}",
       "from": "Since {date}"
     },
     "budget": {
@@ -621,7 +645,7 @@
       "editPlan": "Edit % and chapters",
       "collected": "Collected",
       "collectedHint": "{count, plural, =0 {No milestones} one {# milestone} other {# milestones}} · {pct}",
-      "invoiced": "Invoiced, not yet paid",
+      "invoiced": "Invoiced, not yet collected",
       "invoicedHint": "{code} · due {date}",
       "nothingDue": "Nothing due",
       "toInvoice": "To invoice",
@@ -630,13 +654,11 @@
       "name": "Name",
       "pct": "%",
       "amount": "Amount",
-      "moment": "Invoiced when",
-      "chapters": "Chapters it closes",
       "state": "Status",
       "total": "TOTAL PLAN H0–H9",
       "pctWarning": "The percentages add up to {pct}, not 100 %.",
       "pipelineLabel": "Each milestone:",
-      "pipeline": "Pending → Milestone reached — request invoice (the technician marks it: Administration sees it in Sales › Invoices and collections) → Invoice issued (partly collected too) → Payment received (the full amount collected)",
+      "pipeline": "Pending → Milestone reached, not invoiced (its chapters are finished) → Milestone reached — request invoice (the technician marks it: Administration sees it in Sales › Invoices and collections) → Invoice issued (partly collected too) → Collected (the full amount)",
       "due": "Due {date}",
       "paidOn": "{date}",
       "ready": "{pct} % ready",
@@ -654,9 +676,9 @@
       "balance": "Outstanding"
     },
     "hito": {
-      "label": "{ref} · Milestone {code} · {pct}",
+      "label": "Milestone {code} · {pct}",
       "summary": "Invoiced: {moment} · {amount}",
-      "registerPayment": "Record payment",
+      "registerPayment": "Record collection",
       "edit": "Edit milestone",
       "stepDue": "Due {date}",
       "replace": "Replace",
@@ -680,13 +702,13 @@
           "confirm": "Remove invoice"
         }
       },
-      "paidOn": "Date paid",
-      "paidAmount": "Amount received (€, VAT included)",
-      "cancelPayment": "Cancel payment",
+      "paidOn": "Collection date",
+      "paidAmount": "Amount collected (€, VAT included)",
+      "cancelPayment": "Void collection",
       "cancelPaymentDialog": {
-        "title": "Cancel the payment of {code}?",
-        "description": "The payment of {amount} on {date} is cancelled: it no longer counts as collected, in the portal and in the client's app. The payment and its proof are kept and the cancellation stays in the milestone's history.",
-        "confirm": "Cancel payment"
+        "title": "Void the collection of {code}?",
+        "description": "The collection of {amount} on {date} is voided: it no longer counts as collected, in the portal and in the client's app. The collection and its proof are kept and the voiding stays in the milestone's history.",
+        "confirm": "Void collection"
       },
       "editTitle": "Edit milestone",
       "name": "Name",
@@ -698,7 +720,7 @@
       "stepsLabel": "Milestone status",
       "history": {
         "title": "History",
-        "hint": "Every record, correction and cancellation is kept: what was there before, who and when. Every PDF can be downloaded.",
+        "hint": "Every record, correction and voiding is kept: what was there before, who and when. Every PDF can be downloaded.",
         "empty": "Nothing recorded yet.",
         "actaUploaded": "Signed acta uploaded: signed on {date} ({size})",
         "actaReplaced": "Signed acta replaced: signed on {date} ({size}). Before: signed on {previousDate} ({previousSize})",
@@ -706,9 +728,9 @@
         "invoiceUploaded": "Invoice uploaded: issued {date} ({size})",
         "invoiceReplaced": "Invoice replaced: issued {date} ({size}). Before: issued {previousDate} ({previousSize})",
         "invoiceRemoved": "Invoice removed: issued {date} ({size})",
-        "paymentRegistered": "Payment recorded: {amount}, received on {date}",
-        "paymentCorrected": "Payment corrected: {amount}, paid {date}. Before: {previousAmount}, paid {previousDate}",
-        "paymentCancelled": "Payment cancelled: {amount}, received on {date}",
+        "paymentRegistered": "Collection recorded: {amount}, collected on {date}",
+        "paymentCorrected": "Collection corrected: {amount}, collected {date}. Before: {previousAmount}, collected {previousDate}",
+        "paymentCancelled": "Collection voided: {amount}, collected on {date}",
         "current": "current",
         "download": "Download PDF",
         "downloadPrevious": "Download the previous one",
@@ -722,15 +744,15 @@
       "invoiceNumber": "Invoice number",
       "invoiceNumberHint": "The one Administration gave it. If you are correcting the PDF of the same invoice, you can leave it empty.",
       "invoiceNumbered": "Invoice {number}",
-      "paymentsTitle": "Payments received",
+      "paymentsTitle": "Collections",
       "paidInFull": "Collected in full on {date}",
       "collected": "Collected",
       "balance": "Outstanding",
-      "noPayments": "No payments recorded yet.",
+      "noPayments": "No collections recorded yet.",
       "proof": "Proof",
-      "paymentCancelledBy": "Cancelled · {name}",
-      "addPayment": "Record a payment",
-      "paidAmountHint": "Empty: what is still outstanding. A partial payment keeps the milestone at «Invoice issued».",
+      "paymentCancelledBy": "Voided · {name}",
+      "addPayment": "Record a collection",
+      "paidAmountHint": "Empty: what is still outstanding. A partial collection keeps the milestone at «Invoice issued».",
       "paymentNote": "Note (optional)",
       "proofFile": "Proof (optional)",
       "proofHint": "PDF or image, up to {mb} MB.",
@@ -756,7 +778,7 @@
       "file_too_large": "The file is larger than 4 MB.",
       "project_not_found": "Project not found.",
       "not_found": "Not found.",
-      "forbidden": "Only admins and managers can make changes.",
+      "forbidden": "Only admins and technicians can make changes.",
       "unknown_chapter": "That chapter isn't in the budget.",
       "fixed_chapters": "The budget has its 20 fixed chapters; this can't be changed.",
       "not_issued": "That revision hasn't been issued.",
@@ -779,8 +801,8 @@
       "not_a_change": "Only changes (CAM-) can be linked, not issues.",
       "links_frozen": "The linked changes can't be touched: the client has it to approve, or the revision is decided.",
       "exclusion_exists": "The list already has a line with that text.",
-      "exclusion_library_full": "The company list is full: remove a line from the list before saving another.",
-      "too_many_exclusions": "This budget already has the most costs not included it can: remove one before adding another.",
+      "exclusion_library_full": "The company list is full: delete a line from the list before saving another.",
+      "too_many_exclusions": "This budget already has the most costs not included it can: delete one before adding another.",
       "duplicate_number": "Another invoice already has that number.",
       "several_budgets": "Upload only one existing budget: the AI copies one.",
       "already_invoiced": "The milestone's invoice is recorded: it can't go back to «Pending».",
@@ -789,9 +811,14 @@
     "salesState": {
       "label": "Status of {code} in Sales",
       "pending": "Pending",
+      "reached": "Milestone reached, not invoiced",
       "requested": "Milestone reached — request invoice",
       "invoiced": "Invoice issued",
-      "paid": "Payment received"
+      "collected": "Collected"
+    },
+    "stageLabel": {
+      "full": "Stage {number} · {name}",
+      "short": "Stage {number}"
     }
   },
   "construction": {
@@ -809,13 +836,6 @@
       "pending": "Pending",
       "in_progress": "In progress",
       "finished": "Finished"
-    },
-    "milestoneState": {
-      "pending": "Pending",
-      "reached": "Milestone reached",
-      "requested": "Milestone reached — request invoice",
-      "invoiced": "Invoiced",
-      "collected": "Collected"
     },
     "issueKind": {
       "issue": "Issue",
@@ -911,7 +931,6 @@
     },
     "summary": {
       "title": "Construction",
-      "client": "Client",
       "plannedStart": "Planned start",
       "plannedEnd": "Planned end",
       "budget": "Budget",
@@ -975,7 +994,8 @@
         "ok": "Up to date",
         "empty": "The subcontractors' documents for this site are up to date.",
         "note": "For information only. Administration updates them in <link>Subcontractors</link>."
-      }
+      },
+      "description": "How the works are going: their cost, their schedule and what needs attention."
     },
     "review": {
       "title": "The accepted revision changes the contract's chapters",
@@ -1073,8 +1093,7 @@
       "note": "Reason",
       "noteHint": "Optional. It is kept in the history with the correction.",
       "saveCorrection": "Save correction",
-      "markInSales": "Then the technician marks {code} «Milestone reached — request invoice» in Projects › Sales for Administration to invoice it.",
-      "reached": "Milestone reached"
+      "markInSales": "Then the technician marks {code} «Milestone reached — request invoice» in Projects › Sales for Administration to invoice it."
     },
     "chapter": {
       "label": "Chapter {code}",
@@ -1171,16 +1190,16 @@
     },
     "milestones": {
       "title": "Payment milestones",
-      "description": "Each milestone is reached once all its chapters are finished. Here it is only followed: the technician marks it to invoice in Sales, and Administration records the invoices and payments.",
+      "description": "Each milestone is reached once all its chapters are finished. Here it is only followed: the technician marks it to invoice in Sales, and Administration records the invoices and collections.",
       "amountsFrom": "Milestones and amounts:",
-      "invoicesFrom": "Invoices and payments:",
+      "invoicesFrom": "Invoices and collections:",
       "stepsLabel": "The states of a milestone",
       "steps": {
         "pending": "Some chapter not finished",
         "reached": "All finished",
         "requested": "The technician marks it «Milestone reached — request invoice» in Sales",
         "invoiced": "Administration records the invoice",
-        "collected": "The payment is recorded; the invoice alone isn't enough"
+        "collected": "The collection is recorded; the invoice alone isn't enough"
       },
       "tableLabel": "Milestones",
       "hito": "Milestone",
@@ -1202,11 +1221,6 @@
       "amount": "Amount",
       "created": "Created",
       "createdBy": "{how} · {name}",
-      "collectedOn": "Collected {date}",
-      "collectedShort": "Collected",
-      "invoicedOn": "Invoiced {date}",
-      "invoicedShort": "Invoiced",
-      "toInvoice": "Waiting to be invoiced",
       "sources": {
         "chapters": "when {code} finished",
         "manual": "marked in Sales",
@@ -1229,7 +1243,7 @@
       "notEstimated": "not estimated",
       "edit": "Edit",
       "editLabel": "Edit {ref}",
-      "newTitle": "New record",
+      "newTitle": "Record an issue or change",
       "editTitle": "Edit {ref}",
       "kindHint": "Issue: a problem during the works. Change: something different from what was planned.",
       "date": "Date",
@@ -1247,11 +1261,11 @@
       "optional": "optional",
       "files": "Attachments: photos, emails or documents",
       "currentFiles": "Current attachments",
-      "deleteFile": "Remove {name}",
+      "deleteFile": "Delete {name}",
       "deleteFileDialog": {
-        "title": "Remove the attachment {name}?",
+        "title": "Delete the attachment {name}?",
         "description": "It leaves the record. An administrator can restore it from Deleted items.",
-        "confirm": "Remove attachment"
+        "confirm": "Delete attachment"
       },
       "filesHint": "PDF, image, email (EML, MSG), TXT, DOCX or XLSX, up to 4 MB each.",
       "note": "It's a record: it doesn't move dates or amounts. Extra costs only count once they are formalised in Purchasing, Sales or the Budget.",
@@ -1271,10 +1285,11 @@
         "project_not_found": "Project not found.",
         "not_found": "The record wasn't found. Reload the page.",
         "idempotency_key_reused": "This was already submitted with different details. Reload the page and check whether it was saved before sending it again.",
-        "forbidden": "Only admins and managers can make changes."
+        "forbidden": "Only admins and technicians can make changes."
       },
       "pricedIn": "Priced in",
-      "revision": "Rev.{number}"
+      "revision": "Rev.{number}",
+      "search": "Search by number, description or party"
     },
     "photos": {
       "title": "Site photos",
@@ -1322,7 +1337,7 @@
         "file_too_large": "An image is over the 4 MB limit.",
         "project_not_found": "Project not found.",
         "not_found": "Photo not found.",
-        "forbidden": "Only admins and managers can manage photos.",
+        "forbidden": "Only admins and technicians can manage photos.",
         "missing_fields": "Say whether the photo shows in the app."
       }
     },
@@ -1406,7 +1421,7 @@
       "empty": "This project has no plan yet.",
       "emptyHint": "Generate a draft with {count, plural, one {the chapter} other {the # chapters}} of the accepted budget, adjust it and approve it. Meanwhile, the chapters below and Purchasing use simulated dates.",
       "noBudget": "Planning the works needs an accepted budget.",
-      "viewerHint": "An admin or manager can generate the plan.",
+      "viewerHint": "An admin or technician can generate the plan.",
       "open": "Generate the plan",
       "title": "Generate a draft",
       "start": "Start of works (acta de inicio)",
@@ -1428,7 +1443,6 @@
       "previewCopyHint": "The dates are worked out when the draft is created; you can then adjust them."
     },
     "edit": {
-      "eyebrow": "{ref} · Planning",
       "title": "Edit the plan",
       "description": "The chapters are in the order the works run them: the first starts with the works and each one when the one above it ends, plus its lag in calendar days (negative to overlap). Move them with the arrows or by dragging and the dates update at once. Nothing changes in the baseline or in Purchasing until you approve it.",
       "badge": "Draft v{number} · not approved",
@@ -1483,11 +1497,11 @@
           "title": "Discard draft v{number}?",
           "description": "It is deleted with all its changes and this cannot be undone. The approved baseline, if there is one, does not change.",
           "confirm": "Discard draft"
-        }
+        },
+        "cancel": "Cancel"
       }
     },
     "versions": {
-      "eyebrow": "{ref} · Planning",
       "title": "Plan versions",
       "description": "Every approved change is a new version with its reason; earlier ones are kept as they were. Pick one to see what changed against the one before.",
       "listLabel": "Versions",
@@ -1524,7 +1538,7 @@
       "no_budget": "Planning the works needs an accepted budget.",
       "missing_fields": "Enter the start of works.",
       "invalid_date": "Check the date.",
-      "forbidden": "Only admins and managers can change the plan.",
+      "forbidden": "Only admins and technicians can change the plan.",
       "project_not_found": "Project not found."
     }
   },
@@ -1708,8 +1722,8 @@
       "intro": "Optional items go below the 20 chapters, with their own numbering OP.01, OP.02… They are not part of the PEC: they appear in both PDFs as “Optional line item” and the client chooses which ones they want when accepting. An optional item can add (a swimming pool) or subtract (an alternative, or a line item carried out by the owner).",
       "adding": "{count, plural, one {# adding} other {# adding}} · {amount}",
       "subtracting": "{count, plural, one {# subtracting} other {# subtracting}} · {amount}",
-      "fromBase": "Optional item from the price base",
-      "empty": "Empty optional item",
+      "fromBase": "New optional item",
+      "empty": "New empty optional item",
       "range": "Optional line item · {range}",
       "name": "Optional item name",
       "replaces": "Replaces line item {code}",
@@ -1718,7 +1732,7 @@
       "introHint": "appears above the table in the PDF",
       "editLine": "Edit text and note",
       "deleteLine": "Delete line item",
-      "addLine": "Line item",
+      "addLine": "Add line item",
       "delete": "Delete optional item",
       "freeLine": "New line item",
       "total": "Total {name} at cost · {amount} · not included in the PEC",
@@ -1779,9 +1793,9 @@
       "noteHint": "appears in the PDFs, under the chapter title",
       "filter": "Filter line items",
       "filters": {
-        "all": "All · {count}",
-        "estimated": "Estimated · {count}",
-        "noted": "With note · {count}"
+        "all": "All",
+        "estimated": "Estimated",
+        "noted": "With a note"
       },
       "add": "Add line item",
       "addFree": "New line item outside the base",
@@ -1792,7 +1806,9 @@
       "moveTitle": "Move {code} to another chapter",
       "moveTo": "Destination chapter",
       "moveSubmit": "Move",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "search": "Search line items",
+      "noMatch": "No line item matches the filters."
     },
     "texts": {
       "intro": "The cover texts, the technical justification, the measurement criterion and the observations annex. The AI wrote them from the project documents; correct whatever is needed. They appear identically in both PDFs.",
@@ -1829,7 +1845,7 @@
       "blockText": "Text of “{title}”",
       "up": "Move “{title}” up",
       "down": "Move “{title}” down",
-      "remove": "Remove “{title}”",
+      "remove": "Delete “{title}”",
       "newBlock": "New section",
       "addBlock": "Add section",
       "criterion": "Measurement criterion adopted",
@@ -1843,7 +1859,7 @@
         "assumption": "Assumption",
         "note": "Observation"
       },
-      "reviewed": "✓ Reviewed",
+      "reviewed": "Reviewed",
       "annexTitle": "Title",
       "annexText": "Text of “{title}”",
       "newAnnex": "New observation",
@@ -1861,10 +1877,10 @@
     "conditions": {
       "planEyebrow": "After the optional items, in both PDFs",
       "plan": "Payment plan by milestones H0–H9",
-      "planOk": "Totals {pct} ✓",
+      "planOk": "Totals {pct}",
       "planOff": "Totals {pct}: must be 100 %",
       "editPlan": "Edit the plan",
-      "planHint": "Each milestone is its percentage of the price: the PEC plus the optional items the client chooses. The plan is the one for the works (Payments tab).",
+      "planHint": "Each milestone is its percentage of the price: the PEC plus the optional items the client chooses. The plan is the one for the works (Sales tab).",
       "hito": "Milestone",
       "name": "Name",
       "amount": "Amount",
@@ -1874,7 +1890,7 @@
       "bothPdfs": "Both PDFs",
       "exclusions": "Costs not included in the budget",
       "exclusion": "Exclusion {n} of this budget",
-      "removeExclusion": "Remove exclusion {n} from this budget",
+      "removeExclusion": "Delete exclusion {n} from this budget",
       "addExclusion": "Add line",
       "includes": "This budget does include",
       "fixedEyebrow": "Standard company texts",
@@ -1901,16 +1917,16 @@
       "emptyLibrary": "The list is empty. Add a line and save it for other projects.",
       "presetLabel": "Line {n} of the list",
       "editPreset": "Edit line {n} of the list",
-      "removePreset": "Remove line {n} from the list",
+      "removePreset": "Delete line {n} from the list",
       "own": "This budget only",
       "saveOwn": "Save exclusion {n} for other projects",
       "saveForOthers": "Save for other projects",
       "newExclusion": "New line of costs not included",
       "noExclusions": "This budget excludes no costs.",
       "deletePresetDialog": {
-        "title": "Remove the line from the list?",
+        "title": "Delete the line from the list?",
         "description": "“{label}” is no longer offered on budgets. Those that have it keep it.",
-        "confirm": "Remove from the list"
+        "confirm": "Delete from the list"
       }
     },
     "issue": {
@@ -1965,7 +1981,7 @@
       "signedHint": "PDF, optional · saved in Documents",
       "signedTitle": "Budget {reference} · Rev.{number} · signed",
       "effect": "On acceptance, Rev.{number} becomes the contract.",
-      "effectHint": "The chosen optional items enter the contract as OP line items, below the 20 chapters; the others are discarded. This feeds the Works, the Payments (H0 = {first}) and the phases of the client's app.",
+      "effectHint": "The chosen optional items enter the contract as OP line items, below the 20 chapters; the others are discarded. This feeds the Works, the Sales (H0 = {first}) and the phases of the client's app.",
       "cancel": "Cancel",
       "accepting": "Saving…",
       "submit": "Accept as contract",
@@ -2004,11 +2020,11 @@
       },
       "ready": "Ready",
       "optional": "Optional",
-      "remove": "Remove",
+      "remove": "Delete",
       "removeDialog": {
-        "title": "Remove “{name}”?",
+        "title": "Delete “{name}”?",
         "description": "It is no longer a document for the budget, and it also leaves the project's Documents. An administrator can restore it from Deleted items.",
-        "confirm": "Remove document"
+        "confirm": "Delete document"
       },
       "uploading": "Uploading… {pct} %",
       "drop": "Drag the file here · {types}",
@@ -2056,7 +2072,7 @@
         "missing_file": "The file didn't arrive. Upload it again.",
         "invalid_category": "Choose which document it is.",
         "upload_failed": "The file couldn't be uploaded. Try again.",
-        "budget_document": "This document belongs to the budget and can't be removed.",
+        "budget_document": "This document belongs to the budget and can't be deleted.",
         "not_found": "That document is no longer on the project.",
         "forbidden": "You aren't allowed to change the documents.",
         "missing_fields": "Some of the file's details are missing.",
@@ -2142,13 +2158,13 @@
       "copyTitle": "Copying the existing budget"
     },
     "pdf": {
-      "back": "Back to the budget",
       "kind": "PDF type",
       "general": "General PDF",
       "detailed": "Detailed PDF",
       "draftHint": "Draft: it carries the “BORRADOR” (draft) mark until it is issued",
       "issuedHint": "What was sent to the client",
-      "download": "Download PDF"
+      "download": "Download PDF",
+      "title": "Budget PDF"
     },
     "approval": {
       "title": "Site changes and the client's approval",
@@ -2493,7 +2509,7 @@
       "validatedBy": "Validated by",
       "actions": "Actions",
       "view": "View",
-      "healthRestricted": "Health data: admins and managers only",
+      "healthRestricted": "Health data: admins and technicians only",
       "upload": "Upload PDF",
       "newVersion": "New version",
       "validate": "Validate",
@@ -2616,14 +2632,13 @@
       "other": "another field"
     },
     "companies": {
-      "eyebrow": "Network · Subcontractors",
-      "title": "Subcontractor companies",
+      "title": "Companies",
       "intro": "Coordination of business activities (RD 171/2004) and the subcontracting register (Ley 32/2006).",
       "exportDossier": "Export CAE dossier",
       "register": "Register company",
       "kpis": {
         "label": "Summary",
-        "companies": "Companies",
+        "companies": "Companies with CAE",
         "apta": "{count} cleared",
         "pendiente": "{count} pending",
         "bloqueada": "{count} blocked",
@@ -2688,15 +2703,13 @@
       }
     },
     "company": {
-      "back": "← Companies",
       "dossier": "CAE dossier",
       "edit": "Edit details",
       "meta": {
         "taxId": "CIF",
         "nif": "NIF",
         "trades": "Trade",
-        "rea": "REA",
-        "kind": "Type"
+        "rea": "REA"
       },
       "banner": {
         "title": "Site access blocked since {date}",
@@ -2961,7 +2974,6 @@
       "saving": "Saving…"
     },
     "workers": {
-      "eyebrow": "Subcontractors",
       "title": "Workers",
       "intro": "The subcontractors' staff and their site access, worked out from their documents and their company's.",
       "checkAccess": "Check access (DNI/TPC)",
@@ -3060,7 +3072,8 @@
         "ppeHint": "RD 773/1997. The signed receipt is uploaded as a document.",
         "roles": "Roles",
         "roleNeeds": "needs {document}",
-        "saving": "Saving…"
+        "saving": "Saving…",
+        "cancel": "Cancel"
       },
       "documents": {
         "title": "Documents",
@@ -3078,7 +3091,7 @@
   },
   "purchasing": {
     "status": {
-      "pending": "Pending",
+      "pending": "Order in progress",
       "ordered": "Ordered",
       "confirmed": "Confirmed",
       "in_transit": "In transit",
@@ -3205,7 +3218,7 @@
       "registerInvoice": "Record invoice",
       "documents": {
         "title": "Documents",
-        "add": "+ Add document",
+        "add": "Add document",
         "none": "No documents yet.",
         "titleLabel": "Name",
         "titlePlaceholder": "Signed contract, annex, offer…",
@@ -3221,12 +3234,12 @@
         "version": "v{version}",
         "newVersion": "New version",
         "versionOf": "New version of {title}",
-        "remove": "Remove",
-        "removeOf": "Remove {title}",
+        "remove": "Delete",
+        "removeOf": "Delete {title}",
         "removeDialog": {
-          "title": "Remove the document “{title}” from the order?",
-          "description": "It goes with all its versions and no longer shows on the order. An administrator can restore it from Deleted items.",
-          "confirm": "Remove document"
+          "title": "Delete the document “{title}” from the order?",
+          "description": "It is deleted with all its versions and no longer shows on the order. An administrator can restore it from Deleted items.",
+          "confirm": "Delete document"
         },
         "hint": "Each document keeps its versions; invoices and their proofs of payment are on each invoice."
       },
@@ -3277,12 +3290,12 @@
       "invoiceRestored": "{number} restored",
       "invoiceFileAdded": "New PDF version of {number} (v{version})",
       "paymentAdded": "Payment of {amount} € on {number}",
-      "paymentDeleted": "Payment of {amount} € on {number} removed",
+      "paymentDeleted": "Payment of {amount} € on {number} deleted",
       "paymentRestored": "Payment of {amount} € on {number} restored",
       "milestones": "{count, plural, =0 {Payment milestones removed} one {Payment milestones: # milestone} other {Payment milestones: # milestones}}",
       "documentAdded": "Document added: {title}",
       "documentVersionAdded": "New version of {title} (v{version})",
-      "documentRemoved": "Document removed: {title}",
+      "documentRemoved": "Document deleted: {title}",
       "documentRestored": "Document restored: {title}",
       "request": {
         "approved": "Approved",
@@ -3296,7 +3309,7 @@
       "other": "Change recorded"
     },
     "form": {
-      "numbered": "{ref} · will be numbered {number}",
+      "numbered": "It will be {number}",
       "newTitle": "New order",
       "editTitle": "Edit order",
       "intro": "A material order or a subcontract, with its amount split across the budget's lines.",
@@ -3395,7 +3408,7 @@
       "invalid_state": "The order is no longer in that status. Reload the page.",
       "not_found": "The order wasn't found.",
       "idempotency_key_reused": "This was already submitted with different details. Reload the page and check whether it was saved before sending it again.",
-      "forbidden": "Only admins and managers can make changes.",
+      "forbidden": "Only admins and technicians can make changes.",
       "project_not_found": "Project not found.",
       "no_budget": "There is no accepted budget yet.",
       "missing_file": "Choose a PDF file.",
@@ -3425,9 +3438,8 @@
       "ai_limit_reached": "The monthly AI limit has been reached. Fill in the data by hand."
     },
     "flow": {
-      "eyebrow": "Purchasing · all sites",
-      "title": "Purchases",
-      "description": "Every purchase in one list, at its stage: quote request, offer received, order in progress and order. The site engineer approves the offer to contract.",
+      "title": "Quotes and orders",
+      "description": "Every purchase in one list, at its stage: quote request, offer received, order in progress and order placed. The technician approves the offer to contract.",
       "projectDescription": "This project's quote requests, offers and orders, each at its stage. A quote request is started in Purchasing, in the menu.",
       "table": "Purchases",
       "cards": "Purchases",
@@ -3437,7 +3449,7 @@
         "requested": "Requested",
         "offer_received": "Offer received",
         "order_pending": "Order in progress",
-        "ordered": "Ordered",
+        "ordered": "Order placed",
         "cancelled": "Cancelled"
       },
       "columns": {
@@ -3477,13 +3489,13 @@
         "Days late"
       ],
       "csvName": "purchases-{date}.csv",
-      "footnote": "A quote request stays here until the site engineer approves one of its offers; its order then takes its place, «Order in progress» until Administration formalises it. An order made by hand, without a request, starts at the order stage. The amount is the latest offer received or the order's.",
+      "footnote": "A quote request stays here until the technician approves one of its offers; its order then takes its place, «Order in progress» until Administration formalises it. From then on it shows the order's own status. An order made by hand, without a request, starts at the order stage. The amount is the latest offer received or the order's.",
       "newQuotePage": {
-        "eyebrow": "Purchasing",
         "title": "New quote request",
         "description": "A request for an offer to a supplier or subcontractor, with its PDF and e-mails. Pick the site above.",
         "pickObra": "Pick a site to create the request."
-      }
+      },
+      "projectTitle": "Purchasing"
     },
     "progress": {
       "to_contract": "To contract",
@@ -3564,16 +3576,16 @@
       "gap": "The milestones add up to {sum} and the order is {total}: make them match the order.",
       "conceptOf": "Milestone {n} name",
       "amountOf": "Milestone {n} amount",
-      "removeOf": "Remove milestone {n}",
-      "remove": "Remove",
-      "add": "+ Add milestone",
+      "removeOf": "Delete milestone {n}",
+      "remove": "Delete",
+      "add": "Add milestone",
       "locked": "Invoiced",
       "editHint": "Invoiced milestones can't change. They must add up to the order's amount ({total}). Without milestones, invoices are recorded freely.",
       "noInvoice": "No invoice"
     },
     "orderInvoices": {
       "title": "The order's invoices",
-      "register": "+ Record invoice",
+      "register": "Record invoice",
       "none": "No invoices for this order yet.",
       "number": "Invoice",
       "milestone": "Milestone",
@@ -3583,7 +3595,6 @@
       "state": "Status"
     },
     "invoices": {
-      "eyebrow": "Purchasing · all projects",
       "title": "Invoices",
       "description": "Suppliers' invoices from every project. What is recorded here shows on the project and its line item.",
       "new": "Record invoice",
@@ -3627,7 +3638,6 @@
       "noMatch": "No invoice matches these filters."
     },
     "payments": {
-      "eyebrow": "Management · all projects",
       "title": "Payments",
       "description": "What falls due each week, and the company's recorded payments.",
       "forecastTitle": "Payment forecast · next 30 days",
@@ -3700,12 +3710,12 @@
       "payments": {
         "title": "Payments",
         "none": "No payments yet.",
-        "remove": "Remove",
-        "removeOf": "Remove the payment of {date}",
+        "remove": "Delete",
+        "removeOf": "Delete the payment of {date}",
         "removeDialog": {
-          "title": "Remove the payment of {amount} on {date}?",
+          "title": "Delete the payment of {amount} on {date}?",
           "description": "It is a payment of invoice {invoice} from {supplier}. It leaves the lists and totals, and the invoice owes that amount again. An administrator can restore it from Deleted items.",
-          "confirm": "Remove payment"
+          "confirm": "Delete payment"
         }
       },
       "payForm": {
@@ -3728,8 +3738,8 @@
       "files": {
         "title": "Documents",
         "none": "No PDF yet.",
-        "newVersion": "+ New version",
-        "upload": "+ Upload PDF",
+        "newVersion": "New version",
+        "upload": "Upload PDF",
         "current": "v{version} · current",
         "version": "v{version}",
         "replaced": "replaced",
@@ -3819,7 +3829,6 @@
       "readDone": "Data proposed by the automatic reading: check all of it before saving. What the PDF doesn't say is left as it was."
     },
     "suppliers": {
-      "eyebrow": "Purchasing · all sites",
       "title": "Suppliers",
       "description": "Every company as a supplier: what was contracted across the sites, invoiced, paid, what is owed and how its documentation stands. Administration registers the companies and keeps their documents; the sites only link them.",
       "search": "Supplier name, tax ID or code",
@@ -3853,7 +3862,6 @@
         "noOrders": "no orders"
       },
       "detail": {
-        "eyebrow": "Purchasing · supplier",
         "ficha": "Profile in Subcontractors",
         "noInvoices": "No invoices from it yet.",
         "payments": "Payments",
@@ -3906,7 +3914,8 @@
         "vat": "VAT",
         "retention": "Guarantee retention",
         "noRetention": "No retention",
-        "noTerms": "No orders yet"
+        "noTerms": "No orders yet",
+        "notSet": "Not set"
       },
       "contracts": {
         "title": "Contracts by budget line",
@@ -4072,7 +4081,7 @@
     },
     "quotes": {
       "status": {
-        "pending": "Pending",
+        "pending": "Requested",
         "offer_received": "Offer received",
         "cancelled": "Cancelled"
       },
@@ -4153,7 +4162,6 @@
         "cancelled": "Request cancelled"
       },
       "detail": {
-        "back": "Quote requests",
         "eyebrow": "Quote request · {ref}",
         "summary": "{supplier} · requested on {date}",
         "incomplete": "Saved with incomplete documents.",
@@ -4172,12 +4180,14 @@
         "cancelOffer": {
           "title": "Cancel offer {code}?",
           "description": "It is kept with its documents and its code, which is never used again.",
-          "confirm": "Cancel offer"
+          "confirm": "Cancel offer",
+          "keep": "Keep offer"
         },
         "cancelQuote": {
           "title": "Cancel the request?",
           "description": "It is kept with its documents and history.",
-          "confirm": "Cancel request"
+          "confirm": "Cancel request",
+          "keep": "Keep request"
         },
         "approve": {
           "title": "Approve offer {code}?",
@@ -4192,7 +4202,7 @@
         "chapter": "Chapter {code}",
         "chapterApproved": "· has an approved offer",
         "approve": "Approve offer",
-        "footnote": "Approving creates the order as “Order being processed” for Administration. Nothing is generated or sent to the supplier from here."
+        "footnote": "Approving creates the order as «Order in progress» for Administration. Nothing is generated or sent to the supplier from here."
       }
     }
   },
@@ -4202,12 +4212,13 @@
   "obraPicker": {
     "label": "Site",
     "search": "Find a site by code, client or address",
-    "placeholder": "Change site: code, client or address",
+    "placeholder": "Switch project…",
     "results": "Sites",
     "noMatch": "No site matches.",
     "current": "current site",
     "count": "{count, plural, =0 {No site} one {# site} other {# sites}}",
-    "change": "Change site"
+    "change": "Change site",
+    "pick": "Pick a project…"
   },
   "budgetsOverview": {
     "pill": {
@@ -4217,7 +4228,6 @@
     }
   },
   "deletedPage": {
-    "eyebrow": "Administration",
     "title": "Deleted items",
     "intro": "Nothing a user deletes is erased: it is kept, with who deleted it and when. Here you can see it and bring it back.",
     "listTitle": "Deleted",
@@ -4324,7 +4334,8 @@
       "invalid_email": "Enter a valid email.",
       "forbidden": "Only admins can change these details.",
       "generic": "It couldn't be saved. Please try again."
-    }
+    },
+    "cancel": "Cancel"
   },
   "errorPages": {
     "error": {
@@ -4363,7 +4374,7 @@
       "handover": "Handed over on {date} ({source})",
       "source": {
         "acta": "H9 acta",
-        "payment": "H9 payment",
+        "payment": "H9 collection",
         "planned": "planned handover date"
       },
       "noDate": "No handover date",
@@ -4380,8 +4391,8 @@
     "list": {
       "title": "Claims",
       "filter": "Show",
-      "open": "Open ({count})",
-      "all": "All ({count})",
+      "open": "Open",
+      "all": "All",
       "sent": "Sent on {date}",
       "visit": "Visit on {date}",
       "photos": "{count, plural, one {# photo} other {# photos}}",
@@ -4415,7 +4426,7 @@
       "cancelled": "Cancelled"
     },
     "claim": {
-      "label": "{ref} · Warranty",
+      "label": "Warranty claim",
       "title": "What the client tells us",
       "sentBy": "Sent by {name} on {date}",
       "client": "the client",
@@ -4469,9 +4480,8 @@
   },
   "sales": {
     "invoiceable": {
-      "eyebrow": "Sales",
       "title": "Invoices and collections",
-      "description": "Milestones to invoice, every project: those the technician marked «Milestone reached — request invoice». The invoice and the payments are recorded on the milestone's page.",
+      "description": "Milestones to invoice, every project: those the technician marked «Milestone reached — request invoice». The invoice and the collections are recorded on the milestone's page.",
       "count": "{count, plural, one {# milestone to invoice} other {# milestones to invoice}}",
       "none": "No milestones to invoice.",
       "obra": "Project",
@@ -4480,13 +4490,13 @@
       "amount": "Amount",
       "metOn": "On the list",
       "state": "Status",
-      "footnote": "A milestone on the list neither creates nor sends the invoice: Administration issues it and records it with its number, date and PDF. Payments, partial or not, with their proof.",
+      "footnote": "A milestone on the list neither creates nor sends the invoice: Administration issues it and records it with its number, date and PDF. Collections, partial or not, with their proof.",
       "source": {
         "chapters": "{date} · its last chapter finished",
         "manual": "{date} · {name}",
         "signing": "{date} · contract signed"
       },
-      "allObras": "← All projects",
+      "allObras": "All",
       "openTab": "Open the project's Sales tab",
       "noHitos": "This project has no payment milestones.",
       "withdrawnTitle": "{count, plural, one {# milestone put back to «Pending»} other {# milestones put back to «Pending»}}",
@@ -4495,7 +4505,8 @@
       "seen": "Seen",
       "process": "Process invoice",
       "view": "View milestone",
-      "action": "Action"
+      "action": "Action",
+      "list": "Milestones to invoice and collections"
     }
   },
   "remittances": {
@@ -4532,10 +4543,11 @@
       "change": "Change account",
       "save": "Save account",
       "history": "{count, plural, one {# previous account} other {# previous accounts}}",
-      "replaced": "replaced on {date}"
+      "replaced": "replaced on {date}",
+      "add": "Add account",
+      "cancel": "Cancel"
     },
     "list": {
-      "eyebrow": "Management",
       "title": "Remittances",
       "description": "SEPA transfer files to import in online banking. Generating a remittance pays nothing: each transfer is confirmed once the bank executes it.",
       "new": "New remittance",
@@ -4545,7 +4557,6 @@
       "done": "Confirmed",
       "hint": "Amounts",
       "form": {
-        "eyebrow": "Purchasing · Remittances",
         "title": "New remittance",
         "description": "Tick the approved invoices you want to pay, from any project. Each goes for what it owes now.",
         "none": "No invoices with an amount owed.",
@@ -4562,10 +4573,10 @@
         "total": "{count, plural, one {# invoice} other {# invoices}}",
         "generate": "Generate remittance",
         "generating": "Generating…",
-        "hint": "SEPA pain.001.001.03 format. The authorised person imports it and approves the transfers in the bank."
+        "hint": "SEPA pain.001.001.03 format. The authorised person imports it and approves the transfers in the bank.",
+        "cancel": "Cancel"
       },
       "detail": {
-        "back": "Remittances",
         "summary": "Execution {date} · {name} · {iban} · {amount}",
         "download": "Download XML",
         "notPaid": "No invoice is taken as paid by generating or importing this file. Confirm each transfer once the bank has executed it.",
@@ -4581,12 +4592,12 @@
         "proof": "Bank proof (PDF)",
         "note": "Note",
         "executed": "Executed by the bank",
-        "rejected": "Rejected"
+        "rejected": "Rejected",
+        "eyebrow": "Remittance"
       }
     }
   },
   "customers": {
-    "eyebrow": "Sales",
     "title": "Customers",
     "description": "The people (or companies) buying each home: the record estimates, contracts and invoices name. Each customer may have their app account.",
     "new": "New customer",
@@ -4607,7 +4618,7 @@
     "projectsHint": "Chosen on each project's General tab.",
     "form": {
       "newTitle": "New customer",
-      "editTitle": "Edit {code}",
+      "editTitle": "Edit customer",
       "dataTitle": "Customer details",
       "edit": "Edit details",
       "firstName": "First name (or company name)",
@@ -4623,7 +4634,8 @@
       "province": "Province",
       "create": "Create customer",
       "save": "Save",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "intro": "The details its estimates, contracts and invoices name."
     },
     "files": {
       "title": "Customer documents",
@@ -4697,6 +4709,7 @@
       "invalid_active": "The account's status couldn't be changed.",
       "not_found": "Not found.",
       "forbidden": "You don't have permission to do that."
-    }
+    },
+    "list": "List of customers"
   }
 }

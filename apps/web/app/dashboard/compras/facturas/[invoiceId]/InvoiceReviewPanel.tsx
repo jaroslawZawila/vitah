@@ -7,19 +7,19 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { PurchaseInvoiceApproval } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Field } from "@/components/ui/field";
+import { Field, FormActions } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
+import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 import { reviewInvoiceAction } from "../../../../actions/remittances";
 import FormError from "../../../components/FormError";
 
-export const APPROVAL_BADGE: Record<PurchaseInvoiceApproval, "yel" | "good" | "destructive"> = {
-  pending_review: "yel",
-  approved: "good",
-  incident: "destructive",
+const APPROVAL_TONE: Record<PurchaseInvoiceApproval, StatusTone> = {
+  pending_review: "attention",
+  approved: "done",
+  incident: "blocked",
 };
 
 export default function InvoiceReviewPanel({
@@ -55,7 +55,7 @@ export default function InvoiceReviewPanel({
     <Card className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2>{t("title")}</h2>
-        <Badge variant={APPROVAL_BADGE[status]}>{t(`status.${status}`)}</Badge>
+        <StatusPill tone={APPROVAL_TONE[status]}>{t(`status.${status}`)}</StatusPill>
       </div>
       <p className="text-sm text-muted-foreground">{t("question")}</p>
       {canReview && (
@@ -67,10 +67,10 @@ export default function InvoiceReviewPanel({
             </Field>
           )}
           <FormError namespace="purchasing.errors" error={error} />
-          <div className="flex flex-col gap-2 sm:flex-row">
-            {status !== "approved" && (
-              <Button disabled={pending} onClick={() => decide("approve")}>
-                {t("approve")}
+          <FormActions>
+            {status !== "pending_review" && (
+              <Button variant="ghost" disabled={pending} onClick={() => decide("reopen")}>
+                {t("reopen")}
               </Button>
             )}
             {status !== "incident" && (
@@ -78,12 +78,12 @@ export default function InvoiceReviewPanel({
                 {t("incident")}
               </Button>
             )}
-            {status !== "pending_review" && (
-              <Button variant="ghost" disabled={pending} onClick={() => decide("reopen")}>
-                {t("reopen")}
+            {status !== "approved" && (
+              <Button disabled={pending} onClick={() => decide("approve")}>
+                {t("approve")}
               </Button>
             )}
-          </div>
+          </FormActions>
         </div>
       )}
       <p className="text-meta text-muted-foreground">{t("hint")}</p>

@@ -3,10 +3,10 @@
 import { useId, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { MfaEnrolment, MfaStatus } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldDescription, FormActions, FormMessage } from "@/components/ui/field";
+import { StatusPill } from "@/components/ui/status-pill";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import FormError from "./FormError";
@@ -248,7 +248,7 @@ export default function TwoStepDialog({
     body = (
       <>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="good">{t("on.status")}</Badge>
+          <StatusPill tone="done">{t("on.status")}</StatusPill>
           <span className="text-muted-foreground">{t("on.codesLeft", { count: status.recoveryCodesLeft })}</span>
         </div>
         <FormActions>
@@ -265,7 +265,7 @@ export default function TwoStepDialog({
     body = (
       <>
         <div className="flex flex-col gap-2">
-          <Badge variant="outline">{t("off.status")}</Badge>
+          <StatusPill tone="idle">{t("off.status")}</StatusPill>
           <p>{t("off.intro")}</p>
         </div>
         {errorLine}

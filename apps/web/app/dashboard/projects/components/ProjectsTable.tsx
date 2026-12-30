@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { obraFilterOf, type ObraFilter, type ObraStage } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
+import type { ObraStage } from "@repo/core/contract";
+import { StatusPill } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useFormat } from "@/lib/format";
 import { budgetHref } from "../[id]/components/budget/links";
-import { obraHref, StagePill } from "../[id]/components/construction/ObraFrame";
+import { obraHref } from "../[id]/components/construction/links";
+import StagePill from "./StagePill";
 import type { ProjectRow } from "../project-list";
 import BudgetPill from "./budgets/BudgetPill";
 import { AttentionPill, AttentionText, ProgressFigure, SchedulePill } from "./ProjectSignals";
@@ -17,19 +18,13 @@ import { touchLink } from "../../components/touch";
 
 const projectHref = (id: string) => `/dashboard/projects/${id}`;
 
-const OBRA_VARIANT: Record<Exclude<ObraFilter, "all">, "outline" | "default" | "good"> = {
-  not_started: "outline",
-  execution: "default",
-  finished: "good",
-};
-
 const pillLinkClass =
   "inline-flex items-center rounded-full transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11";
 
 /** Presentational: the budget's pill, or the AI's failed first draft (else it would read as no budget at all). */
 function ProjectBudgetPill({ budget }: { budget: ProjectRow["budget"] }) {
   const t = useTranslations("budgetsOverview.pill");
-  if (!budget.revision && budget.generation?.status === "failed") return <Badge variant="destructive">{t("failed")}</Badge>;
+  if (!budget.revision && budget.generation?.status === "failed") return <StatusPill tone="blocked">{t("failed")}</StatusPill>;
   return <BudgetPill item={budget} />;
 }
 
@@ -76,7 +71,7 @@ export default function ProjectsTable({ rows }: { rows: ProjectRow[] }) {
                       <ProjectBudgetPill budget={row.budget} />
                     </Link>
                     <Link href={obraHref(row.id)} className={pillLinkClass}>
-                      <StagePill stage={row.obraStage as ObraStage} variant={OBRA_VARIANT[obraFilterOf(row.obraStage)]} />
+                      <StagePill stage={row.obraStage as ObraStage} />
                     </Link>
                   </span>
                 </TableCell>
@@ -111,7 +106,7 @@ export default function ProjectsTable({ rows }: { rows: ProjectRow[] }) {
               <span className="text-meta text-muted-foreground">{client(row)}</span>
               <span className="flex flex-wrap items-center gap-1.5">
                 <ProjectBudgetPill budget={row.budget} />
-                <StagePill stage={row.obraStage as ObraStage} variant={OBRA_VARIANT[obraFilterOf(row.obraStage)]} />
+                <StagePill stage={row.obraStage as ObraStage} />
                 {row.schedule && <SchedulePill schedule={row.schedule} />}
                 {row.progressPct !== null && <ProgressFigure pct={row.progressPct} className="ml-1" />}
               </span>

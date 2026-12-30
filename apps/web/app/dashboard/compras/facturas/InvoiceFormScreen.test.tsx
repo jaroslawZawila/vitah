@@ -141,6 +141,15 @@ describe("InvoiceFormScreen", () => {
     expect(created().data).not.toHaveProperty("dueOn");
   });
 
+  it("can be left before an order is picked, and from its summary once one is", () => {
+    const { unmount } = renderScreen({ form: { ...invoiceForm, order: null } });
+    expect(screen.getByRole("link", { name: "Cancelar" })).toHaveAttribute("href", "/dashboard/compras/facturas");
+    unmount();
+    renderScreen();
+    expect(screen.getAllByRole("link", { name: "Cancelar" })).toHaveLength(1);
+    expect(summary().getByRole("link", { name: "Cancelar" })).toHaveAttribute("href", "/dashboard/compras/facturas");
+  });
+
   it("picks another order by reloading on it", async () => {
     renderScreen();
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Proveedor" }), "sup-soc");

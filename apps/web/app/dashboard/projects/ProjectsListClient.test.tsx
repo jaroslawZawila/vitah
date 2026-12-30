@@ -79,7 +79,8 @@ describe("ProjectsListClient", () => {
   it("lists projects with their address, client, dates, budget and obra", () => {
     renderList();
 
-    expect(screen.getByText("Todos (3)", { selector: "span" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Proyectos" })).toBeInTheDocument();
+    expect(screen.getByText("3 proyectos")).toBeInTheDocument();
     const [, first, second, third] = screen.getAllByRole("row");
     expect(within(first!).getByText("VTH-1")).toBeInTheDocument();
     expect(within(first!).getByText("Calle Mayor 1, Santander")).toBeInTheDocument();
@@ -234,12 +235,12 @@ describe("ProjectsListClient", () => {
   it("links to the new-project flow", () => {
     renderList();
 
-    expect(screen.getByRole("link", { name: "+ Nuevo Proyecto" })).toHaveAttribute("href", "/dashboard/projects/new");
+    expect(screen.getByRole("link", { name: "Nuevo proyecto" })).toHaveAttribute("href", "/dashboard/projects/new");
   });
 
   it("hides the new-project flow from viewers", () => {
     renderList(projects, false);
 
-    expect(screen.queryByRole("link", { name: "+ Nuevo Proyecto" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Nuevo proyecto" })).not.toBeInTheDocument();
   });
 });

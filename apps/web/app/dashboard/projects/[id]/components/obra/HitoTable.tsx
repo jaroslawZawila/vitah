@@ -15,7 +15,7 @@ import { useVatLabel } from "../../../../components/vat-basis";
 /** A small outlined tag in the chapters column. */
 const TAG = "inline-flex items-center gap-1.5 rounded-full border bg-card px-2 py-0.5 text-xs whitespace-nowrap";
 
-const COLUMNS = "44px minmax(200px, 1fr) 48px 120px 210px minmax(120px, 0.6fr) 120px 120px";
+const COLUMNS = "44px minmax(200px, 1fr) 48px 120px 240px minmax(90px, 0.6fr) 120px 120px";
 
 /** What the views need besides the hitos: their links, and the técnico's selector (omitted: read only). */
 export type HitoViewProps = {

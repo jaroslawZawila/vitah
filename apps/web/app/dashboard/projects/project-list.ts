@@ -18,7 +18,7 @@ import {
   type ObraFilter,
   type ProjectSignals,
 } from "@repo/core/contract";
-import { matchesObra, projectObraOption, type ObraOption } from "./components/obra-options";
+import { obraMatcher, type ObraOption } from "./components/obra-options";
 
 export type ProjectRow = ObraOption &
   ProjectSignals & {
@@ -45,7 +45,10 @@ export function toProjectRows(
   } & ProjectSignals)[],
 ): ProjectRow[] {
   return projects.map((p) => ({
-    ...projectObraOption(p),
+    id: p.id,
+    ref: p.ref,
+    address: p.address,
+    clientName: p.client ? (p.client.name ?? p.client.email) : null,
     startDate: p.startDate,
     completionDate: p.completionDate,
     obraStage: p.obraStage,
@@ -72,7 +75,7 @@ function tally<K extends string>(keys: readonly ("all" | K)[], rows: ProjectRow[
  * Atención filter on, the most urgent first (core's `byUrgency`); else in the list's own order.
  */
 export function filterProjects(rows: ProjectRow[], { budget, obra, attention, query }: ProjectFilters) {
-  const searched = rows.filter((row) => matchesObra(row, query));
+  const searched = rows.filter(obraMatcher(query));
   const byBudget = (row: ProjectRow) => budget === "all" || budgetOf(row) === budget;
   const byObra = (row: ProjectRow) => obra === "all" || obraOf(row) === obra;
   const byAttention = (row: ProjectRow) => matchesAttention(attention, row);

@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Plus } from "lucide-react";
 import { MAX_MILESTONES, type OrderInvoicing, type PurchaseOrderDetail } from "@repo/core/contract";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
+import { FormActions } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
@@ -216,6 +218,7 @@ export function MilestonesCard({
                 size="sm"
                 onClick={() => setRows((current) => current && [...current, { concept: "", amount: f.decimal(Math.max(0, amountCents - sum) / 100), locked: false }])}
               >
+                <Plus aria-hidden />
                 {t("add")}
               </Button>
             )}
@@ -227,14 +230,14 @@ export function MilestonesCard({
           <div className="px-[18px] empty:hidden">
             <FormError namespace="purchasing.errors" error={error} />
           </div>
-          <div className="flex flex-wrap justify-end gap-2 px-[18px]">
+          <FormActions className="px-[18px]">
             <Button type="button" variant="outline" onClick={() => setRows(null)}>
               {t("cancel")}
             </Button>
             <Button type="submit" disabled={pending || !valid}>
               {pending ? t("saving") : t("save")}
             </Button>
-          </div>
+          </FormActions>
         </form>
       )}
       {(milestones.length > 0 || order.invoices.length > 0) && rows === null && <InvoicingFoot invoicing={order.invoicing} className="gap-x-6 gap-y-1.5 border-t px-[18px] py-3 text-sm" />}
@@ -254,7 +257,8 @@ export function OrderInvoices({ order, registerHref }: { order: PurchaseOrderDet
           {t("title")} <span className="num text-[16px] text-muted-foreground">{order.invoices.length}</span>
         </h2>
         {registerHref && (
-          <Link href={registerHref} className={cn("text-sm font-semibold text-brand-ink hover:text-primary", touchLink)}>
+          <Link href={registerHref} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Plus aria-hidden />
             {t("register")}
           </Link>
         )}

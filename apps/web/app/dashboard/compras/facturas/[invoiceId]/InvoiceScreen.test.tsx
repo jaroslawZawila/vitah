@@ -124,20 +124,20 @@ describe("InvoiceScreen", () => {
   it("takes a payment back, adds a version of the PDF and deletes the invoice", async () => {
     renderScreen();
     // The phone's card and the table's row each offer it.
-    await userEvent.click(screen.getAllByRole("button", { name: "Quitar el pago del 15 oct 2026" })[0]!);
+    await userEvent.click(screen.getAllByRole("button", { name: "Eliminar el pago del 15 oct 2026" })[0]!);
     // Each confirmation names the record and says what happens: it leaves the lists and totals, an admin can restore it.
-    let dialog = within(await screen.findByRole("alertdialog", { name: /^¿Quitar el pago de 15\.000,00\s€ del 15 oct 2026\?$/ }));
+    let dialog = within(await screen.findByRole("alertdialog", { name: /^¿Eliminar el pago de 15\.000,00\s€ del 15 oct 2026\?$/ }));
     expect(
       dialog.getByText(/^Es un pago de la factura MSN-2026\/148 de Montajes Steel Norte S\.L\.\. .*la factura vuelve a deber ese importe\. Un administrador puede restaurarlo desde Elementos eliminados\.$/),
     ).toBeInTheDocument();
     expect(actions.deletePaymentAction).not.toHaveBeenCalled();
-    await userEvent.click(dialog.getByRole("button", { name: "Quitar pago" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Eliminar pago" }));
     expect(actions.deletePaymentAction).toHaveBeenCalledWith("pay-1");
     // Its button is disabled while the action runs.
-    await waitFor(() => expect(screen.getAllByRole("button", { name: "Quitar el pago del 15 oct 2026" })[0]).toBeEnabled());
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Eliminar el pago del 15 oct 2026" })[0]).toBeEnabled());
 
-    await userEvent.click(screen.getByRole("button", { name: "+ Nueva versión" }));
-    const upload = within(screen.getByRole("form", { name: "+ Nueva versión" }));
+    await userEvent.click(screen.getByRole("button", { name: "Nueva versión" }));
+    const upload = within(screen.getByRole("form", { name: "Nueva versión" }));
     const pdf = new File(["%PDF"], "v3.pdf", { type: "application/pdf" });
     await userEvent.upload(upload.getByLabelText("Elegir archivo"), pdf);
     await userEvent.type(upload.getByLabelText("Motivo (opcional)"), "Importe corregido");
@@ -145,7 +145,7 @@ describe("InvoiceScreen", () => {
     const form = vi.mocked(actions.addInvoiceFileAction).mock.calls[0]?.[1] as FormData;
     expect([form.get("file"), form.get("note")]).toEqual([pdf, "Importe corregido"]);
     // The form closes once the version is in.
-    await waitFor(() => expect(screen.queryByRole("form", { name: "+ Nueva versión" })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("form", { name: "Nueva versión" })).not.toBeInTheDocument());
 
     await userEvent.click(screen.getByRole("button", { name: "Eliminar" }));
     dialog = within(await screen.findByRole("alertdialog", { name: "¿Eliminar la factura MSN-2026/148 de Montajes Steel Norte S.L.?" }));

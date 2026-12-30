@@ -7,11 +7,12 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 import type { RemittanceListItem } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { StatusPill } from "@/components/ui/status-pill";
 import { useFormat } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import PageHeader from "../../components/PageHeader";
 import { touchLink } from "../../components/touch";
 import { useVatLabel } from "../../components/vat-basis";
 import { NEW_REMITTANCE_HREF, remittanceHref } from "../../projects/[id]/components/purchasing/links";
@@ -28,19 +29,18 @@ export default function RemittancesScreen({
   const vat = useVatLabel();
   return (
     <div className="flex flex-col gap-[18px]">
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div className="min-w-0">
-          <span className="eyebrow">{t("eyebrow")}</span>
-          <h1 className="mt-1.5">{t("title")}</h1>
-          <p className="mt-1 max-w-[640px] text-sm text-muted-foreground">{t("description")}</p>
-        </div>
-        {canWrite && (
-          <Link href={NEW_REMITTANCE_HREF} className={cn(buttonVariants(), "w-full sm:w-auto")}>
-            <Plus aria-hidden />
-            {t("new")}
-          </Link>
-        )}
-      </header>
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          canWrite && (
+            <Link href={NEW_REMITTANCE_HREF} className={cn(buttonVariants(), "max-sm:w-full")}>
+              <Plus aria-hidden />
+              {t("new")}
+            </Link>
+          )
+        }
+      />
       <Card className="flex flex-col gap-2">
         {remittances.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("none")}</p>
@@ -69,9 +69,9 @@ export default function RemittancesScreen({
                 </span>
                 <span className="flex items-center gap-3">
                   <span className="num">{f.money(r.amountCents)}</span>
-                  <Badge variant={r.pending > 0 ? "yel" : "good"}>
+                  <StatusPill tone={r.pending > 0 ? "attention" : "done"}>
                     {r.pending > 0 ? t("pending", { count: r.pending }) : t("done")}
-                  </Badge>
+                  </StatusPill>
                 </span>
               </li>
             ))}

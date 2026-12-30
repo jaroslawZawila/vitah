@@ -5,6 +5,7 @@
 // UploadPhotos). The views in ../../../components/construction take props only.
 
 import { useState } from "react";
+import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ConstructionControl, ControlChapterDetail } from "@repo/core/contract";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,8 @@ import { cardTop } from "../../../components/construction/classes";
 import { ChapterPhotos, CostCard, DatesCard, LineProgressCard, MilestoneCard } from "../../../components/construction/ChapterViews";
 import { HistoryTable } from "../../../components/construction/History";
 import { IssueCard } from "../../../components/construction/IssueViews";
-import { obraHref, StageEyebrow } from "../../../components/construction/ObraFrame";
+import PageHeader from "../../../../../components/PageHeader";
+import { obraHref } from "../../../components/construction/links";
 import LateDeliveriesBanner from "../../../components/construction/LateDeliveriesBanner";
 import { ChapterStatePill } from "../../../components/construction/pills";
 import ChapterOrders from "../../../components/purchasing/ChapterOrders";
@@ -60,38 +62,40 @@ export default function ChapterScreen({
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <BackLink href={obraHref(projectId, "planning")} />
-
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <StageEyebrow label={milestone ? t("labelWithHito", { code: chapter.code, hito: milestone.code }) : t("label", { code: chapter.code })} />
+      <PageHeader
+        back={<BackLink href={obraHref(projectId, "planning")} />}
+        eyebrow={milestone ? t("labelWithHito", { code: chapter.code, hito: milestone.code }) : t("label", { code: chapter.code })}
+        title={chapter.name}
+        status={
+          <>
             <ChapterStatePill state={chapter.state} />
             <SchedulePill chapter={chapter} today={today} long />
-          </div>
-          <h1 className="mt-1.5">{chapter.name}</h1>
-        </div>
-        {canManage && (
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={() => setIssue("new")}>
-              {t("recordIssue")}
-            </Button>
-            <Button type="button" variant="outline" onClick={() => setPhotoOpen(true)}>
-              {t("uploadPhoto")}
-            </Button>
-            {chapter.state === "pending" && (
-              <Button type="button" onClick={() => open("start")}>
-                {t("start")}
+          </>
+        }
+        actions={
+          canManage && (
+            <>
+              <Button type="button" variant="outline" onClick={() => setIssue("new")}>
+                <Plus aria-hidden />
+                {t("recordIssue")}
               </Button>
-            )}
-            {chapter.state === "in_progress" && (
-              <Button type="button" onClick={() => open("finish")}>
-                {t("finish")}
+              <Button type="button" variant="outline" onClick={() => setPhotoOpen(true)}>
+                {t("uploadPhoto")}
               </Button>
-            )}
-          </div>
-        )}
-      </header>
+              {chapter.state === "pending" && (
+                <Button type="button" onClick={() => open("start")}>
+                  {t("start")}
+                </Button>
+              )}
+              {chapter.state === "in_progress" && (
+                <Button type="button" onClick={() => open("finish")}>
+                  {t("finish")}
+                </Button>
+              )}
+            </>
+          )
+        }
+      />
 
       <LateDeliveriesBanner
         orders={detail.orders.filter((o) => o.lateDays !== null)}
@@ -126,7 +130,8 @@ export default function ChapterScreen({
             <h2 id="chapter-issues">{t("issues")}</h2>
             {canManage && (
               <Button type="button" variant="outline" size="sm" onClick={() => setIssue("new")}>
-                + {t("addIssue")}
+                <Plus aria-hidden />
+                {t("addIssue")}
               </Button>
             )}
           </div>

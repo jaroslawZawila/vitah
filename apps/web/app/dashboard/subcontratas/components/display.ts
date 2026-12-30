@@ -7,36 +7,33 @@ import {
   type SubcontractorKind,
   type WorkerAccessStatus,
 } from "@repo/core/contract";
-import type { badgeVariants } from "@/components/ui/badge";
+import type { StatusTone } from "@/components/ui/status-pill";
 import type { CompanyTab } from "./company/tabs";
 import { useFormat } from "@/lib/format";
-import type { VariantProps } from "class-variance-authority";
 
 // Pure helpers shared by the Subcontratas views: badge tones, names, dates, URLs.
 
-type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>["variant"]>;
-
-export const DOC_STATE_VARIANT: Record<DocState, BadgeVariant> = {
-  missing: "yel",
-  requested: "yel",
-  uploaded: "info",
-  rejected: "destructive",
-  not_applicable: "outline",
-  validated: "good",
-  expiring: "warn",
-  expired: "destructive",
+export const DOC_STATE_TONE: Record<DocState, StatusTone> = {
+  missing: "attention",
+  requested: "attention",
+  uploaded: "attention",
+  rejected: "blocked",
+  not_applicable: "idle",
+  validated: "done",
+  expiring: "late",
+  expired: "blocked",
 };
 
-export const COMPANY_STATUS_VARIANT: Record<CompanyStatus, BadgeVariant> = {
-  apta: "good",
-  pendiente: "yel",
-  bloqueada: "destructive",
+export const COMPANY_STATUS_TONE: Record<CompanyStatus, StatusTone> = {
+  apta: "done",
+  pendiente: "attention",
+  bloqueada: "blocked",
 };
 
-export const ACCESS_VARIANT: Record<WorkerAccessStatus, BadgeVariant> = {
-  ok: "good",
-  pending: "yel",
-  blocked: "destructive",
+export const ACCESS_TONE: Record<WorkerAccessStatus, StatusTone> = {
+  ok: "done",
+  pending: "attention",
+  blocked: "blocked",
 };
 
 /** Calendar dates (YYYY-MM-DD) and timestamps as the portal writes them ("10 mar 2026"), "—" for none. */

@@ -10,7 +10,7 @@ import NewCompanyScreen from "./NewCompanyScreen";
 import { COMPANY_STEPS } from "./steps";
 
 const router = { push: vi.fn(), refresh: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
 vi.mock("../../../../actions/subcontractors", () => ({
   createSubcontractorAction: vi.fn(),
   uploadSubcontractorDocumentAction: vi.fn(),
@@ -98,6 +98,13 @@ describe("COMPANY_STEPS", () => {
 });
 
 describe("NewCompanyScreen", () => {
+  it("has one way back and a Cancelar, both to Empresas", () => {
+    renderScreen();
+    expect(screen.getByRole("heading", { level: 1, name: "Registrar empresa" })).toBeInTheDocument();
+    for (const name of ["← Volver a Empresas", "Cancelar"])
+      expect(screen.getByRole("link", { name })).toHaveAttribute("href", "/dashboard/subcontratas/empresas");
+  });
+
   it("registers the company with its obra and 'No aplica' in one call, then uploads each file on its own", async () => {
     renderScreen();
     await fillData();

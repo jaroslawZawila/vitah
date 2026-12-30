@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import {
   DOC_PILLARS,
   companyType,
@@ -10,15 +10,15 @@ import {
   type ProjectOption,
   type SubcontractorListItem,
 } from "@repo/core/contract";
+import { textMatcher } from "@repo/core/format";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { FilterBar, FilterSelect, SearchFilter, Segmented } from "../../../components/filters";
 import { touchLink, stretchedLink } from "../../../components/touch";
 import { CompanyStatusBadge, DocStateBadge } from "../Badges";
-import ToggleChip from "../fields/ToggleChip";
 import { companyHref } from "../display";
 
 export type CompanyFilter = {
@@ -32,12 +32,12 @@ export const NO_FILTER: CompanyFilter = { status: "all", query: "", trade: "", p
 
 /** The companies a filter keeps: by status, name or masked CIF, trade and obra. */
 export function filterCompanies(companies: SubcontractorListItem[], filter: CompanyFilter) {
-  const query = filter.query.trim().toLowerCase();
+  const matches = textMatcher(filter.query);
   return companies.filter(
     (c) =>
       // A material supplier has no CAE status: only under "all".
       (filter.status === "all" || (!c.suppliesOnly && c.status === filter.status)) &&
-      (!query || c.legalName.toLowerCase().includes(query) || c.taxIdMasked.toLowerCase().includes(query)) &&
+      matches(c.legalName, c.taxIdMasked) &&
       (!filter.trade || c.trades.includes(filter.trade)) &&
       (!filter.projectId || c.projectIds.includes(filter.projectId)),
   );
@@ -60,7 +60,7 @@ export default function CompaniesTable({
   const t = useTranslations("subcontractors.companies");
   const ts = useTranslations("subcontractors");
   const trades = [...new Set(companies.flatMap((c) => c.trades))].sort();
-  // Chips count everything else the filter keeps.
+  // Each status counts what the other filters keep.
   const counted = filterCompanies(companies, { ...filter, status: "all" });
   const rows = filterCompanies(companies, filter);
   const set = (patch: Partial<CompanyFilter>) => onFilterChange({ ...filter, ...patch });
@@ -77,55 +77,33 @@ export default function CompaniesTable({
         <h2 id="companies-title">{t("table.title")}</h2>
         <span className="text-meta text-muted-foreground">{t("table.hint")}</span>
       </div>
-      <div className="flex flex-wrap items-center gap-2.5">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("filters.status")}>
-          {STATUSES.map((status) => (
-            <ToggleChip key={status} tone="solid" on={filter.status === status} onToggle={() => set({ status })}>
-              {t(`filters.${status}`)}
-              <span className="num text-xs">
-                {status === "all" ? counted.length : counted.filter((c) => !c.suppliesOnly && c.status === status).length}
-              </span>
-            </ToggleChip>
-          ))}
-        </div>
-        <label className="flex min-h-9 min-w-0 flex-[1_1_200px] items-center gap-2 rounded-md border bg-raise px-2.5 text-muted-foreground pointer-coarse:min-h-11">
-          <Search aria-hidden className="size-4 flex-none" />
-          <input
-            type="search"
-            value={filter.query}
-            onChange={(e) => set({ query: e.target.value })}
-            placeholder={t("filters.search")}
-            aria-label={t("filters.search")}
-            className="w-full min-w-0 bg-transparent text-sm text-foreground outline-none"
-          />
-        </label>
-        <NativeSelect
-          className="w-auto min-w-44"
-          aria-label={t("filters.trade")}
+      <FilterBar bare>
+        <SearchFilter label={t("filters.search")} value={filter.query} onChange={(query) => set({ query })} />
+        <Segmented
+          label={t("filters.status")}
+          value={filter.status}
+          onChange={(status) => set({ status })}
+          options={STATUSES.map((key) => ({
+            key,
+            label: t(`filters.${key}`),
+            count: key === "all" ? counted.length : counted.filter((c) => !c.suppliesOnly && c.status === key).length,
+          }))}
+        />
+        <FilterSelect
+          id="companies-trade"
+          label={t("filters.trade")}
           value={filter.trade}
-          onChange={(e) => set({ trade: e.target.value })}
-        >
-          <NativeSelectOption value="">{t("filters.allTrades")}</NativeSelectOption>
-          {trades.map((trade) => (
-            <NativeSelectOption key={trade} value={trade}>
-              {ts(`trades.${trade}`)}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-        <NativeSelect
-          className="w-auto min-w-44"
-          aria-label={t("filters.project")}
+          onChange={(trade) => set({ trade })}
+          options={[{ value: "", label: t("filters.allTrades") }, ...trades.map((trade) => ({ value: trade, label: ts(`trades.${trade}`) }))]}
+        />
+        <FilterSelect
+          id="companies-project"
+          label={t("filters.project")}
           value={filter.projectId}
-          onChange={(e) => set({ projectId: e.target.value })}
-        >
-          <NativeSelectOption value="">{t("filters.allProjects")}</NativeSelectOption>
-          {projects.map((p) => (
-            <NativeSelectOption key={p.id} value={p.id}>
-              {p.ref}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </div>
+          onChange={(projectId) => set({ projectId })}
+          options={[{ value: "", label: t("filters.allProjects") }, ...projects.map((p) => ({ value: p.id, label: p.ref }))]}
+        />
+      </FilterBar>
 
       {rows.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">
@@ -176,7 +154,7 @@ export default function CompaniesTable({
           ))}
         </ul>
         <div className="hidden md:block">
-        <Table className="min-w-[900px]">
+        <Table className="min-w-[900px] max-2xl:[&_td]:px-1.5 max-2xl:[&_th]:px-1.5">
           <TableHeader>
             <TableRow>
               <TableHead>{t("table.company")}</TableHead>

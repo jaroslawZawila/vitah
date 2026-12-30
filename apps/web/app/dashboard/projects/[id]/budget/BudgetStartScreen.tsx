@@ -21,7 +21,7 @@ import FormError from "../../../components/FormError";
 import { useConfirm } from "../../../components/useConfirm";
 import GenerationView from "../components/budget/GenerationView";
 import StartView, { type GenerateInput } from "../components/budget/StartView";
-import TabHeader from "../components/TabHeader";
+import PageHeader from "../../../components/PageHeader";
 import { useObraAction } from "../components/obra/useObraAction";
 
 const POLL_MS = 3_000;
@@ -29,14 +29,12 @@ const isActive = (generation: BudgetGeneration | null) => generation !== null &&
 
 export default function BudgetStartScreen({
   projectId,
-  projectRef,
   generation: initial,
   canManage,
   inputs,
   documents,
 }: {
   projectId: string;
-  projectRef: string;
   generation: BudgetGeneration | null;
   canManage: boolean;
   inputs: ProjectDocument[];
@@ -99,10 +97,9 @@ export default function BudgetStartScreen({
 
   return (
     <div className="flex flex-col gap-5">
-      <TabHeader
-        projectRef={projectRef}
+      <PageHeader
         title={t("title")}
-        summary={active ? t("start.generatingSummary") : t("start.summary")}
+        description={active ? t("start.generatingSummary") : t("start.summary")}
       />
       <FormError namespace="budget.start.errors" error={uploadError ?? docs.state?.error} />
       {active && generation ? (

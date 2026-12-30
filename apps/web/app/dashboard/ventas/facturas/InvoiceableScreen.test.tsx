@@ -46,8 +46,6 @@ const options = [
     id: "p-1",
     ref: "VTH-26-001",
     address: "Calle Mayor 1",
-    clientName: "Ana García",
-    search: "vth-26-001 ana garcia calle mayor 1",
   },
 ];
 
@@ -143,8 +141,20 @@ describe("Ventas › Facturas y cobros", () => {
         name: "Abrir la pestaña Ventas de la obra →",
       }),
     ).toHaveAttribute("href", "/dashboard/projects/p-1/payments");
-    expect(
-      screen.getByRole("link", { name: "← Todas las obras" }),
-    ).toHaveAttribute("href", "/dashboard/ventas/facturas");
+  });
+
+  it("picks an obra in the list's card, and every obra again", async () => {
+    const { unmount } = renderScreen();
+    const filter = screen.getByRole("combobox", { name: "Obra" });
+    expect(filter).toHaveDisplayValue("Todas");
+    await userEvent.selectOptions(filter, "p-1");
+    expect(router.push).toHaveBeenLastCalledWith("/dashboard/ventas/facturas?obra=p-1");
+    unmount();
+
+    renderScreen({ obra: { id: "p-1", data: obra } });
+    const picked = screen.getByRole("combobox", { name: "Obra" });
+    expect(picked).toHaveDisplayValue("VTH-26-001 Calle Mayor 1");
+    await userEvent.selectOptions(picked, "");
+    expect(router.push).toHaveBeenLastCalledWith("/dashboard/ventas/facturas");
   });
 });

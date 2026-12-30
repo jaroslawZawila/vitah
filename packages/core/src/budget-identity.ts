@@ -64,7 +64,7 @@ export function withProjectIdentity(cover: BudgetTexts["cover"], identity: Proje
 }
 
 /** The name a project's documents carry: its customer's (Ventas › Clientes), else its app client's profile or account. */
-const nameOf = (row: {
+export const clientNameOf = (row: {
   customerFirstName: string | null;
   customerSurnames: string | null;
   firstName: string | null;
@@ -76,7 +76,8 @@ const nameOf = (row: {
   row.name?.trim() ||
   null;
 
-const identityColumns = {
+/** What `clientNameOf` reads, from a project joined to its customer, its app account and that account's profile. */
+export const clientNameColumns = {
   customerFirstName: customers.firstName,
   customerSurnames: customers.surnames,
   firstName: clientProfiles.firstName,
@@ -87,25 +88,25 @@ const identityColumns = {
 /** The project's address and its client's name (its customer's, else the app client's profile, else their account's). */
 export async function projectIdentity(tenantId: string, projectId: string, tx: Tx | typeof db = db): Promise<ProjectIdentity> {
   const [row] = await tx
-    .select({ address: projects.address, ...identityColumns })
+    .select({ address: projects.address, ...clientNameColumns })
     .from(projects)
     .leftJoin(customers, and(eq(customers.id, projects.customerId), eq(customers.tenantId, tenantId)))
     .leftJoin(users, and(eq(users.id, projects.clientUserId), eq(users.tenantId, tenantId)))
     .leftJoin(clientProfiles, eq(clientProfiles.userId, users.id))
     .where(projectInTenant(tenantId, projectId));
   if (!row) return { client: null, address: null };
-  return { client: nameOf(row), address: row.address.trim() || null };
+  return { client: clientNameOf(row), address: row.address.trim() || null };
 }
 
 /** `projectIdentity`'s client name for several projects at once (one read). */
 export async function projectClientNames(tenantId: string, projectIds: string[]): Promise<Map<string, string | null>> {
   if (projectIds.length === 0) return new Map();
   const rows = await db
-    .select({ id: projects.id, ...identityColumns })
+    .select({ id: projects.id, ...clientNameColumns })
     .from(projects)
     .leftJoin(customers, and(eq(customers.id, projects.customerId), eq(customers.tenantId, tenantId)))
     .leftJoin(users, and(eq(users.id, projects.clientUserId), eq(users.tenantId, tenantId)))
     .leftJoin(clientProfiles, eq(clientProfiles.userId, users.id))
     .where(and(projectsInTenant(tenantId), inArray(projects.id, projectIds)));
-  return new Map(rows.map((row) => [row.id, nameOf(row)]));
+  return new Map(rows.map((row) => [row.id, clientNameOf(row)]));
 }

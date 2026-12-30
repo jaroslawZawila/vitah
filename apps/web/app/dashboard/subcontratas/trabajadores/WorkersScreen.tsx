@@ -18,6 +18,7 @@ import type {
 import { checkWorkerAccessAction } from "../../../actions/subcontractors";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Pager } from "@/components/ui/pager";
+import PageHeader from "../../components/PageHeader";
 import { useListQuery, useSearchText } from "../../components/useListQuery";
 import AccessRulesCard from "../components/workers/AccessRulesCard";
 import CheckAccessPanel from "../components/workers/CheckAccessPanel";
@@ -58,25 +59,24 @@ export default function WorkersScreen({
 
   return (
     <>
-      <header className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end md:justify-between">
-        <div className="min-w-0">
-          <p className="eyebrow">{t("eyebrow")}</p>
-          <h1 className="mt-1">{t("title")}</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground">{t("intro")}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" aria-expanded={checking} onClick={() => setChecking((open) => !open)}>
-            <IdCard aria-hidden />
-            {t("checkAccess")}
-          </Button>
-          {canManage && (
-            <Link href="/dashboard/subcontratas/trabajadores/nuevo" className={buttonVariants()}>
-              <Plus aria-hidden />
-              {t("register")}
-            </Link>
-          )}
-        </div>
-      </header>
+      <PageHeader
+        title={t("title")}
+        description={t("intro")}
+        actions={
+          <>
+            <Button type="button" variant="outline" aria-expanded={checking} onClick={() => setChecking((open) => !open)}>
+              <IdCard aria-hidden />
+              {t("checkAccess")}
+            </Button>
+            {canManage && (
+              <Link href="/dashboard/subcontratas/trabajadores/nuevo" className={buttonVariants()}>
+                <Plus aria-hidden />
+                {t("register")}
+              </Link>
+            )}
+          </>
+        }
+      />
 
       {checking && (
         <CheckAccessPanel

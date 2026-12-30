@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { FileText } from "lucide-react";
+import { FileText, Plus } from "lucide-react";
 import type { PurchaseForm, PurchaseOrderDetail } from "@repo/core/contract";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
-import { Field, FieldDescription } from "@/components/ui/field";
+import { Field, FieldDescription, FormActions } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -48,6 +48,7 @@ export function OrderAmendments({
         </h2>
         {amendHref && (
           <Link href={amendHref} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Plus aria-hidden />
             {t("add")}
           </Link>
         )}
@@ -195,7 +196,7 @@ export function AmendmentForm({
       <div
         role="region"
         aria-label={t("totalLabel")}
-        className="sticky bottom-0 z-10 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border bg-card px-[18px] py-3.5 shadow-card"
+        className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border bg-card px-[18px] py-3.5 shadow-card"
       >
         <div>
           <div className="eyebrow">{t("before")}</div>
@@ -209,14 +210,14 @@ export function AmendmentForm({
           <div className="eyebrow">{t("delta")}</div>
           <div className={cn("num text-base font-semibold", deviationTone(delta))}>{f.signedMoney(delta)}</div>
         </div>
-        <div className="flex w-full flex-col-reverse gap-2 sm:ml-auto sm:w-auto sm:flex-row">
-          <Link href={cancelHref} className={buttonVariants({ variant: "outline" })}>
+        <FormActions className="w-full md:ml-auto md:w-auto">
+          <Link href={cancelHref} className={buttonVariants({ variant: "ghost" })}>
             {t("cancel")}
           </Link>
           <Button type="submit" disabled={pending}>
             {pending ? t("saving") : t("save", { number })}
           </Button>
-        </div>
+        </FormActions>
         <div className="basis-full empty:hidden">
           <FormError namespace="purchasing.errors" error={error} />
         </div>

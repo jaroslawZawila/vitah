@@ -11,6 +11,7 @@ import {
   updateCustomerAction,
 } from "../../../actions/customers";
 import BackLink from "../../components/BackLink";
+import PageHeader from "../../components/PageHeader";
 import { useIdempotencyKey } from "../../components/useIdempotencyKey";
 import CustomerForm, { type CustomerValues } from "./components/CustomerForm";
 import { CUSTOMERS_HREF, customerHref } from "./components/links";
@@ -42,11 +43,15 @@ export default function CustomerFormScreen({
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <BackLink href={back} />
+      <PageHeader
+        back={<BackLink href={back} />}
+        eyebrow={customer?.code}
+        title={customer ? t("editTitle") : t("newTitle")}
+        titleId="customer-form-title"
+        description={t("intro")}
+      />
       <CustomerForm
-        title={
-          customer ? t("editTitle", { code: customer.code }) : t("newTitle")
-        }
+        titleId="customer-form-title"
         submitLabel={customer ? t("save") : t("create")}
         initial={
           customer && {
@@ -64,7 +69,7 @@ export default function CustomerFormScreen({
         pending={pending}
         error={error}
         onSubmit={submit}
-        onCancel={() => router.push(back)}
+        cancelHref={back}
       />
     </div>
   );

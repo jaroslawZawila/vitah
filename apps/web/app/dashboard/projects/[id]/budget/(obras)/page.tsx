@@ -48,7 +48,6 @@ export async function budgetPage({ params, searchParams }: PageProps, tab: Budge
         // A new run, or a run that moved on, starts the screen afresh.
         key={`${budget.generation?.id}:${budget.generation?.status}`}
         projectId={project.id}
-        projectRef={project.ref}
         generation={budget.generation}
         canManage={canManage}
         inputs={inputs}
@@ -62,8 +61,6 @@ export async function budgetPage({ params, searchParams }: PageProps, tab: Budge
       // Another revision starts with fresh dialogs and fields.
       key={budget.revision.id}
       projectId={project.id}
-      projectRef={project.ref}
-      site={budget.revision.texts.cover.site || project.address}
       clientName={project.client?.name ?? project.client?.email ?? null}
       budget={{ ...budget, revision: budget.revision }}
       canManage={canManage}

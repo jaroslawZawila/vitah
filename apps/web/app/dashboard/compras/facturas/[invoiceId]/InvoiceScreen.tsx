@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Plus } from "lucide-react";
 import type { PurchaseInvoiceDetail } from "@repo/core/contract";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -70,19 +71,6 @@ export default function InvoiceScreen({ invoice, canManage }: { invoice: Purchas
 
   const actions = canManage && (
     <>
-      {canPay && !paying && (
-        <Button type="button" onClick={() => setPaying(true)}>
-          {t("pay")}
-        </Button>
-      )}
-      {isInvoice && (
-        <Link href={newInvoiceHref({ orderId: invoice.orderId, rectifiesId: invoice.id })} className={buttonVariants({ variant: "outline" })}>
-          {t("credit")}
-        </Link>
-      )}
-      <Link href={editInvoiceHref(invoice.id)} className={buttonVariants({ variant: "outline" })}>
-        {t("edit")}
-      </Link>
       <Button
         type="button"
         variant="ghost-destructive"
@@ -102,13 +90,27 @@ export default function InvoiceScreen({ invoice, canManage }: { invoice: Purchas
       >
         {t("delete")}
       </Button>
+      <Link href={editInvoiceHref(invoice.id)} className={buttonVariants({ variant: "outline" })}>
+        {t("edit")}
+      </Link>
+      {isInvoice && (
+        <Link href={newInvoiceHref({ orderId: invoice.orderId, rectifiesId: invoice.id })} className={buttonVariants({ variant: "outline" })}>
+          <Plus aria-hidden />
+          {t("credit")}
+        </Link>
+      )}
+      {canPay && !paying && (
+        <Button type="button" onClick={() => setPaying(true)}>
+          <Plus aria-hidden />
+          {t("pay")}
+        </Button>
+      )}
     </>
   );
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <BackLink href={INVOICES_HREF} />
-      <InvoiceHeading invoice={invoice} actions={actions || undefined} />
+      <InvoiceHeading invoice={invoice} back={<BackLink href={INVOICES_HREF} />} actions={actions || undefined} />
       <FormError namespace="purchasing.errors" error={action.state?.error} />
       {confirm.dialog}
       <InvoiceBanner invoice={invoice} />

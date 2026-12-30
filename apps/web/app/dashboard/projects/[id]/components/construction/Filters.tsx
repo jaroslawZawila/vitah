@@ -5,49 +5,15 @@ import { ChevronsDownUp, ChevronsUpDown, Lock } from "lucide-react";
 import type { ChapterState } from "@repo/core/contract";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { filterBox } from "./classes";
-import Segmented from "./Segmented";
+import { filterBox, filterControl, Segmented } from "../../../../components/filters";
 
 // Presentational: the filter bars of the Obra pages. Filtering happens in the
 // container; these only show and report the choice.
 
 export type StateFilter = "all" | ChapterState;
 
-const bare = "min-h-9 cursor-pointer border-0 bg-transparent font-semibold outline-none pointer-coarse:min-h-11";
 
 const dateInput = "num w-[132px] font-normal max-sm:w-auto max-sm:min-w-0 max-sm:flex-1";
-
-/** A labelled native select inside a filter pill. */
-export function FilterSelect({
-  id,
-  label,
-  value,
-  onChange,
-  options,
-  className,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string }[];
-  className?: string;
-}) {
-  return (
-    <div className={cn(filterBox, "max-w-full", className)}>
-      <span aria-hidden className="text-muted-foreground">
-        {label}
-      </span>
-      <select id={id} aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className={cn(bare, "min-w-0 max-w-[260px] truncate pointer-coarse:min-w-11")}>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
 
 const STATE_FILTERS: StateFilter[] = ["all", "in_progress", "pending", "finished"];
 
@@ -99,7 +65,7 @@ export function PeriodFilter({
           value={from}
           max={to || undefined}
           onChange={(event) => onChange({ from: event.target.value, to })}
-          className={cn(bare, dateInput)}
+          className={cn(filterControl, dateInput)}
         />
         <span className="text-muted-foreground">–</span>
         <input
@@ -108,7 +74,7 @@ export function PeriodFilter({
           value={to}
           min={from || undefined}
           onChange={(event) => onChange({ from, to: event.target.value })}
-          className={cn(bare, dateInput)}
+          className={cn(filterControl, dateInput)}
         />
       </span>
     </div>

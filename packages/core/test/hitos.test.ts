@@ -691,7 +691,7 @@ describe("input boundaries (schemas in src/inputs/hitos.ts)", () => {
 });
 
 describe("payments that add up (Ventas)", () => {
-  it("keeps a hito «Factura emitida» while partly collected, then «Pago realizado» once in full", async () => {
+  it("keeps a hito «Factura emitida» while partly collected, then «Cobrado» once in full", async () => {
     const { project, ctx, byCode } = await setup();
     const h3 = byCode("H3");
     await svc.uploadHitoFile(ctx, project.id, h3.id, "invoice", { file: pdf("%PDF-f"), date: "2026-09-24" });

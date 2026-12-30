@@ -224,6 +224,7 @@ describe("buildPhases", () => {
     invoiceOnSigning: false,
     status: "pending",
     salesState: "pending",
+    milestoneState: "pending",
     readyPct: 0,
     chapters: [],
     checks: [],

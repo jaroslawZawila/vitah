@@ -109,13 +109,19 @@ describe("the Users page: resetting a password", () => {
     expect(actions.resetUserPasswordAction).not.toHaveBeenCalled();
   });
 
-  it("asks for a password within the policy when inviting a user", async () => {
+  it("asks for a password within the policy for a new user, and folds the form away on Cancelar", async () => {
     renderUsers();
-    await userEvent.click(screen.getByRole("button", { name: /Invitar Usuario/ }));
+    expect(screen.getByRole("heading", { level: 1, name: "Usuarios" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Nuevo usuario" }));
 
     const password = screen.getByLabelText("Contraseña temporal");
     expect(password).toHaveAttribute("minlength", "10");
     expect(password).toHaveAccessibleDescription("Mínimo 10 caracteres, con al menos una mayúscula y un número.");
+
+    const form = within(screen.getByRole("form", { name: "Nuevo usuario" }));
+    expect(form.getAllByRole("button").map((b) => b.textContent)).toEqual(["Cancelar", "Crear usuario"]);
+    await userEvent.click(form.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByLabelText("Contraseña temporal")).not.toBeInTheDocument();
   });
 });
 

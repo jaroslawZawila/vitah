@@ -14,7 +14,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { addOrderDocumentAction, createPurchaseAction, updatePurchaseAction } from "../../../../actions/purchasing";
 import FormError from "../../../components/FormError";
 import { useIdempotencyKey } from "../../../components/useIdempotencyKey";
-import { StageEyebrow } from "../components/construction/ObraFrame";
+import PageHeader from "../../../components/PageHeader";
 import { useObraFormat } from "../components/obra/format";
 import {
   newOrderDraft,
@@ -85,18 +85,12 @@ export default function OrderFormScreen({
 
   return (
     <div className="flex flex-col gap-[18px] pb-4">
-      <BackLink href={back} />
-      <header className="min-w-0">
-        <StageEyebrow
-          label={
-            order
-              ? `${form.ref} · ${orderLabel(order.number)}`
-              : t("numbered", { ref: form.ref, number: orderLabel(form.nextNumber) })
-          }
-        />
-        <h1 className="mt-1.5">{order ? t("editTitle") : t("newTitle")}</h1>
-        <p className="mt-1 text-[14px] text-muted-foreground">{t("intro")}</p>
-      </header>
+      <PageHeader
+        back={<BackLink href={back} />}
+        eyebrow={order ? orderLabel(order.number) : t("numbered", { number: orderLabel(form.nextNumber) })}
+        title={order ? t("editTitle") : t("newTitle")}
+        description={t("intro")}
+      />
 
       {created?.error && (
         <div role="alert" className="flex flex-col gap-2 rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">

@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import { DateRange } from "../../../../components/DateRange";
 import { stretchedLink } from "../../../../components/touch";
@@ -15,7 +16,7 @@ import { slipDays, useRuleText } from "../planning/PlanViews";
 import { chapterLink } from "./classes";
 import { daysBetween, useControlFormat } from "./format";
 import { GanttBar, MonthAxis, type Timeline } from "./Gantt";
-import { ChapterStatePill, SCHEDULE_TONE } from "./pills";
+import { ChapterStatePill } from "./pills";
 import { scheduleOf } from "./schedule";
 import { DateSpan, dateSpan } from "./SummaryTable";
 
@@ -100,16 +101,16 @@ function ChapterNotes({
 
   if (chapter.state === "in_progress" && schedule && schedule.key !== "onTime") {
     pills.push(
-      <Badge key="schedule" variant={SCHEDULE_TONE[schedule.tone]}>
+      <StatusPill key="schedule" tone={schedule.tone}>
         {ts(schedule.key === "overdue" ? "overdueLong" : schedule.key, { days: f.signedDays(schedule.days), count: schedule.days })}
-      </Badge>,
+      </StatusPill>,
     );
   }
   if (chapter.state === "pending" && schedule?.key === "notStarted") {
     pills.push(
-      <Badge key="schedule" variant="warn">
+      <StatusPill key="schedule" tone="late">
         {ts("notStarted", { days: f.signedDays(schedule.days) })}
-      </Badge>,
+      </StatusPill>,
     );
   }
   if (plan?.critical) {
@@ -121,9 +122,9 @@ function ChapterNotes({
   }
   if (slip > 0) {
     pills.push(
-      <Badge key="slip" variant="yel">
+      <StatusPill key="slip" tone="late">
         {tp("late", { days: f.signedDays(slip) })}
-      </Badge>,
+      </StatusPill>,
     );
   }
   if (chapter.openIssues > 0) {

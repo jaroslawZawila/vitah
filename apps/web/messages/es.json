@@ -48,7 +48,7 @@
       "documents": "Documentos",
       "purchases": "Compras",
       "warranty": "Garantía",
-      "backToProjects": "Volver a proyectos"
+      "backToProjects": "Volver a Proyectos"
     },
     "network": "Red",
     "subcontractors": "Subcontratas",
@@ -191,8 +191,8 @@
   },
   "topbar": {
     "titles": {
-      "projects": "Proyectos — Pipeline Completo",
-      "users": "Gestión de Usuarios",
+      "projects": "Proyectos",
+      "users": "Usuarios",
       "project": "Proyecto",
       "clients": "Clientes",
       "newProject": "Nuevo proyecto",
@@ -209,11 +209,31 @@
     "documentTitle": "{label} · ViTAH"
   },
   "navigation": {
-    "back": "Volver"
+    "back": "Volver",
+    "backTo": "Volver a {place}",
+    "to": {
+      "order": "Volver al pedido",
+      "hito": "Volver al hito",
+      "claim": "Volver a la solicitud de garantía",
+      "chapter": "Volver al capítulo",
+      "planning": "Volver a Planificación",
+      "planVersions": "Volver a las versiones del plan",
+      "costs": "Volver a Costes",
+      "milestones": "Volver a Hitos",
+      "issues": "Volver a Incidencias",
+      "photos": "Volver a Fotos",
+      "quote": "Volver a la solicitud de oferta",
+      "invoice": "Volver a la factura",
+      "supplier": "Volver al proveedor",
+      "remittance": "Volver a la remesa",
+      "customer": "Volver al cliente",
+      "company": "Volver a la empresa",
+      "worker": "Volver al trabajador"
+    }
   },
   "projectsPage": {
-    "count": "Todos ({count})",
-    "newProject": "Nuevo Proyecto",
+    "count": "{count, plural, one {# proyecto} other {# proyectos}}",
+    "newProject": "Nuevo proyecto",
     "empty": "Todavía no hay proyectos.",
     "table": {
       "project": "Proyecto",
@@ -266,10 +286,12 @@
         "late_deliveries": "{count, plural, one {# entrega de material con retraso} other {# entregas de material con retraso}}",
         "documents": "{count, plural, one {# aviso de documentación CAE} other {# avisos de documentación CAE}}"
       }
-    }
+    },
+    "title": "Proyectos",
+    "description": "Cada vivienda con su presupuesto, el estado de su obra y lo que necesita atención."
   },
   "projectDetailPage": {
-    "backToProjects": "Volver a proyectos",
+    "backToProjects": "Volver a Proyectos",
     "header": {
       "edit": "Editar proyecto",
       "save": "Guardar",
@@ -296,7 +318,9 @@
       "startShort": "Inicio",
       "endShort": "Entrega",
       "more": "Más acciones",
-      "download": "Descargar proyecto…"
+      "download": "Descargar proyecto…",
+      "title": "General",
+      "description": "Sus fechas, su cliente, su jefe de obra y en qué etapa está."
     },
     "export": {
       "title": "Descargar proyecto",
@@ -351,8 +375,8 @@
         "file_too_large": "El archivo supera el máximo de 4 MB.",
         "project_not_found": "Proyecto no encontrado.",
         "not_found": "Documento no encontrado.",
-        "forbidden": "Solo administradores y gestores pueden gestionar documentos.",
-        "budget_document": "Este documento es del presupuesto: no se puede borrar.",
+        "forbidden": "Solo administradores y técnicos pueden gestionar documentos.",
+        "budget_document": "Este documento es del presupuesto: no se puede eliminar.",
         "generation_running": "La IA está leyendo este documento: espera a que termine o cancélala.",
         "approval_document": "Se ha pedido al cliente que apruebe este PDF: tiene que seguir viéndolo en la app."
       },
@@ -385,7 +409,7 @@
         "missing_fields": "Elige un jefe de obra.",
         "user_not_found": "Ese usuario ya no está activo. Elige otro.",
         "project_not_found": "Proyecto no encontrado.",
-        "forbidden": "Solo administradores y gestores pueden elegir el jefe de obra.",
+        "forbidden": "Solo administradores y técnicos pueden elegir el jefe de obra.",
         "generic": "No se ha podido guardar. Inténtalo de nuevo."
       }
     },
@@ -411,8 +435,7 @@
     }
   },
   "usersPage": {
-    "title": "Usuarios del Sistema",
-    "inviteUser": "Invitar Usuario",
+    "title": "Usuarios",
     "table": {
       "name": "Nombre",
       "email": "Correo electrónico",
@@ -425,7 +448,7 @@
     },
     "roles": {
       "admin": "Administrador",
-      "manager": "Gestor",
+      "manager": "Técnico",
       "administration": "Administración",
       "viewer": "Visor"
     },
@@ -447,20 +470,6 @@
     "twoStep": {
       "on": "Activada",
       "off": "No"
-    },
-    "inviteForm": {
-      "title": "Nuevo Usuario",
-      "nameLabel": "Nombre completo",
-      "namePlaceholder": "Nombre y apellidos",
-      "emailLabel": "Correo electrónico",
-      "emailPlaceholder": "usuario@vitah.es",
-      "passwordLabel": "Contraseña temporal",
-      "roleLabel": "Rol",
-      "submit": "Crear usuario",
-      "submitting": "Creando…",
-      "cancel": "Cancelar",
-      "phoneLabel": "Teléfono (opcional)",
-      "phonePlaceholder": "+34 600 000 000"
     },
     "errors": {
       "missing_fields": "Todos los campos son obligatorios.",
@@ -512,7 +521,23 @@
       "saving": "Guardando…",
       "cancel": "Cancelar",
       "close": "Cerrar"
-    }
+    },
+    "form": {
+      "title": "Nuevo usuario",
+      "nameLabel": "Nombre completo",
+      "namePlaceholder": "Nombre y apellidos",
+      "emailLabel": "Correo electrónico",
+      "emailPlaceholder": "usuario@vitah.es",
+      "passwordLabel": "Contraseña temporal",
+      "roleLabel": "Rol",
+      "submit": "Crear usuario",
+      "submitting": "Creando…",
+      "cancel": "Cancelar",
+      "phoneLabel": "Teléfono (opcional)",
+      "phonePlaceholder": "+34 600 000 000"
+    },
+    "new": "Nuevo usuario",
+    "description": "Quién entra en el portal y qué puede hacer según su rol: {count, plural, one {# usuario} other {# usuarios}}."
   },
   "wizard": {
     "stepOf": "Paso {current} de {total}",
@@ -573,7 +598,6 @@
       "7": "Recepción y entrega",
       "8": "Garantía"
     },
-    "stagePill": "Etapa {number} · {name}",
     "process": "Proceso",
     "stageOf": "Etapa {number} de {total}",
     "showStages": "Ver las {total} etapas",
@@ -596,15 +620,15 @@
         "2": "documentos del proyecto registrados",
         "3": "primer borrador del presupuesto",
         "4": "revisión aceptada",
-        "5": "H0 pagado",
+        "5": "H0 cobrado",
         "6": "primer capítulo iniciado en Planificación",
         "7": "todos los capítulos terminados",
-        "8": "H9 pagado"
+        "8": "H9 cobrado"
       }
     },
     "stageMeta": {
       "budget": "Rev.{number} aceptada · {total}",
-      "paid": "{code} pagado {date}",
+      "paid": "{code} cobrado {date}",
       "from": "Desde el {date}"
     },
     "budget": {
@@ -616,7 +640,7 @@
     },
     "payments": {
       "title": "Ventas",
-      "summary": "Plan de pagos por hitos H0–H9 · {total} · precio cerrado · pago a 5 días hábiles desde la factura",
+      "summary": "Plan de pagos por hitos H0–H9 · {total} · precio cerrado · vence a 5 días hábiles de la factura",
       "noBudget": "Sin presupuesto aceptado: los importes aparecen al aceptar una revisión.",
       "editPlan": "Editar % y capítulos",
       "collected": "Cobrado",
@@ -630,13 +654,11 @@
       "name": "Denominación",
       "pct": "%",
       "amount": "Importe",
-      "moment": "Momento de facturación",
-      "chapters": "Capítulos que cierra",
       "state": "Estado",
       "total": "TOTAL PLAN H0–H9",
       "pctWarning": "Los porcentajes suman {pct}, no el 100 %.",
       "pipelineLabel": "Cada hito:",
-      "pipeline": "Pendiente → Hito alcanzado y facturar (el técnico lo marca: Administración lo ve en Ventas › Facturas y cobros) → Factura emitida (también con cobros parciales) → Pago realizado (cobrado el importe íntegro)",
+      "pipeline": "Pendiente → Hito alcanzado, sin facturar (sus capítulos están terminados) → Hito alcanzado y facturar (el técnico lo marca: Administración lo ve en Ventas › Facturas y cobros) → Factura emitida (también con cobros parciales) → Cobrado (el importe íntegro)",
       "due": "Vence {date}",
       "paidOn": "{date}",
       "ready": "{pct} % listo",
@@ -654,9 +676,9 @@
       "balance": "Pendiente"
     },
     "hito": {
-      "label": "{ref} · Hito {code} · {pct}",
+      "label": "Hito {code} · {pct}",
       "summary": "Se factura: {moment} · {amount}",
-      "registerPayment": "Registrar pago",
+      "registerPayment": "Registrar cobro",
       "edit": "Editar hito",
       "stepDue": "Vence el {date}",
       "replace": "Sustituir",
@@ -756,7 +778,7 @@
       "file_too_large": "El archivo supera el máximo de 4 MB.",
       "project_not_found": "Proyecto no encontrado.",
       "not_found": "No se ha encontrado.",
-      "forbidden": "Solo administradores y gestores pueden hacer cambios.",
+      "forbidden": "Solo administradores y técnicos pueden hacer cambios.",
       "unknown_chapter": "Ese capítulo no está en el presupuesto.",
       "fixed_chapters": "El presupuesto tiene sus 20 capítulos fijos; esto no se puede cambiar.",
       "not_issued": "Esa revisión no está emitida.",
@@ -779,8 +801,8 @@
       "not_a_change": "Solo se vinculan cambios (CAM-), no incidencias.",
       "links_frozen": "Los cambios vinculados no se pueden tocar: el cliente ya la tiene para aprobar, o la revisión ya está decidida.",
       "exclusion_exists": "Ya hay una línea con ese texto en la lista.",
-      "exclusion_library_full": "La lista de la empresa está llena: quita alguna línea de la lista antes de guardar otra.",
-      "too_many_exclusions": "Este presupuesto ya tiene el máximo de gastos no incluidos: quita alguno antes de añadir otro.",
+      "exclusion_library_full": "La lista de la empresa está llena: elimina alguna línea de la lista antes de guardar otra.",
+      "too_many_exclusions": "Este presupuesto ya tiene el máximo de gastos no incluidos: elimina alguno antes de añadir otro.",
       "duplicate_number": "Ese número de factura ya lo tiene otra factura.",
       "several_budgets": "Sube un solo presupuesto existente: la IA copia uno.",
       "already_invoiced": "La factura del hito ya está registrada: no puede volver a «Pendiente».",
@@ -789,9 +811,14 @@
     "salesState": {
       "label": "Estado de {code} en Ventas",
       "pending": "Pendiente",
+      "reached": "Hito alcanzado, sin facturar",
       "requested": "Hito alcanzado y facturar",
       "invoiced": "Factura emitida",
-      "paid": "Pago realizado"
+      "collected": "Cobrado"
+    },
+    "stageLabel": {
+      "full": "Etapa {number} · {name}",
+      "short": "Etapa {number}"
     }
   },
   "construction": {
@@ -809,13 +836,6 @@
       "pending": "Pendiente",
       "in_progress": "En curso",
       "finished": "Finalizado"
-    },
-    "milestoneState": {
-      "pending": "Pendiente",
-      "reached": "Hito alcanzado",
-      "requested": "Hito alcanzado y facturar",
-      "invoiced": "Facturado",
-      "collected": "Cobrado"
     },
     "issueKind": {
       "issue": "Incidencia",
@@ -911,7 +931,6 @@
     },
     "summary": {
       "title": "Obra",
-      "client": "Cliente",
       "plannedStart": "Inicio previsto",
       "plannedEnd": "Fin previsto",
       "budget": "Presupuesto",
@@ -975,7 +994,8 @@
         "ok": "Al día",
         "empty": "La documentación de las subcontratas de esta obra está al día.",
         "note": "Solo aviso. Los actualiza Administración en <link>Subcontratas</link>."
-      }
+      },
+      "description": "Cómo va la obra: su coste, su plazo y lo que necesita atención."
     },
     "review": {
       "title": "La revisión aceptada cambia los capítulos del contrato",
@@ -1073,8 +1093,7 @@
       "note": "Motivo",
       "noteHint": "Opcional. Queda en el historial junto a la corrección.",
       "saveCorrection": "Guardar corrección",
-      "markInSales": "Después, el técnico marca {code} «Hito alcanzado y facturar» en Proyectos › Ventas para que Administración lo facture.",
-      "reached": "Hito alcanzado"
+      "markInSales": "Después, el técnico marca {code} «Hito alcanzado y facturar» en Proyectos › Ventas para que Administración lo facture."
     },
     "chapter": {
       "label": "Capítulo {code}",
@@ -1202,11 +1221,6 @@
       "amount": "Importe",
       "created": "Creada",
       "createdBy": "{how} · {name}",
-      "collectedOn": "Cobrada {date}",
-      "collectedShort": "Cobrada",
-      "invoicedOn": "Facturada {date}",
-      "invoicedShort": "Facturada",
-      "toInvoice": "Pendiente de facturar",
       "sources": {
         "chapters": "al finalizar {code}",
         "manual": "marcado en Ventas",
@@ -1229,7 +1243,7 @@
       "notEstimated": "sin estimar",
       "edit": "Editar",
       "editLabel": "Editar {ref}",
-      "newTitle": "Nuevo registro",
+      "newTitle": "Registrar incidencia o cambio",
       "editTitle": "Editar {ref}",
       "kindHint": "Incidencia: un problema durante la ejecución. Cambio: algo distinto de lo previsto.",
       "date": "Fecha",
@@ -1247,11 +1261,11 @@
       "optional": "opcional",
       "files": "Adjuntos: fotos, correos o documentos",
       "currentFiles": "Adjuntos actuales",
-      "deleteFile": "Quitar {name}",
+      "deleteFile": "Eliminar {name}",
       "deleteFileDialog": {
-        "title": "¿Quitar el adjunto {name}?",
+        "title": "¿Eliminar el adjunto {name}?",
         "description": "Deja de verse en el registro. Un administrador puede restaurarlo desde Elementos eliminados.",
-        "confirm": "Quitar adjunto"
+        "confirm": "Eliminar adjunto"
       },
       "filesHint": "PDF, imagen, correo (EML, MSG), TXT, DOCX o XLSX, hasta 4 MB cada uno.",
       "note": "Es historia: no mueve fechas ni importes. Los costes extra solo cuentan cuando se formalizan en Compras, Ventas o Presupuesto.",
@@ -1271,10 +1285,11 @@
         "project_not_found": "Proyecto no encontrado.",
         "not_found": "No se ha encontrado el registro. Recarga la página.",
         "idempotency_key_reused": "Este envío ya se había registrado con otros datos. Recarga la página y comprueba si ya está guardado antes de repetirlo.",
-        "forbidden": "Solo administradores y gestores pueden hacer cambios."
+        "forbidden": "Solo administradores y técnicos pueden hacer cambios."
       },
       "pricedIn": "Valorado en",
-      "revision": "Rev.{number}"
+      "revision": "Rev.{number}",
+      "search": "Buscar por número, descripción o parte"
     },
     "photos": {
       "title": "Fotos de obra",
@@ -1322,7 +1337,7 @@
         "file_too_large": "Una imagen supera el máximo de 4 MB.",
         "project_not_found": "Proyecto no encontrado.",
         "not_found": "Foto no encontrada.",
-        "forbidden": "Solo administradores y gestores pueden gestionar fotos.",
+        "forbidden": "Solo administradores y técnicos pueden gestionar fotos.",
         "missing_fields": "Indica si la foto se ve en la app."
       }
     },
@@ -1406,7 +1421,7 @@
       "empty": "Esta obra aún no tiene plan.",
       "emptyHint": "Genera un borrador con {count, plural, one {el capítulo} other {los # capítulos}} del presupuesto aceptado, ajústalo y apruébalo. Mientras tanto, los capítulos de abajo y Compras usan fechas simuladas.",
       "noBudget": "Para planificar la obra hace falta un presupuesto aceptado.",
-      "viewerHint": "Un administrador o gestor puede generar el plan.",
+      "viewerHint": "Un administrador o técnico puede generar el plan.",
       "open": "Generar el plan",
       "title": "Generar borrador",
       "start": "Inicio de obra (acta de inicio)",
@@ -1428,7 +1443,6 @@
       "previewCopyHint": "Las fechas se calculan al crear el borrador; después puedes ajustarlas."
     },
     "edit": {
-      "eyebrow": "{ref} · Planificación",
       "title": "Editar el plan",
       "description": "Los capítulos van en el orden de la obra: el primero empieza con la obra y cada uno cuando termina el de encima, más su desfase en días naturales (negativo para solapar). Muévelos con las flechas o arrastrándolos y las fechas se recalculan al momento. Nada cambia en la línea base ni en Compras hasta que lo apruebes.",
       "badge": "Borrador v{number} · sin aprobar",
@@ -1481,13 +1495,13 @@
         "discard": "Descartar borrador",
         "discardDialog": {
           "title": "¿Descartar el borrador v{number}?",
-          "description": "Se borra con todos sus cambios y no se puede deshacer. La línea base aprobada, si la hay, no cambia.",
+          "description": "Se elimina con todos sus cambios y no se puede deshacer. La línea base aprobada, si la hay, no cambia.",
           "confirm": "Descartar borrador"
-        }
+        },
+        "cancel": "Cancelar"
       }
     },
     "versions": {
-      "eyebrow": "{ref} · Planificación",
       "title": "Versiones del plan",
       "description": "Cada cambio aprobado es una versión nueva con su motivo; las anteriores no se tocan. Elige una para ver qué cambió frente a la anterior.",
       "listLabel": "Versiones",
@@ -1524,7 +1538,7 @@
       "no_budget": "Para planificar la obra hace falta un presupuesto aceptado.",
       "missing_fields": "Indica la fecha de inicio de obra.",
       "invalid_date": "Revisa la fecha.",
-      "forbidden": "Solo administradores y gestores pueden cambiar el plan.",
+      "forbidden": "Solo administradores y técnicos pueden cambiar el plan.",
       "project_not_found": "Proyecto no encontrado."
     }
   },
@@ -1577,7 +1591,7 @@
     "deleteDraft": "Eliminar borrador",
     "deleteDraftDialog": {
       "title": "¿Eliminar el borrador Rev.{number}?",
-      "description": "Se borra con todas sus partidas, también las opcionales, y sus textos, y no se puede deshacer. Las revisiones anteriores no cambian.",
+      "description": "Se elimina con todas sus partidas, también las opcionales, y sus textos, y no se puede deshacer. Las revisiones anteriores no cambian.",
       "confirm": "Eliminar borrador"
     },
     "issueButton": "Emitir al cliente",
@@ -1708,8 +1722,8 @@
       "intro": "Las partidas opcionales van debajo de los 20 capítulos, con numeración propia OP.01, OP.02… No forman parte del PEC: salen en los dos PDF como «Partida opcional» y el cliente elige cuáles quiere al aceptar. Una partida opcional puede sumar (una piscina) o restar (una alternativa o una partida que ejecuta la Propiedad).",
       "adding": "{count, plural, one {# que suma} other {# que suman}} · {amount}",
       "subtracting": "{count, plural, one {# que resta} other {# que restan}} · {amount}",
-      "fromBase": "Partida opcional desde la base de precios",
-      "empty": "Partida opcional vacía",
+      "fromBase": "Nueva partida opcional",
+      "empty": "Nueva partida opcional vacía",
       "range": "Partida opcional · {range}",
       "name": "Nombre de la partida opcional",
       "replaces": "Sustituye a la partida {code}",
@@ -1717,9 +1731,9 @@
       "introLabel": "Texto de presentación",
       "introHint": "sale encima de la tabla en el PDF",
       "editLine": "Editar texto y nota",
-      "deleteLine": "Borrar partida",
-      "addLine": "Partida",
-      "delete": "Borrar partida opcional",
+      "deleteLine": "Eliminar partida",
+      "addLine": "Añadir partida",
+      "delete": "Eliminar partida opcional",
       "freeLine": "Partida nueva",
       "total": "Total {name} a coste · {amount} · no incluida en el PEC",
       "pec": "PEC · 20 capítulos",
@@ -1727,9 +1741,9 @@
       "withAdding": "Con todas las que suman",
       "withSubtracting": "Con todas las que restan",
       "deleteDialog": {
-        "title": "¿Borrar la partida opcional «{name}»?",
-        "description": "Se borra del borrador con todas sus partidas, y no se puede deshacer.",
-        "confirm": "Borrar partida opcional"
+        "title": "¿Eliminar la partida opcional «{name}»?",
+        "description": "Se elimina del borrador con todas sus partidas, y no se puede deshacer.",
+        "confirm": "Eliminar partida opcional"
       },
       "price": "precio con márgenes",
       "fold": "Plegar {code}",
@@ -1763,11 +1777,11 @@
       "deduction": "⚑ Ofrecer como deducción (crea una partida opcional OP)",
       "alternative": "Crear una alternativa (partida opcional OP)",
       "move": "Mover a otro capítulo",
-      "delete": "Borrar partida",
+      "delete": "Eliminar partida",
       "deleteDialog": {
-        "title": "¿Borrar la partida {code}?",
-        "description": "«{description}» se borra del borrador, y no se puede deshacer.",
-        "confirm": "Borrar partida"
+        "title": "¿Eliminar la partida {code}?",
+        "description": "«{description}» se elimina del borrador, y no se puede deshacer.",
+        "confirm": "Eliminar partida"
       },
       "chapters": "20 capítulos",
       "options": "Opcionales · fuera del PEC",
@@ -1779,9 +1793,9 @@
       "noteHint": "sale en los PDF, debajo del título del capítulo",
       "filter": "Filtrar partidas",
       "filters": {
-        "all": "Todas · {count}",
-        "estimated": "Estimadas · {count}",
-        "noted": "Con nota · {count}"
+        "all": "Todas",
+        "estimated": "Estimadas",
+        "noted": "Con nota"
       },
       "add": "Añadir partida",
       "addFree": "Partida nueva fuera de la base",
@@ -1792,7 +1806,9 @@
       "moveTitle": "Mover {code} a otro capítulo",
       "moveTo": "Capítulo de destino",
       "moveSubmit": "Mover",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "search": "Buscar partida",
+      "noMatch": "Ninguna partida coincide con los filtros."
     },
     "texts": {
       "intro": "Los textos de la portada, la justificación técnica, el criterio de medición y el anexo de observaciones. Los ha escrito la IA con los documentos del proyecto; corrige lo que haga falta. Salen igual en los dos PDF.",
@@ -1829,7 +1845,7 @@
       "blockText": "Texto de «{title}»",
       "up": "Subir «{title}»",
       "down": "Bajar «{title}»",
-      "remove": "Quitar «{title}»",
+      "remove": "Eliminar «{title}»",
       "newBlock": "Nuevo apartado",
       "addBlock": "Añadir apartado",
       "criterion": "Criterio de medición adoptado",
@@ -1843,7 +1859,7 @@
         "assumption": "Supuesto",
         "note": "Observación"
       },
-      "reviewed": "✓ Revisada",
+      "reviewed": "Revisada",
       "annexTitle": "Título",
       "annexText": "Texto de «{title}»",
       "newAnnex": "Nueva observación",
@@ -1861,10 +1877,10 @@
     "conditions": {
       "planEyebrow": "Después de las partidas opcionales, en los dos PDF",
       "plan": "Plan de pagos por hitos H0–H9",
-      "planOk": "Suma {pct} ✓",
+      "planOk": "Suma {pct}",
       "planOff": "Suma {pct}: debe ser 100 %",
       "editPlan": "Editar el plan",
-      "planHint": "Cada hito es su porcentaje del precio: el PEC más las partidas opcionales que elija el cliente. El plan es el de la obra (pestaña Pagos).",
+      "planHint": "Cada hito es su porcentaje del precio: el PEC más las partidas opcionales que elija el cliente. El plan es el de la obra (pestaña Ventas).",
       "hito": "Hito",
       "name": "Denominación",
       "amount": "Importe",
@@ -1874,7 +1890,7 @@
       "bothPdfs": "Los dos PDF",
       "exclusions": "Gastos no incluidos en el presupuesto",
       "exclusion": "Exclusión {n} de este presupuesto",
-      "removeExclusion": "Quitar la exclusión {n} de este presupuesto",
+      "removeExclusion": "Eliminar la exclusión {n} de este presupuesto",
       "addExclusion": "Añadir línea",
       "includes": "Este presupuesto sí incluye",
       "fixedEyebrow": "Textos fijos de la empresa",
@@ -1901,16 +1917,16 @@
       "emptyLibrary": "La lista está vacía. Añade una línea y guárdala para otros proyectos.",
       "presetLabel": "Línea {n} de la lista",
       "editPreset": "Editar la línea {n} de la lista",
-      "removePreset": "Quitar la línea {n} de la lista",
+      "removePreset": "Eliminar la línea {n} de la lista",
       "own": "Solo en este presupuesto",
       "saveOwn": "Guardar la exclusión {n} para otros proyectos",
       "saveForOthers": "Guardar para otros proyectos",
       "newExclusion": "Nueva línea de gastos no incluidos",
       "noExclusions": "Este presupuesto no excluye ningún gasto.",
       "deletePresetDialog": {
-        "title": "¿Quitar la línea de la lista?",
+        "title": "¿Eliminar la línea de la lista?",
         "description": "«{label}» deja de ofrecerse en los presupuestos. Los que ya la tienen la conservan.",
-        "confirm": "Quitar de la lista"
+        "confirm": "Eliminar de la lista"
       }
     },
     "issue": {
@@ -1965,7 +1981,7 @@
       "signedHint": "PDF, opcional · se guarda en Documentos",
       "signedTitle": "Presupuesto {reference} · Rev.{number} · firmado",
       "effect": "Al aceptar, la Rev.{number} se convierte en el contrato.",
-      "effectHint": "Las partidas opcionales elegidas entran en el contrato como partidas OP, debajo de los 20 capítulos; las demás quedan descartadas. Con eso se alimentan la Obra, los Pagos (H0 = {first}) y las fases de la app del cliente.",
+      "effectHint": "Las partidas opcionales elegidas entran en el contrato como partidas OP, debajo de los 20 capítulos; las demás quedan descartadas. Con eso se alimentan la Obra, las Ventas (H0 = {first}) y las fases de la app del cliente.",
       "cancel": "Cancelar",
       "accepting": "Guardando…",
       "submit": "Aceptar como contrato",
@@ -2004,11 +2020,11 @@
       },
       "ready": "Listo",
       "optional": "Opcional",
-      "remove": "Quitar",
+      "remove": "Eliminar",
       "removeDialog": {
-        "title": "¿Quitar «{name}»?",
+        "title": "¿Eliminar «{name}»?",
         "description": "Deja de ser un documento para el presupuesto y sale también de Documentos del proyecto. Un administrador puede restaurarlo desde Elementos eliminados.",
-        "confirm": "Quitar documento"
+        "confirm": "Eliminar documento"
       },
       "uploading": "Subiendo… {pct} %",
       "drop": "Arrastra el archivo aquí · {types}",
@@ -2056,7 +2072,7 @@
         "missing_file": "No llegó el archivo. Vuelve a subirlo.",
         "invalid_category": "Elige qué documento es.",
         "upload_failed": "No se pudo subir el archivo. Vuelve a intentarlo.",
-        "budget_document": "Este documento es del presupuesto: no se puede quitar.",
+        "budget_document": "Este documento es del presupuesto: no se puede eliminar.",
         "not_found": "Ese documento ya no está en el proyecto.",
         "forbidden": "No tienes permiso para cambiar los documentos.",
         "missing_fields": "Faltan datos del archivo.",
@@ -2142,13 +2158,13 @@
       "copyTitle": "Copiando el presupuesto existente"
     },
     "pdf": {
-      "back": "Volver al presupuesto",
       "kind": "Tipo de PDF",
       "general": "PDF general",
       "detailed": "PDF detallado",
       "draftHint": "Borrador: lleva la marca «BORRADOR» hasta que se emite",
       "issuedHint": "Lo que se envió al cliente",
-      "download": "Descargar PDF"
+      "download": "Descargar PDF",
+      "title": "PDF del presupuesto"
     },
     "approval": {
       "title": "Cambios de obra y aprobación del cliente",
@@ -2493,7 +2509,7 @@
       "validatedBy": "Validado por",
       "actions": "Acciones",
       "view": "Ver",
-      "healthRestricted": "Datos de salud: solo administradores y gestores",
+      "healthRestricted": "Datos de salud: solo administradores y técnicos",
       "upload": "Subir PDF",
       "newVersion": "Nueva versión",
       "validate": "Validar",
@@ -2616,14 +2632,13 @@
       "other": "otro dato"
     },
     "companies": {
-      "eyebrow": "Red · Subcontratas",
-      "title": "Empresas subcontratistas",
+      "title": "Empresas",
       "intro": "Coordinación de actividades empresariales (RD 171/2004) y registro de subcontratación (Ley 32/2006).",
       "exportDossier": "Exportar dossier CAE",
       "register": "Registrar empresa",
       "kpis": {
         "label": "Resumen",
-        "companies": "Empresas",
+        "companies": "Empresas con CAE",
         "apta": "{count, plural, one {# apta} other {# aptas}}",
         "pendiente": "{count, plural, one {# pendiente} other {# pendientes}}",
         "bloqueada": "{count, plural, one {# bloqueada} other {# bloqueadas}}",
@@ -2688,15 +2703,13 @@
       }
     },
     "company": {
-      "back": "← Empresas",
       "dossier": "Dossier CAE",
       "edit": "Editar datos",
       "meta": {
         "taxId": "CIF",
         "nif": "NIF",
         "trades": "Oficio",
-        "rea": "REA",
-        "kind": "Tipo"
+        "rea": "REA"
       },
       "banner": {
         "title": "Acceso a obra bloqueado desde el {date}",
@@ -2961,7 +2974,6 @@
       "saving": "Guardando…"
     },
     "workers": {
-      "eyebrow": "Subcontratas",
       "title": "Trabajadores",
       "intro": "Personal de las subcontratas y su acceso a obra, calculado a partir de su documentación y la de su empresa.",
       "checkAccess": "Comprobar acceso (DNI/TPC)",
@@ -3060,7 +3072,8 @@
         "ppeHint": "RD 773/1997. El recibo firmado se sube como documento.",
         "roles": "Funciones",
         "roleNeeds": "requiere {document}",
-        "saving": "Guardando…"
+        "saving": "Guardando…",
+        "cancel": "Cancelar"
       },
       "documents": {
         "title": "Documentos",
@@ -3078,8 +3091,8 @@
   },
   "purchasing": {
     "status": {
-      "pending": "Pendiente",
-      "ordered": "Pedido",
+      "pending": "Pedido en tramitación",
+      "ordered": "Pedido hecho",
       "confirmed": "Confirmado",
       "in_transit": "En tránsito",
       "delivered": "Entregado",
@@ -3205,7 +3218,7 @@
       "registerInvoice": "Registrar factura",
       "documents": {
         "title": "Documentos",
-        "add": "+ Añadir documento",
+        "add": "Añadir documento",
         "none": "Ningún documento todavía.",
         "titleLabel": "Nombre",
         "titlePlaceholder": "Contrato firmado, anexo, oferta…",
@@ -3221,12 +3234,12 @@
         "version": "v{version}",
         "newVersion": "Nueva versión",
         "versionOf": "Nueva versión de {title}",
-        "remove": "Quitar",
-        "removeOf": "Quitar {title}",
+        "remove": "Eliminar",
+        "removeOf": "Eliminar {title}",
         "removeDialog": {
-          "title": "¿Quitar el documento «{title}» del pedido?",
-          "description": "Se quita con todas sus versiones y deja de verse en el pedido. Un administrador puede restaurarlo desde Elementos eliminados.",
-          "confirm": "Quitar documento"
+          "title": "¿Eliminar el documento «{title}» del pedido?",
+          "description": "Se elimina con todas sus versiones y deja de verse en el pedido. Un administrador puede restaurarlo desde Elementos eliminados.",
+          "confirm": "Eliminar documento"
         },
         "hint": "Cada documento guarda sus versiones; las facturas y sus justificantes están en cada factura."
       },
@@ -3277,12 +3290,12 @@
       "invoiceRestored": "{number} restaurada",
       "invoiceFileAdded": "Nueva versión del PDF de {number} (v{version})",
       "paymentAdded": "Pago de {amount} € a {number}",
-      "paymentDeleted": "Pago de {amount} € a {number} quitado",
+      "paymentDeleted": "Pago de {amount} € a {number} eliminado",
       "paymentRestored": "Pago de {amount} € a {number} restaurado",
       "milestones": "{count, plural, =0 {Hitos de pago quitados} one {Hitos de pago: # hito} other {Hitos de pago: # hitos}}",
       "documentAdded": "Documento añadido: {title}",
       "documentVersionAdded": "Nueva versión de {title} (v{version})",
-      "documentRemoved": "Documento quitado: {title}",
+      "documentRemoved": "Documento eliminado: {title}",
       "documentRestored": "Documento restaurado: {title}",
       "request": {
         "approved": "Aprobada",
@@ -3296,7 +3309,7 @@
       "other": "Cambio registrado"
     },
     "form": {
-      "numbered": "{ref} · se numerará {number}",
+      "numbered": "Será el {number}",
       "newTitle": "Nuevo pedido",
       "editTitle": "Editar pedido",
       "intro": "Un pedido de material o un subcontrato, con su importe repartido entre las partidas del presupuesto.",
@@ -3395,7 +3408,7 @@
       "invalid_state": "El pedido ya no está en ese estado. Recarga la página.",
       "not_found": "No se ha encontrado el pedido.",
       "idempotency_key_reused": "Este envío ya se había registrado con otros datos. Recarga la página y comprueba si ya está guardado antes de repetirlo.",
-      "forbidden": "Solo administradores y gestores pueden hacer cambios.",
+      "forbidden": "Solo administradores y técnicos pueden hacer cambios.",
       "project_not_found": "Proyecto no encontrado.",
       "no_budget": "Todavía no hay un presupuesto aceptado.",
       "missing_file": "Selecciona un archivo PDF.",
@@ -3412,7 +3425,7 @@
       "amendment_incomplete": "Escribe el motivo y deja al menos una partida con su importe.",
       "below_invoiced": "Una partida no puede quedar por debajo de lo que ya se ha facturado en ella.",
       "line_taken": "Una de sus partidas ya tiene otra oferta aprobada.",
-      "offer_not_received": "Esta oferta ya no se puede aprobar: está aprobada o anulada.",
+      "offer_not_received": "Esta oferta ya no se puede aprobar: está aprobada o cancelada.",
       "offer_unavailable": "Este pedido no puede reactivarse: su oferta se ha aprobado en otro pedido, se ha anulado, o una de sus partidas tiene ya otra oferta aprobada.",
       "request_unavailable": "Este pedido no puede reactivarse: la solicitud de la que salió se ha vuelto a pedir o se ha cancelado.",
       "missing_documents": "Falta un PDF o un correo. Confirma «Guardar igualmente» para guardarla así.",
@@ -3425,9 +3438,8 @@
       "ai_limit_reached": "Se ha alcanzado el límite mensual de IA. Completa los datos a mano."
     },
     "flow": {
-      "eyebrow": "Compras · todas las obras",
-      "title": "Compras",
-      "description": "Cada compra en una sola lista, en su etapa: solicitud de oferta, oferta recibida, pedido en tramitación y pedido. El técnico aprueba la oferta que se contrata.",
+      "title": "Ofertas y pedidos",
+      "description": "Cada compra en una sola lista, en su etapa: solicitud de oferta, oferta recibida, pedido en tramitación y pedido formalizado. El técnico aprueba la oferta que se contrata.",
       "projectDescription": "Las solicitudes de oferta, las ofertas y los pedidos de esta obra, cada uno en su etapa. Una solicitud de oferta se crea en Compras, en el menú.",
       "table": "Compras",
       "cards": "Compras",
@@ -3437,7 +3449,7 @@
         "requested": "Solicitada",
         "offer_received": "Oferta recibida",
         "order_pending": "Pedido en tramitación",
-        "ordered": "Pedido",
+        "ordered": "Pedido formalizado",
         "cancelled": "Cancelada"
       },
       "columns": {
@@ -3477,13 +3489,13 @@
         "Días de retraso"
       ],
       "csvName": "compras-{date}.csv",
-      "footnote": "Una solicitud de oferta sigue aquí hasta que el técnico aprueba una de sus ofertas; entonces su pedido ocupa su lugar, en «Pedido en tramitación» hasta que Administración lo formaliza. Un pedido hecho a mano, sin solicitud, empieza en la etapa de pedido. El importe es el de la última oferta recibida o el del pedido.",
+      "footnote": "Una solicitud de oferta sigue aquí hasta que el técnico aprueba una de sus ofertas; entonces su pedido ocupa su lugar, en «Pedido en tramitación» hasta que Administración lo formaliza. Desde ahí muestra el estado del pedido. Un pedido hecho a mano, sin solicitud, empieza en la etapa de pedido. El importe es el de la última oferta recibida o el del pedido.",
       "newQuotePage": {
-        "eyebrow": "Compras",
         "title": "Nueva solicitud de oferta",
         "description": "Una petición de oferta a un proveedor o subcontratista, con su PDF y sus correos. Elige la obra arriba.",
         "pickObra": "Elige una obra para crear la solicitud."
-      }
+      },
+      "projectTitle": "Compras"
     },
     "progress": {
       "to_contract": "Pendiente de contratar",
@@ -3564,16 +3576,16 @@
       "gap": "Los hitos suman {sum} y el pedido es {total}: cuadra los hitos con el pedido.",
       "conceptOf": "Concepto del hito {n}",
       "amountOf": "Importe del hito {n}",
-      "removeOf": "Quitar el hito {n}",
-      "remove": "Quitar",
-      "add": "+ Añadir hito",
+      "removeOf": "Eliminar el hito {n}",
+      "remove": "Eliminar",
+      "add": "Añadir hito",
       "locked": "Facturado",
       "editHint": "Los hitos ya facturados no se pueden cambiar. La suma debe ser igual al importe del pedido ({total}). Sin hitos, las facturas se registran libremente.",
       "noInvoice": "Sin factura"
     },
     "orderInvoices": {
       "title": "Facturas del pedido",
-      "register": "+ Registrar factura",
+      "register": "Registrar factura",
       "none": "Todavía no hay facturas de este pedido.",
       "number": "Factura",
       "milestone": "Hito",
@@ -3583,7 +3595,6 @@
       "state": "Estado"
     },
     "invoices": {
-      "eyebrow": "Compras · todas las obras",
       "title": "Facturas",
       "description": "Facturas de proveedores de todas las obras. Lo que se registra aquí aparece en la obra y en su partida.",
       "new": "Registrar factura",
@@ -3627,7 +3638,6 @@
       "noMatch": "Ninguna factura con estos filtros."
     },
     "payments": {
-      "eyebrow": "Gerencia · todas las obras",
       "title": "Pagos",
       "description": "Lo que vence cada semana y los pagos registrados de la empresa.",
       "forecastTitle": "Previsión de pagos · próximos 30 días",
@@ -3700,12 +3710,12 @@
       "payments": {
         "title": "Pagos",
         "none": "Ningún pago todavía.",
-        "remove": "Quitar",
-        "removeOf": "Quitar el pago del {date}",
+        "remove": "Eliminar",
+        "removeOf": "Eliminar el pago del {date}",
         "removeDialog": {
-          "title": "¿Quitar el pago de {amount} del {date}?",
+          "title": "¿Eliminar el pago de {amount} del {date}?",
           "description": "Es un pago de la factura {invoice} de {supplier}. Sale de las listas y de los totales, y la factura vuelve a deber ese importe. Un administrador puede restaurarlo desde Elementos eliminados.",
-          "confirm": "Quitar pago"
+          "confirm": "Eliminar pago"
         }
       },
       "payForm": {
@@ -3728,8 +3738,8 @@
       "files": {
         "title": "Documentos",
         "none": "Sin PDF todavía.",
-        "newVersion": "+ Nueva versión",
-        "upload": "+ Subir PDF",
+        "newVersion": "Nueva versión",
+        "upload": "Subir PDF",
         "current": "v{version} · vigente",
         "version": "v{version}",
         "replaced": "sustituida",
@@ -3819,7 +3829,6 @@
       "readDone": "Datos propuestos por la lectura automática: revísalos todos antes de guardar. Lo que el PDF no dice queda como estaba."
     },
     "suppliers": {
-      "eyebrow": "Compras · todas las obras",
       "title": "Proveedores",
       "description": "Cada empresa como proveedor: lo contratado en todas las obras, lo facturado, lo pagado, lo que se le debe y el estado de su documentación. Administración registra las empresas y mantiene sus documentos; las obras solo los vinculan.",
       "search": "Nombre, CIF o código del proveedor",
@@ -3853,7 +3862,6 @@
         "noOrders": "sin pedidos"
       },
       "detail": {
-        "eyebrow": "Compras · proveedor",
         "ficha": "Ficha en Subcontratas",
         "noInvoices": "Todavía no hay facturas suyas.",
         "payments": "Pagos",
@@ -3906,7 +3914,8 @@
         "vat": "IVA",
         "retention": "Retención de garantía",
         "noRetention": "Sin retención",
-        "noTerms": "Sin pedidos todavía"
+        "noTerms": "Sin pedidos todavía",
+        "notSet": "Sin definir"
       },
       "contracts": {
         "title": "Contrataciones por partida",
@@ -4072,14 +4081,14 @@
     },
     "quotes": {
       "status": {
-        "pending": "Pendiente",
+        "pending": "Solicitada",
         "offer_received": "Oferta recibida",
         "cancelled": "Cancelada"
       },
       "offerStatus": {
         "received": "Pendiente de selección",
         "approved": "Oferta aprobada",
-        "cancelled": "Anulada"
+        "cancelled": "Cancelada"
       },
       "form": {
         "title": "Nueva solicitud",
@@ -4147,13 +4156,12 @@
         "files_added": "Documentos añadidos",
         "offer_registered": "Oferta {code} registrada",
         "offer_approved": "Oferta {code} aprobada por el técnico",
-        "offer_cancelled": "Oferta {code} anulada",
+        "offer_cancelled": "Oferta {code} cancelada",
         "approval_reopened": "Pedido cancelado: la oferta vuelve a estar pendiente de selección",
         "approval_restored": "Pedido reactivado: la oferta vuelve a estar aprobada en él",
         "cancelled": "Solicitud cancelada"
       },
       "detail": {
-        "back": "Solicitudes de oferta",
         "eyebrow": "Solicitud de oferta · {ref}",
         "summary": "{supplier} · pedida el {date}",
         "incomplete": "Guardada con documentación incompleta.",
@@ -4161,7 +4169,7 @@
         "registerOffer": "Registrar oferta",
         "noOffers": "Aún no se ha recibido ninguna oferta.",
         "toApprove": "Ver en la obra",
-        "cancelOffer": "Anular oferta",
+        "cancelOffer": "Cancelar oferta",
         "approvalHint": "Aprobar una oferta lo hace el técnico en la pestaña Compras de la obra; Administración formaliza después el pedido.",
         "folder": "Carpeta de la solicitud",
         "addFiles": "Añadir documentos",
@@ -4170,14 +4178,16 @@
       },
       "confirm": {
         "cancelOffer": {
-          "title": "¿Anular la oferta {code}?",
+          "title": "¿Cancelar la oferta {code}?",
           "description": "Se conserva con sus documentos y su código, que no se volverá a usar.",
-          "confirm": "Anular oferta"
+          "confirm": "Cancelar oferta",
+          "keep": "Mantener oferta"
         },
         "cancelQuote": {
           "title": "¿Cancelar la solicitud?",
           "description": "Se conserva con sus documentos y su historial.",
-          "confirm": "Cancelar solicitud"
+          "confirm": "Cancelar solicitud",
+          "keep": "Mantener solicitud"
         },
         "approve": {
           "title": "¿Aprobar la oferta {code}?",
@@ -4202,12 +4212,13 @@
   "obraPicker": {
     "label": "Obra",
     "search": "Buscar obra por código, cliente o dirección",
-    "placeholder": "Cambiar de obra: código, cliente o dirección",
+    "placeholder": "Cambiar de obra…",
     "results": "Obras",
     "noMatch": "Ninguna obra coincide.",
     "current": "obra actual",
     "count": "{count, plural, =0 {Ninguna obra} one {# obra} other {# obras}}",
-    "change": "Cambiar de obra"
+    "change": "Cambiar de obra",
+    "pick": "Elegir obra…"
   },
   "budgetsOverview": {
     "pill": {
@@ -4217,7 +4228,6 @@
     }
   },
   "deletedPage": {
-    "eyebrow": "Administración",
     "title": "Elementos eliminados",
     "intro": "Nada de lo que elimina un usuario se borra: queda guardado, con quién lo eliminó y cuándo. Aquí puedes verlo y restaurarlo.",
     "listTitle": "Eliminados",
@@ -4324,7 +4334,8 @@
       "invalid_email": "Introduce un email válido.",
       "forbidden": "Solo los administradores pueden cambiar estos datos.",
       "generic": "No se ha podido guardar. Inténtalo de nuevo."
-    }
+    },
+    "cancel": "Cancelar"
   },
   "errorPages": {
     "error": {
@@ -4363,7 +4374,7 @@
       "handover": "Entregada el {date} ({source})",
       "source": {
         "acta": "acta de H9",
-        "payment": "pago de H9",
+        "payment": "cobro de H9",
         "planned": "fecha de entrega prevista"
       },
       "noDate": "Sin fecha de entrega",
@@ -4380,8 +4391,8 @@
     "list": {
       "title": "Solicitudes",
       "filter": "Mostrar",
-      "open": "Abiertas ({count})",
-      "all": "Todas ({count})",
+      "open": "Abiertas",
+      "all": "Todas",
       "sent": "Enviada el {date}",
       "visit": "Visita el {date}",
       "photos": "{count, plural, one {# foto} other {# fotos}}",
@@ -4415,7 +4426,7 @@
       "cancelled": "Cancelada"
     },
     "claim": {
-      "label": "{ref} · Garantía",
+      "label": "Solicitud de garantía",
       "title": "Lo que nos cuenta el cliente",
       "sentBy": "Enviada por {name} el {date}",
       "client": "el cliente",
@@ -4469,7 +4480,6 @@
   },
   "sales": {
     "invoiceable": {
-      "eyebrow": "Ventas",
       "title": "Facturas y cobros",
       "description": "Hitos para facturar de todas las obras: los que el técnico marcó «Hito alcanzado y facturar». La factura y los cobros se registran en la página del hito.",
       "count": "{count, plural, one {# hito por facturar} other {# hitos por facturar}}",
@@ -4486,7 +4496,7 @@
         "manual": "{date} · {name}",
         "signing": "{date} · contrato firmado"
       },
-      "allObras": "← Todas las obras",
+      "allObras": "Todas",
       "openTab": "Abrir la pestaña Ventas de la obra",
       "noHitos": "Esta obra no tiene hitos de pago.",
       "withdrawnTitle": "{count, plural, one {# hito devuelto a «Pendiente»} other {# hitos devueltos a «Pendiente»}}",
@@ -4495,7 +4505,8 @@
       "seen": "Visto",
       "process": "Tramitar factura",
       "view": "Ver hito",
-      "action": "Acción"
+      "action": "Acción",
+      "list": "Hitos por facturar y cobros"
     }
   },
   "remittances": {
@@ -4532,10 +4543,11 @@
       "change": "Cambiar cuenta",
       "save": "Guardar cuenta",
       "history": "{count, plural, one {# cuenta anterior} other {# cuentas anteriores}}",
-      "replaced": "sustituida el {date}"
+      "replaced": "sustituida el {date}",
+      "add": "Añadir cuenta",
+      "cancel": "Cancelar"
     },
     "list": {
-      "eyebrow": "Gerencia",
       "title": "Remesas",
       "description": "Ficheros de transferencias SEPA para importar en la banca electrónica. Generar una remesa no paga nada: cada transferencia se confirma cuando el banco la ejecuta.",
       "new": "Nueva remesa",
@@ -4545,7 +4557,6 @@
       "done": "Confirmada",
       "hint": "Importes",
       "form": {
-        "eyebrow": "Compras · Remesas",
         "title": "Nueva remesa",
         "description": "Marca las facturas aprobadas que quieras pagar, de cualquier obra. Cada una va por lo que debe ahora.",
         "none": "No hay facturas con importe pendiente.",
@@ -4562,10 +4573,10 @@
         "total": "{count, plural, one {# factura} other {# facturas}}",
         "generate": "Generar remesa",
         "generating": "Generando…",
-        "hint": "Formato SEPA pain.001.001.03. La persona autorizada lo importa y aprueba las transferencias en el banco."
+        "hint": "Formato SEPA pain.001.001.03. La persona autorizada lo importa y aprueba las transferencias en el banco.",
+        "cancel": "Cancelar"
       },
       "detail": {
-        "back": "Remesas",
         "summary": "Ejecución {date} · {name} · {iban} · {amount}",
         "download": "Descargar XML",
         "notPaid": "Ninguna factura se da por pagada por generar o importar este fichero. Confirma cada transferencia cuando el banco la haya ejecutado.",
@@ -4581,12 +4592,12 @@
         "proof": "Justificante del banco (PDF)",
         "note": "Nota",
         "executed": "Ejecutada por el banco",
-        "rejected": "Rechazada"
+        "rejected": "Rechazada",
+        "eyebrow": "Remesa"
       }
     }
   },
   "customers": {
-    "eyebrow": "Ventas",
     "title": "Clientes",
     "description": "Las personas (o empresas) que compran cada vivienda: el registro que nombran los presupuestos, los contratos y las facturas. Cada cliente puede tener su cuenta de la app.",
     "new": "Nuevo cliente",
@@ -4607,7 +4618,7 @@
     "projectsHint": "Se elige en la pestaña General de cada proyecto.",
     "form": {
       "newTitle": "Nuevo cliente",
-      "editTitle": "Editar {code}",
+      "editTitle": "Editar cliente",
       "dataTitle": "Datos del cliente",
       "edit": "Editar datos",
       "firstName": "Nombre (o razón social)",
@@ -4623,13 +4634,14 @@
       "province": "Provincia",
       "create": "Crear cliente",
       "save": "Guardar",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "intro": "Los datos que nombran sus presupuestos, contratos y facturas."
     },
     "files": {
       "title": "Documentos del cliente",
       "empty": "Todavía no hay documentos.",
       "add": "Adjuntar un PDF con sus datos",
-      "hint": "Solo PDF, hasta {mb} MB. Se conserva tal cual: nada se sustituye ni se borra.",
+      "hint": "Solo PDF, hasta {mb} MB. Se conserva tal cual: nada se sustituye ni se elimina.",
       "upload": "Adjuntar"
     },
     "app": {
@@ -4654,13 +4666,13 @@
       "hint": "La cuenta solo da acceso a la app. Los datos de las facturas son los de este cliente.",
       "clearDeletionDialog": {
         "title": "¿Marcar como atendida la baja de {name}?",
-        "description": "La solicitud deja de mostrarse. Esto no borra ni desactiva la cuenta.",
+        "description": "La solicitud deja de mostrarse. Esto no elimina ni desactiva la cuenta.",
         "confirm": "Marcar como atendida"
       },
       "close": {
         "button": "Cerrar cuenta",
         "title": "¿Cerrar la cuenta de la app de {name}?",
-        "description": "La app se cierra en todos sus teléfonos y ya no puede iniciar sesión ni recibir avisos. No se borra nada, y puedes reactivarla.",
+        "description": "La app se cierra en todos sus teléfonos y ya no puede iniciar sesión ni recibir avisos. No se elimina nada, y puedes reactivarla.",
         "confirm": "Cerrar cuenta"
       },
       "reopen": {
@@ -4697,6 +4709,7 @@
       "invalid_active": "No se ha podido cambiar el estado de la cuenta.",
       "not_found": "No se encuentra.",
       "forbidden": "No tienes permiso para hacerlo."
-    }
+    },
+    "list": "Lista de clientes"
   }
 }

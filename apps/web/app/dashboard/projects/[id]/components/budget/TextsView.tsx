@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowDown, ArrowUp, FileText, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, FileText, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ANNEX_KINDS, checkKey, type BudgetRevision, type BudgetTexts, type ProjectDocument } from "@repo/core/contract";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { NativeSelect } from "@/components/ui/native-select";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import { cardHead, muted } from "../obra/classes";
 import { moveItem, removeAt, replaceAt } from "./lists";
@@ -55,7 +56,7 @@ export default function TextsView({
                 <label key={key} className={cn("flex flex-col gap-1.5 text-meta font-semibold text-muted-foreground", LONG.has(key) && "md:col-span-2")}>
                   <span className="flex flex-wrap items-center gap-2">
                     {t(`coverFields.${key}`)}
-                    {key === "cadastral" && !texts.cover.cadastral && <Badge variant="warn">{t("missing")}</Badge>}
+                    {key === "cadastral" && !texts.cover.cadastral && <StatusPill tone="attention">{t("missing")}</StatusPill>}
                   </span>
                   <SaveOnBlur
                     key={key + texts.cover[key]}
@@ -101,7 +102,8 @@ export default function TextsView({
             ))}
             {onSave && (
               <Button type="button" variant="ghost" size="sm" className="w-fit" onClick={() => saveBlocks([...texts.justification.blocks, { title: t("newBlock"), text: "" }])}>
-                + {t("addBlock")}
+                <Plus aria-hidden />
+                {t("addBlock")}
               </Button>
             )}
           </section>
@@ -130,7 +132,7 @@ export default function TextsView({
                   ) : (
                     <Badge variant="outline">{t(`annexKinds.${item.kind}`)}</Badge>
                   )}
-                  {reviewed.has(checkKey.annex(item.id)) && <Badge variant="good">{t("reviewed")}</Badge>}
+                  {reviewed.has(checkKey.annex(item.id)) && <StatusPill tone="done">{t("reviewed")}</StatusPill>}
                 </span>
                 <SaveOnBlur label={t("annexTitle")} value={item.title} className="font-semibold" onSave={onSave ? (title) => saveAnnex(replaceAt(texts.annex, i, { ...item, title })) : undefined} />
                 <SaveOnBlur label={t("annexText", { title: item.title })} value={item.text} multiline rows={3} onSave={onSave ? (text) => saveAnnex(replaceAt(texts.annex, i, { ...item, text })) : undefined} />
@@ -143,7 +145,8 @@ export default function TextsView({
             ))}
             {onSave && (
               <Button type="button" variant="ghost" size="sm" className="w-fit" onClick={() => saveAnnex([...texts.annex, { id: crypto.randomUUID().slice(0, 8), kind: "note", title: t("newAnnex"), text: "" }])}>
-                + {t("addAnnex")}
+                <Plus aria-hidden />
+                {t("addAnnex")}
               </Button>
             )}
           </section>

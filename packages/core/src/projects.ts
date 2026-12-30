@@ -1,6 +1,8 @@
-import { and, db, desc, eq, projects } from "@repo/db";
+import { and, clientProfiles, customers, db, desc, eq, projects, users } from "@repo/db";
+import { clientNameColumns, clientNameOf } from "./budget-identity";
 import { lapseApprovals } from "./budget-approvals";
 import { markChanged } from "./changes";
+import type { ObraStage } from "./contract";
 import { requireAdmin, requireAdministration, requireEditor, type Ctx } from "./context";
 import { applyProjectCustomer, customerOfUser, requireCustomer } from "./customers";
 import { invalid, notFound } from "./errors";
@@ -39,6 +41,28 @@ export async function listProjects(ctx: Ctx) {
     with: { client: clientColumns },
     orderBy: [desc(projects.createdAt)],
   });
+}
+
+/** An obra as the portal's pickers and a project's strip name it: its code, address, stage and client. */
+export type ObraName = { id: string; ref: string; address: string; stage: ObraStage; clientName: string | null };
+
+/** Every obra by name, newest first: its client is its customer's name (Ventas › Clientes), else the app client's. */
+export async function listObras(ctx: Ctx): Promise<ObraName[]> {
+  const rows = await db
+    .select({ id: projects.id, ref: projects.ref, address: projects.address, stage: projects.obraStage, email: users.email, ...clientNameColumns })
+    .from(projects)
+    .leftJoin(customers, and(eq(customers.id, projects.customerId), eq(customers.tenantId, ctx.tenantId)))
+    .leftJoin(users, and(eq(users.id, projects.clientUserId), eq(users.tenantId, ctx.tenantId)))
+    .leftJoin(clientProfiles, eq(clientProfiles.userId, users.id))
+    .where(projectsInTenant(ctx.tenantId))
+    .orderBy(desc(projects.createdAt));
+  return rows.map((row) => ({
+    id: row.id,
+    ref: row.ref,
+    address: row.address,
+    stage: row.stage as ObraStage,
+    clientName: clientNameOf(row) ?? row.email,
+  }));
 }
 
 export async function getProject(ctx: Ctx, id: string) {

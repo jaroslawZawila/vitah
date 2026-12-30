@@ -2,6 +2,7 @@
 // mobile app and browser code, so it never imports server-only code or zod.
 
 import type { BudgetChapter } from "./budget";
+import type { MilestoneState } from "./construction";
 
 // ─── Obra: budget, progress and payment hitos ────────────────────────────────
 // features/construction_process/PROCESS.md. Money is in euro cents; `…Pct` are
@@ -28,7 +29,7 @@ export type HitoStatus = (typeof HITO_STATUSES)[number];
 /**
  * A hito's place in Ventas (the spec's four states): «Pendiente» → «Hito alcanzado y facturar» (the técnico marked
  * it, or its contract was signed: on Ventas' list to invoice) → «Factura emitida» (its invoice registered; partly
- * collected stays here) → «Pago realizado» (collected in full).
+ * collected stays here) → «Cobrado» (collected in full).
  */
 export const HITO_SALES_STATES = ["pending", "requested", "invoiced", "paid"] as const;
 export type HitoSalesState = (typeof HITO_SALES_STATES)[number];
@@ -70,6 +71,11 @@ export type Hito = {
   status: HitoStatus;
   /** Its place in Ventas. */
   salesState: HitoSalesState;
+  /**
+   * Its state as every page of the portal names it (Obra › Hitos, Ventas, its own page): `salesState` told apart
+   * where its chapters are all finished and nobody has marked it to invoice yet (`reached`).
+   */
+  milestoneState: MilestoneState;
   /** How far its chapters are, weighted by their amounts. */
   readyPct: number;
   chapters: { code: string; name: string; totalCents: number; progressPct: number }[];

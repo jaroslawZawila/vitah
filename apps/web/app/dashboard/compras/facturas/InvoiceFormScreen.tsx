@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import type { PurchaseInvoiceForm } from "@repo/core/contract";
 import { createInvoiceAction, readInvoicePdfAction, updateInvoiceAction } from "../../../actions/purchase-invoices";
 import BackLink from "../../components/BackLink";
+import PageHeader from "../../components/PageHeader";
 import { useIdempotencyKey } from "../../components/useIdempotencyKey";
 import { useObraFormat } from "../../projects/[id]/components/obra/format";
 import { INVOICES_HREF, invoiceHref, newInvoiceHref } from "../../projects/[id]/components/purchasing/links";
@@ -26,7 +27,6 @@ import {
 
 export default function InvoiceFormScreen({ form, rectifiesId }: { form: PurchaseInvoiceForm; rectifiesId?: string }) {
   const t = useTranslations("purchasing.invoiceForm");
-  const ti = useTranslations("purchasing.invoices");
   const f = useObraFormat();
   const router = useRouter();
   const { order, editing } = form;
@@ -104,15 +104,11 @@ export default function InvoiceFormScreen({ form, rectifiesId }: { form: Purchas
     });
   }
 
+  const back = editing ? invoiceHref(editing.id) : INVOICES_HREF;
   const title = editing ? (credit ? t("editCreditTitle") : t("editTitle")) : credit ? t("newCreditTitle") : t("newTitle");
   return (
     <div className="flex flex-col gap-[18px] pb-4">
-      <BackLink href={editing ? invoiceHref(editing.id) : INVOICES_HREF} />
-      <header className="min-w-0">
-        <span className="eyebrow">{ti("eyebrow")}</span>
-        <h1 className="mt-1.5">{title}</h1>
-        <p className="mt-1 max-w-[680px] text-[14px] text-muted-foreground">{t("intro")}</p>
-      </header>
+      <PageHeader back={<BackLink href={back} />} eyebrow={editing?.number} title={title} description={t("intro")} />
       <InvoiceForm
         form={form}
         draft={draft}
@@ -134,7 +130,7 @@ export default function InvoiceFormScreen({ form, rectifiesId }: { form: Purchas
         onRead={editing ? undefined : read}
         reading={reading}
         readState={readState}
-        cancelHref={editing ? invoiceHref(editing.id) : INVOICES_HREF}
+        cancelHref={back}
       />
     </div>
   );

@@ -100,13 +100,8 @@ export default function EliminadosScreen({ initial }: { initial: DeletedList }) 
     <div className="flex flex-col gap-[18px]">
       <DeletedIntro />
 
-      <section className={cn(cardVariants({ size: "flush" }), "pt-4 pb-1.5")} aria-labelledby="deleted-title" aria-busy={loading}>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-[18px] pb-3.5">
-          <h2 id="deleted-title" className="mr-1.5 text-[22px]">
-            {t("listTitle")}
-          </h2>
-          <DeletedFilterBar value={filters} projects={projects} onChange={changeFilters} />
-        </div>
+      <section className={cn(cardVariants({ size: "flush" }), "pb-1.5")} aria-label={t("listTitle")} aria-busy={loading}>
+        <DeletedFilterBar value={filters} projects={projects} onChange={changeFilters} />
         {restored && (
           <FormMessage tone="success" role="status" className="px-[18px] pb-3">
             {t("restored", { item: restored })}

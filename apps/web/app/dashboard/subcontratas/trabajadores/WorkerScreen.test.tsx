@@ -8,7 +8,7 @@ import messages from "../../../../messages/es.json";
 import WorkerScreen from "./WorkerScreen";
 
 const router = { push: vi.fn(), refresh: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
 vi.mock("../../../actions/subcontractors", () => ({
   createWorkerAction: vi.fn(),
   updateWorkerAction: vi.fn(),
@@ -112,6 +112,26 @@ describe("WorkerScreen", () => {
     renderScreen();
     await userEvent.selectOptions(screen.getByLabelText("Comprobar en"), "p-1");
     expect(card()).toHaveTextContent("Sin asiento en el Libro de Subcontratación");
+  });
+
+  it("heads the page with the worker, their access and company, and the way back to the list", () => {
+    renderScreen();
+    expect(screen.getByRole("heading", { level: 1, name: "Pedro Llata Ceballos" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Cubiertas Besaya S.L." })).toHaveAttribute("href", "/dashboard/subcontratas/empresas/c-1");
+    expect(screen.getByRole("link", { name: "← Volver a Trabajadores" })).toHaveAttribute("href", "/dashboard/subcontratas/trabajadores");
+    expect(screen.getByRole("link", { name: "Cancelar" })).toHaveAttribute("href", "/dashboard/subcontratas/trabajadores");
+  });
+
+  it("goes back from a new worker to the company they are registered for, else to the list", () => {
+    const { unmount } = renderScreen({ worker: null, initialCompanyId: "c-1" });
+    expect(screen.getByRole("heading", { level: 1, name: "Registrar trabajador" })).toBeInTheDocument();
+    for (const name of ["← Volver a la empresa", "Cancelar"])
+      expect(screen.getByRole("link", { name })).toHaveAttribute("href", "/dashboard/subcontratas/empresas/c-1?tab=trabajadores");
+    unmount();
+
+    renderScreen({ worker: null });
+    for (const name of ["← Volver a Trabajadores", "Cancelar"])
+      expect(screen.getByRole("link", { name })).toHaveAttribute("href", "/dashboard/subcontratas/trabajadores");
   });
 
   it("saves the changes", async () => {

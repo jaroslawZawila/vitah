@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { codeRange, type BudgetOption } from "@repo/core/contract";
 import { Badge } from "@/components/ui/badge";
 import { cardVariants } from "@/components/ui/card";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cardHead, columns, muted, table } from "../obra/classes";
 import { useObraFormat } from "../obra/format";
 import { cn } from "@/lib/utils";
@@ -12,7 +13,6 @@ import { touchLink } from "../../../../components/touch";
 
 const COLUMNS = "110px minmax(200px, 1fr) 130px 130px";
 export const OPTION_VARIANT = { extra: "default", alternative: "warn", deduction: "info" } as const;
-
 
 /** Presentational: the options below the twenty chapters, outside the PEC. */
 export default function OptionSummary({ options, href }: { options: BudgetOption[]; href: string }) {
@@ -37,8 +37,8 @@ export default function OptionSummary({ options, href }: { options: BudgetOption
               <span role="cell" className={`num font-semibold ${table.right}`}>{f.signedMoney(option.priceCents)}</span>
               <span role="cell" className="flex flex-wrap gap-1.5">
                 <Badge variant={OPTION_VARIANT[option.optionKind]}>{t(`kinds.${option.optionKind}`)}</Badge>
-                {option.chosen === true && <Badge variant="good">{t("chosen")}</Badge>}
-                {option.chosen === false && <Badge variant="outline">{t("declined")}</Badge>}
+                {option.chosen === true && <StatusPill tone="done">{t("chosen")}</StatusPill>}
+                {option.chosen === false && <StatusPill tone="idle">{t("declined")}</StatusPill>}
               </span>
             </div>
           ))}

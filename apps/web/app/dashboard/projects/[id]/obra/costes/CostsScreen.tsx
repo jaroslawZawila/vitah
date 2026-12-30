@@ -8,18 +8,19 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import type { ConstructionCosts, CostLine } from "@repo/core/contract";
-import { Input } from "@/components/ui/input";
+import { textMatcher } from "@repo/core/format";
 import { openGroups, openParam, parseOpen, useUrlState } from "../../../../components/useUrlState";
 import { footnote, moreLink } from "../../components/construction/classes";
 import { rollUpCosts } from "../../components/construction/cost-rollup";
 import CostCards from "../../components/construction/CostCards";
 import CostTable from "../../components/construction/CostTable";
-import { FilterSelect, FoldAllButtons } from "../../components/construction/Filters";
-import ObraFrame, { obraHref, type ObraHeader } from "../../components/construction/ObraFrame";
+import { FoldAllButtons } from "../../components/construction/Filters";
+import { FilterBar, FilterSelect, SearchFilter, SegmentedOrSelect } from "../../../../components/filters";
+import ObraFrame, { type ObraHeader } from "../../components/construction/ObraFrame";
+import { obraHref } from "../../components/construction/links";
 import LateDeliveriesBanner from "../../components/construction/LateDeliveriesBanner";
 import { LiveBadge, Source, SourceLabel } from "../../components/construction/pills";
 import { newOrderHref, orderHref } from "../../components/purchasing/links";
-import Segmented from "../../components/construction/Segmented";
 
 const CONTRACTING = ["all", "closed", "open", "uncontracted", "overrun"] as const;
 type Contracting = (typeof CONTRACTING)[number];
@@ -68,24 +69,21 @@ export default function CostsScreen({
   const ts = useTranslations("construction.sources");
   const [view, setView] = useUrlState(parseView, viewParams);
   const { chapter, contracting, query } = view;
-  const needle = query.trim().toLowerCase();
-  const filtering = contracting !== "all" || needle !== "";
+  const filtering = contracting !== "all" || query.trim() !== "";
 
-  const shown = useMemo(
-    () =>
-      costs.chapters
+  const shown = useMemo(() => {
+    const matches = textMatcher(query);
+    return costs.chapters
         .filter((c) => chapter === "all" || c.code === chapter)
         .map((c) => {
           const lines = c.lines.filter(
             (line) =>
-              MATCHES[contracting](line) &&
-              (!needle || line.description.toLowerCase().includes(needle) || line.code.toLowerCase().includes(needle)),
+              MATCHES[contracting](line) && matches(line.code, line.description),
           );
           return { ...c, lines, rollup: rollUpCosts(lines) };
         })
-        .filter((c) => !filtering || c.lines.length > 0),
-    [costs.chapters, chapter, contracting, needle, filtering],
-  );
+        .filter((c) => !filtering || c.lines.length > 0);
+  }, [costs.chapters, chapter, contracting, query, filtering]);
   // The obra's totals and how many lines each filter keeps: the whole obra, whatever is shown.
   const { total, counts } = useMemo(() => {
     const lines = costs.chapters.flatMap((c) => c.lines);
@@ -132,37 +130,21 @@ export default function CostsScreen({
     >
       <LateDeliveriesBanner orders={costs.lateDeliveries} orderHref={(id) => orderHref(projectId, id)} />
 
-      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
+      <FilterBar bare>
+        <SearchFilter label={t("search")} value={query} onChange={(value) => filter({ query: value })} />
+        <SegmentedOrSelect
+          id="costs-contracting"
+          label={t("contracting")}
+          value={contracting}
+          onChange={(value) => filter({ contracting: value })}
+          options={CONTRACTING.map((key) => ({ key, label: t(`filter.${key}`), count: counts[key] }))}
+        />
         <FilterSelect
           id="costs-chapter"
           label={tf("chapter")}
           value={chapter}
           onChange={(value) => filter({ chapter: value })}
           options={[{ value: "all", label: tf("all") }, ...costs.chapters.map((c) => ({ value: c.code, label: `${c.code} · ${c.name}` }))]}
-        />
-        {/* On a phone the five options don't fit a row: a select, as the project list does. */}
-        <FilterSelect
-          id="costs-contracting"
-          label={t("contracting")}
-          value={contracting}
-          onChange={(value) => filter({ contracting: CONTRACTING.find((key) => key === value) ?? "all" })}
-          options={CONTRACTING.map((key) => ({ value: key, label: `${t(`filter.${key}`)} · ${counts[key]}` }))}
-          className="sm:hidden"
-        />
-        <Segmented
-          label={t("contracting")}
-          value={contracting}
-          onChange={(value) => filter({ contracting: value })}
-          options={CONTRACTING.map((key) => ({ key, label: t(`filter.${key}`), count: counts[key] }))}
-          className="hidden sm:inline-flex"
-        />
-        <Input
-          type="search"
-          value={query}
-          onChange={(event) => filter({ query: event.target.value })}
-          placeholder={t("search")}
-          aria-label={t("search")}
-          className="h-10 w-full bg-card sm:max-w-[240px]"
         />
         <FoldAllButtons
           allOpen={groups.allOpen}
@@ -173,7 +155,7 @@ export default function CostsScreen({
         <Link href={obraHref(projectId)} className={`${moreLink} md:ml-auto`}>
           {t("totalsInSummary")} →
         </Link>
-      </div>
+      </FilterBar>
 
       <CostTable {...tableProps} />
       <CostCards {...tableProps} className="md:hidden" />

@@ -44,6 +44,17 @@ describe("Contacto para clientes", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Datos de contacto guardados.");
   });
 
+  it("puts the saved contact back on Cancelar", async () => {
+    renderScreen();
+    await userEvent.clear(screen.getByLabelText("Dirección"));
+    await userEvent.type(screen.getByLabelText("Teléfono"), "942");
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(screen.getByLabelText("Dirección")).toHaveValue("Camargo, Cantabria");
+    expect(screen.getByLabelText("Teléfono")).toHaveValue("");
+    expect(actions.updateOfficeContactAction).not.toHaveBeenCalled();
+  });
+
   it("shows a refusal", async () => {
     vi.mocked(actions.updateOfficeContactAction).mockResolvedValue({ error: "invalid_email" });
     renderScreen();

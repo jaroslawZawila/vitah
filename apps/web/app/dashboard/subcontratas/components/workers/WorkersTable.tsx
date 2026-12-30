@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Search } from "lucide-react";
 import {
   isValid,
   workerName,
@@ -12,14 +11,13 @@ import {
   type WorkerAccessStatus,
   type WorkerListItem,
 } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { FilterBar, FilterSelect, SearchFilter, Segmented } from "../../../components/filters";
 import { touchLink, stretchedLink } from "../../../components/touch";
 import { AccessBadge, DocStateBadge } from "../Badges";
-import ToggleChip from "../fields/ToggleChip";
 import { useAccessReason, workerHref } from "../display";
 
 export type AccessFilter = "all" | WorkerAccessStatus;
@@ -78,11 +76,11 @@ export default function WorkersTable({
     const tpc = w.docs.tpc;
     return [
       [tw("table.ss"), <Cell key="ss" badge={w.docs.alta_ss} />],
-      [tw("table.tpc"), !tpc || tpc.state === "missing" ? <Badge key="tpc" variant="outline">{tw("noTpc")}</Badge> : <Cell key="tpc" badge={tpc} />],
+      [tw("table.tpc"), !tpc || tpc.state === "missing" ? <StatusPill key="tpc" tone="idle">{tw("noTpc")}</StatusPill> : <Cell key="tpc" badge={tpc} />],
       [tw("table.training"), <Cell key="training" badge={worstBadge([w.docs.formacion_prl_inicial ?? MISSING, w.docs.formacion_prl_oficio ?? MISSING])} />],
       [
         tw("table.medical"),
-        waiver && isValid(waiver.state) ? <Badge key="medical" variant="outline">{tw("waiver")}</Badge> : <Cell key="medical" badge={w.docs.aptitud_medica} />,
+        waiver && isValid(waiver.state) ? <StatusPill key="medical" tone="idle">{tw("waiver")}</StatusPill> : <Cell key="medical" badge={w.docs.aptitud_medica} />,
       ],
       [tw("table.ppe"), <Cell key="ppe" badge={w.docs.entrega_epis} />],
     ];
@@ -94,42 +92,29 @@ export default function WorkersTable({
         <h2 id="workers-title">{tw("listTitle")}</h2>
         <span className="text-meta text-muted-foreground">{tw("showing", { shown, total })}</span>
       </div>
-      <div className="flex flex-wrap items-center gap-2.5">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label={tw("filterLabel")}>
-          {ACCESS_FILTERS.map((key) => (
-            <ToggleChip key={key} tone="solid" on={filter === key} onToggle={() => onFilter(key)}>
-              {tw(`filters.${key}`)} <span className="num text-xs">{counts[key]}</span>
-            </ToggleChip>
-          ))}
-        </div>
-        <label className="flex min-h-11 min-w-0 flex-[1_1_220px] items-center gap-2 rounded-md border bg-raise px-3 text-muted-foreground lg:min-h-9 lg:pointer-coarse:min-h-11">
-          <Search aria-hidden className="size-4" />
-          <input
-            type="search"
-            className="w-full min-w-0 border-0 bg-transparent text-sm text-foreground outline-none"
-            placeholder={tw("search")}
-            aria-label={tw("search")}
-            value={query}
-            onChange={(e) => onQuery(e.target.value)}
-          />
-        </label>
-        <NativeSelect className="w-auto min-w-44" aria-label={tw("company")} value={companyId} onChange={(e) => onCompany(e.target.value)}>
-          <NativeSelectOption value="">{tw("allCompanies")}</NativeSelectOption>
-          {companies.map((c) => (
-            <NativeSelectOption key={c.id} value={c.id}>
-              {c.legalName}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-        <NativeSelect className="w-auto min-w-44" aria-label={tw("project")} value={projectId} onChange={(e) => onProject(e.target.value)}>
-          <NativeSelectOption value="">{tw("allProjects")}</NativeSelectOption>
-          {projects.map((p) => (
-            <NativeSelectOption key={p.id} value={p.id}>
-              {p.ref}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </div>
+      <FilterBar bare>
+        <SearchFilter label={tw("search")} value={query} onChange={onQuery} />
+        <Segmented
+          label={tw("filterLabel")}
+          value={filter}
+          onChange={onFilter}
+          options={ACCESS_FILTERS.map((key) => ({ key, label: tw(`filters.${key}`), count: counts[key] }))}
+        />
+        <FilterSelect
+          id="workers-company"
+          label={tw("company")}
+          value={companyId}
+          onChange={onCompany}
+          options={[{ value: "", label: tw("allCompanies") }, ...companies.map((c) => ({ value: c.id, label: c.legalName }))]}
+        />
+        <FilterSelect
+          id="workers-project"
+          label={tw("project")}
+          value={projectId}
+          onChange={onProject}
+          options={[{ value: "", label: tw("allProjects") }, ...projects.map((p) => ({ value: p.id, label: p.ref }))]}
+        />
+      </FilterBar>
 
       {workers.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">{tw("empty")}</p>
@@ -169,7 +154,7 @@ export default function WorkersTable({
           })}
         </ul>
         <div className="hidden md:block">
-        <Table className="min-w-[900px]">
+        <Table className="min-w-[900px] max-2xl:[&_td]:px-1.5 max-2xl:[&_th]:px-1.5">
           <TableHeader>
             <TableRow>
               <TableHead>{tw("table.worker")}</TableHead>

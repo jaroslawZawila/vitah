@@ -1,6 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
   CONTRACT_TYPES,
@@ -13,7 +14,7 @@ import {
   normalizeIdNumber,
   type SubcontractorError,
 } from "@repo/core/contract";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { Field, FieldDescription, FormActions } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -38,6 +39,7 @@ export default function WorkerForm({
   canManage,
   pending,
   error,
+  cancelHref,
   submitLabel,
   onSubmit,
 }: {
@@ -47,6 +49,7 @@ export default function WorkerForm({
   canManage: boolean;
   pending: boolean;
   error?: SubcontractorError;
+  cancelHref: string;
   submitLabel: string;
   onSubmit: () => void;
 }) {
@@ -189,6 +192,9 @@ export default function WorkerForm({
       <FormError namespace="subcontractors.errors" error={error} />
       {canManage && (
         <FormActions>
+          <Link href={cancelHref} className={buttonVariants({ variant: "outline" })}>
+            {t("cancel")}
+          </Link>
           <Button type="submit" disabled={pending || idValid === false}>
             {pending ? t("saving") : submitLabel}
           </Button>

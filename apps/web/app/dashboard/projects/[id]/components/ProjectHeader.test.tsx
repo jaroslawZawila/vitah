@@ -8,7 +8,7 @@ import type { ProjectDetail } from "../../../../actions/projects";
 import ProjectHeader from "./ProjectHeader";
 
 const router = { refresh: vi.fn(), push: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
 vi.mock("../../../../actions/projects", () => ({
   updateProject: vi.fn(),
   deleteProject: vi.fn(),
@@ -63,11 +63,12 @@ async function choose(item: string) {
 }
 
 describe("ProjectHeader", () => {
-  it("shows the ref, address and dates, with unset dates to be confirmed", () => {
+  it("shows the dates, unset ones to be confirmed, and leaves the ref and address to the strip above", () => {
     renderHeader();
 
-    expect(screen.getByText("VTH-2026-014")).toBeInTheDocument();
-    expect(screen.getByText("Calle Mayor 1, Santander")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "General" })).toBeInTheDocument();
+    expect(screen.queryByText("VTH-2026-014")).not.toBeInTheDocument();
+    expect(screen.queryByText("Calle Mayor 1, Santander")).not.toBeInTheDocument();
     expect(screen.getByText("1 mar 2026")).toBeInTheDocument();
     expect(screen.getByText("Por confirmar")).toBeInTheDocument();
   });

@@ -52,7 +52,7 @@ describe("PaymentsScreen", () => {
     expect(card.getByText("Importe · IVA incl.")).toBeInTheDocument();
     expect(card.getByText("15.000,00")).toBeInTheDocument();
     expect(card.getByRole("link", { name: "Justificante.pdf" })).toHaveAttribute("href", "/api/v1/purchases/payments/pay-1/file");
-    expect(card.getByRole("button", { name: "Quitar el pago del 15 oct 2026" })).toBeInTheDocument();
+    expect(card.getByRole("button", { name: "Eliminar el pago del 15 oct 2026" })).toBeInTheDocument();
     expect(list.getAllByText(/^Este mes: 15\.000,00\s€ en 1 pago · IVA incl\.$/)).toHaveLength(2);
   });
 
@@ -69,11 +69,11 @@ describe("PaymentsScreen", () => {
 
   it("takes back a payment recorded by mistake", async () => {
     renderScreen();
-    await userEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Quitar el pago del 15 oct 2026" }));
-    const dialog = within(await screen.findByRole("alertdialog", { name: /^¿Quitar el pago de 15\.000,00\s€ del 15 oct 2026\?$/ }));
+    await userEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Eliminar el pago del 15 oct 2026" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: /^¿Eliminar el pago de 15\.000,00\s€ del 15 oct 2026\?$/ }));
     expect(dialog.getByText(/^Es un pago de la factura MSN-2026\/148 de .*Elementos eliminados\.$/)).toBeInTheDocument();
     expect(actions.deletePaymentAction).not.toHaveBeenCalled();
-    await userEvent.click(dialog.getByRole("button", { name: "Quitar pago" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Eliminar pago" }));
     expect(actions.deletePaymentAction).toHaveBeenCalledWith("pay-1");
   });
 

@@ -12,13 +12,13 @@ import { updateSubcontractorAction } from "../../../../../actions/subcontractors
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { FormActions } from "@/components/ui/field";
+import BackLink from "../../../../components/BackLink";
 import FormError from "../../../../components/FormError";
+import PageHeader from "../../../../components/PageHeader";
 import { companyHref } from "../../../components/display";
 import ActivityFields from "../../../components/fields/ActivityFields";
 import CompanyDataFields from "../../../components/fields/CompanyDataFields";
 import { activityComplete, companyDataComplete, type CompanyFormDraft } from "../../../components/fields/draft";
-import { cn } from "@/lib/utils";
-import { touchLink } from "../../../../components/touch";
 
 export default function EditCompanyScreen({ id, initial }: { id: string; initial: CompanyFormDraft }) {
   const t = useTranslations("subcontractors.edit");
@@ -41,13 +41,13 @@ export default function EditCompanyScreen({ id, initial }: { id: string; initial
 
   return (
     <form className="flex max-w-[860px] flex-col gap-5" onSubmit={handleSubmit} aria-labelledby="edit-company-title">
-      <header className="flex flex-col gap-1.5">
-        <Link className={cn("w-fit text-meta text-muted-foreground hover:text-foreground", touchLink)} href={companyHref(id)}>
-          ← {initial.legalName}
-        </Link>
-        <h1 id="edit-company-title">{t("title")}</h1>
-        <p className="m-0 text-sm text-muted-foreground">{t("intro")}</p>
-      </header>
+      <PageHeader
+        back={<BackLink href={companyHref(id)} />}
+        eyebrow={initial.legalName}
+        title={t("title")}
+        titleId="edit-company-title"
+        description={t("intro")}
+      />
       <section className={cardVariants()} aria-labelledby="edit-company-data">
         <h2 id="edit-company-data">{t("data")}</h2>
         <CompanyDataFields draft={draft} onChange={onChange} />

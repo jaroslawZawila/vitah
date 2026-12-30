@@ -30,7 +30,7 @@ export const CLIENT_MESSAGES = {
   "dashboard/contacto": ["officeContactPage"],
   // The project list (its budget and stage pills) and a new project; every project's tabs below.
   "dashboard/projects": ["budget.revisionPill", "budgetsOverview.pill", "construction.scheduleStatus", "newProjectPage", "obra", "projectsPage"],
-  "dashboard/projects/[id]": ["customers.errors", "projectDetailPage"],
+  "dashboard/projects/[id]": ["customers.errors", "obraPicker", "projectDetailPage"],
   "dashboard/projects/[id]/budget": ["budget", "construction.filters"],
   "dashboard/projects/[id]/obra": [
     "construction",
@@ -45,7 +45,6 @@ export const CLIENT_MESSAGES = {
   "dashboard/projects/[id]/compras": [
     "construction.chapterState",
     "construction.sources",
-    "obraPicker",
     "purchasing",
     "subcontractors.errors",
     "subcontractors.fields.types",
@@ -54,6 +53,9 @@ export const CLIENT_MESSAGES = {
     "subcontractors.wizard.documents",
   ],
   "dashboard/compras": [
+    // The obra picker, with each one's stage.
+    "obra.stageLabel",
+    "obra.stages",
     "obraPicker",
     "purchasing",
     "subcontractors.errors",
@@ -68,13 +70,13 @@ export const CLIENT_MESSAGES = {
     "subcontractors.requirements",
     "subcontractors.trades",
   ],
-  "dashboard/compras/facturas/[invoiceId]": ["obra", "remittances.review"],
+  "dashboard/compras/facturas/[invoiceId]": ["remittances.review"],
   // The suppliers' payments, and the remittances on their own pages.
   "dashboard/gerencia": ["purchasing.errors", "purchasing.invoice.payments", "purchasing.method", "purchasing.payments"],
   "dashboard/gerencia/remesas": ["remittances.list"],
   "dashboard/subcontratas": ["projectDetailPage", "subcontractors"],
-  // The obra's hitos (an obra picked on Facturas y cobros) and its picker.
-  "dashboard/ventas": ["obra.errors", "obra.payments", "obra.salesState", "obraPicker", "sales"],
+  // The obra's hitos (an obra picked on Facturas y cobros).
+  "dashboard/ventas": ["obra.errors", "obra.payments", "obra.salesState", "sales"],
   "dashboard/ventas/clientes": ["customers"],
   // A company's orders.
   "dashboard/subcontratas/empresas/[id]": [

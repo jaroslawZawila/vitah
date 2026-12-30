@@ -28,6 +28,7 @@ function Form({ onSubmit, canManage = true }: { onSubmit: (draft: WorkerFormDraf
       companies={companies}
       canManage={canManage}
       pending={false}
+      cancelHref="/dashboard/subcontratas/trabajadores"
       submitLabel="Registrar trabajador"
       onSubmit={() => onSubmit(draft)}
     />
@@ -50,6 +51,7 @@ describe("WorkerForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Casco" }));
     await userEvent.click(screen.getByRole("button", { name: "Arnés anticaídas" }));
     await userEvent.click(screen.getByLabelText(/Recurso preventivo/));
+    expect(screen.getByRole("link", { name: "Cancelar" })).toHaveAttribute("href", "/dashboard/subcontratas/trabajadores");
     await userEvent.click(screen.getByRole("button", { name: "Registrar trabajador" }));
 
     expect(onSubmit).toHaveBeenCalledWith({
@@ -79,6 +81,7 @@ describe("WorkerForm", () => {
     wrap(<Form onSubmit={vi.fn()} canManage={false} />);
     expect(screen.getByLabelText("Nombre")).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Registrar trabajador" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Cancelar" })).not.toBeInTheDocument();
   });
 });
 

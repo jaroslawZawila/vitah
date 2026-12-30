@@ -16,7 +16,8 @@ import { useObraAction } from "../components/obra/useObraAction";
 import { PeriodFilter, ReadOnlyNote } from "../components/construction/Filters";
 import { useControlFormat } from "../components/construction/format";
 import SummaryFigures from "../components/construction/SummaryFigures";
-import ObraFrame, { chapterHref, obraHref, type ObraHeader } from "../components/construction/ObraFrame";
+import ObraFrame, { type ObraHeader } from "../components/construction/ObraFrame";
+import { chapterHref, obraHref } from "../components/construction/links";
 import LateDeliveriesBanner from "../components/construction/LateDeliveriesBanner";
 import ReviewBanner from "../components/construction/ReviewBanner";
 import { orderHref } from "../components/purchasing/links";
@@ -49,7 +50,6 @@ export default function SummaryScreen({
   const shown = chapters.filter((c) => inPeriod(c, today, period.from, period.to));
 
   const facts = [
-    { label: t("client"), value: project.clientName ?? "—" },
     { label: t("plannedStart"), value: f.date(project.startDate), num: true },
     { label: t("plannedEnd"), value: f.date(project.completionDate), num: true },
     {
@@ -64,9 +64,9 @@ export default function SummaryScreen({
       header={header}
       current="summary"
       title={t("title")}
-      description={project.address}
+      description={t("description")}
       aside={
-        <dl className="m-0 grid grid-cols-2 gap-x-7 gap-y-3 text-sm sm:grid-cols-4">
+        <dl className="m-0 grid grid-cols-2 gap-x-7 gap-y-3 text-sm sm:grid-cols-3">
           {facts.map((fact) => (
             <div key={fact.label} className="flex flex-col gap-1">
               <dt className="eyebrow">{fact.label}</dt>

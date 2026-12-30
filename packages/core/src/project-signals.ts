@@ -5,12 +5,10 @@ import {
   isOpenOrder,
   PROJECT_ATTENTION_KINDS,
   statusesOf,
-  type ChapterState,
   type ProjectAttention,
   type ProjectAttentionKind,
   type ProjectSignals,
 } from "./contract";
-import { milestoneState } from "./control-calc";
 import { todayInSpain } from "./obra-calc";
 import { loadObraSummaries, type ObraSummary } from "./obra-data";
 import { obraContract, obraSchedule } from "./planning";
@@ -64,16 +62,11 @@ async function lateDeliveries(tenantId: string, projectIds: string[], today: str
  * The hitos as Obra › Hitos states them (`milestoneState`): reached or requested
  * means to invoice; invoiced and past its due day (Pagos' "vence el") unpaid.
  */
-function hitoCounts(obra: ObraSummary, states: ReadonlyMap<string, ChapterState>, today: string) {
+function hitoCounts(obra: ObraSummary, today: string) {
   let toInvoice = 0;
   let overdue = 0;
   for (const hito of obra.hitos) {
-    const state = milestoneState({
-      chapterStates: hito.chapters.filter((c) => states.has(c.code)).map((c) => states.get(c.code)!),
-      requested: obra.requests.some((r) => r.hitoId === hito.id),
-      invoicedOn: hito.invoicedOn,
-      paidOn: hito.paidOn,
-    });
+    const state = hito.milestoneState;
     if (state === "reached" || state === "requested") toInvoice++;
     if (state === "invoiced" && hito.dueOn !== null && hito.dueOn < today) overdue++;
   }
@@ -106,7 +99,7 @@ export async function projectSignals(ctx: Ctx, projects: Project[]): Promise<Map
         const works = { startDate: toCalendarDate(p.startDate), completionDate: toCalendarDate(p.completionDate) };
         const contract = obraContract(obra, works);
         schedule = projectSchedule(obraSchedule(obra, works, today, contract));
-        const hitos = hitoCounts(obra, contract.states, today);
+        const hitos = hitoCounts(obra, today);
         counts.to_invoice = hitos.toInvoice;
         counts.collection_overdue = hitos.overdue;
       }

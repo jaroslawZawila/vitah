@@ -139,12 +139,12 @@ describe("DocumentList", () => {
     const { container, rerender } = render(list(false));
     fireEvent.click(screen.getByRole("button", { name: /v2/ }));
     expect(container.querySelector('a[href*="/versions/"]')).toBeNull();
-    expect(screen.getByText("Datos de salud: solo administradores y gestores")).toBeInTheDocument();
+    expect(screen.getByText("Datos de salud: solo administradores y técnicos")).toBeInTheDocument();
     expect(screen.getByText(/v1 subida el/)).toBeInTheDocument();
 
     rerender(list(true));
     expect(screen.getByRole("link", { name: "Ver" })).toHaveAttribute("href", "/api/v1/subcontractors/c-1/versions/v-2");
     expect(screen.getByRole("link", { name: /v1 subida el/ })).toHaveAttribute("href", "/api/v1/subcontractors/c-1/versions/v-1");
-    expect(screen.queryByText("Datos de salud: solo administradores y gestores")).toBeNull();
+    expect(screen.queryByText("Datos de salud: solo administradores y técnicos")).toBeNull();
   });
 });

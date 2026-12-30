@@ -9,6 +9,7 @@ import type { PlanningVersions } from "@repo/core/contract";
 import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import BackLink from "../../../../../components/BackLink";
+import PageHeader from "../../../../../components/PageHeader";
 import { planningHref } from "../../../components/planning/links";
 import { VersionCompare, VersionList } from "../../../components/planning/VersionViews";
 
@@ -23,12 +24,7 @@ export default function VersionsScreen({ projectId, data }: { projectId: string;
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <BackLink href={planningHref(projectId)} />
-      <header className="min-w-0">
-        <span className="eyebrow text-brand-ink">{t("eyebrow", { ref: data.ref })}</span>
-        <h1 className="mt-1.5">{t("title")}</h1>
-        <p className="mt-1 max-w-[80ch] text-[14px] text-muted-foreground">{t("description")}</p>
-      </header>
+      <PageHeader back={<BackLink href={planningHref(projectId)} />} title={t("title")} description={t("description")} />
       {version ? (
         <div className="flex flex-wrap items-start gap-[18px]">
           <div className="min-w-0 flex-[1_1_300px]">

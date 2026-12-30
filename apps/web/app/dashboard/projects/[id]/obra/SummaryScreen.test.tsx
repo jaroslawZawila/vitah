@@ -28,12 +28,12 @@ const chapterRows = () => {
 beforeEach(() => vi.mocked(actions.reviewChangesAction).mockReset().mockResolvedValue({ success: true }));
 
 describe("SummaryScreen", () => {
-  it("shows the project, the sub-navigation and the key figures", () => {
+  it("shows the project's facts, the sub-navigation and the key figures", () => {
     renderScreen();
 
     expect(screen.getByRole("heading", { level: 1, name: "Obra" })).toBeInTheDocument();
-    expect(screen.getByText("Etapa 6 · Ejecución de obra")).toBeInTheDocument();
-    expect(screen.getByText("Marta Ruiz Gómez")).toBeInTheDocument();
+    // Its client and address are the strip's, above every tab.
+    expect(screen.queryByText("Marta Ruiz Gómez")).not.toBeInTheDocument();
     expect(screen.getByText("004/2026 Rev.1 · aceptada")).toBeInTheDocument();
 
     const tabs = within(screen.getByRole("navigation", { name: "Secciones de obra" }));
@@ -154,7 +154,7 @@ describe("SummaryScreen", () => {
     const hito = within(screen.getByRole("region", { name: "Próximo hito de pago" }));
     expect(hito.getByText("H3")).toBeInTheDocument();
     expect(hito.getByText("Estructura Steel Frame")).toBeInTheDocument();
-    expect(hito.getByText("Facturado")).toBeInTheDocument();
+    expect(hito.getByText("Factura emitida")).toBeInTheDocument();
     expect(hito.getByText("Importe").nextElementSibling).toHaveTextContent("93.222,00 €");
     expect(hito.getByText("Capítulos finalizados").nextElementSibling).toHaveTextContent("1 de 1");
     expect(hito.queryByText("H4")).not.toBeInTheDocument();

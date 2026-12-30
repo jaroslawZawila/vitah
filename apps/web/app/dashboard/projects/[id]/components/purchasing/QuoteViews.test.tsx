@@ -46,10 +46,11 @@ describe("NewQuoteForm", () => {
           today="2026-11-28"
           pending={false}
           onSubmit={onSubmit}
-          onCancel={() => {}}
+          cancelHref="/dashboard/compras"
         />,
       ),
     );
+    expect(screen.getByRole("link", { name: "Cancelar" })).toHaveAttribute("href", "/dashboard/compras");
     // Neither the subject's code nor the kind is asked: the chapter and the supplier give them.
     expect(screen.queryByLabelText("Código del asunto")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Tipo")).not.toBeInTheDocument();
@@ -82,7 +83,7 @@ describe("NewQuoteForm on another obra", () => {
   it("asks for the chapter again when the obra now picked does not have the one chosen", async () => {
     const withOption = [...chapters, { code: "OP1", name: "Piscina", subjectCode: "OP1" }];
     const form = (list: typeof chapters) =>
-      wrap(<NewQuoteForm suppliers={suppliers} chapters={list} today="2026-11-28" pending={false} onSubmit={() => {}} onCancel={() => {}} />);
+      wrap(<NewQuoteForm suppliers={suppliers} chapters={list} today="2026-11-28" pending={false} onSubmit={() => {}} cancelHref="/dashboard/compras" />);
     const { rerender } = render(form(withOption));
     const chapter = () => screen.getByLabelText<HTMLSelectElement>("Capítulo del presupuesto");
     await userEvent.selectOptions(chapter(), "OP1 · Piscina (OP1)");

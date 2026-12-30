@@ -8,12 +8,12 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { SupplierBankAccount } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Field, FieldDescription } from "@/components/ui/field";
+import { Field, FieldDescription, FormActions } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { StatusPill } from "@/components/ui/status-pill";
 import { useFormat } from "@/lib/format";
 import { setBankAccountAction, verifyBankAccountAction } from "../../../../actions/remittances";
 import FormError from "../../../components/FormError";
@@ -33,10 +33,19 @@ export default function BankAccountsPanel({
   const [iban, setIban] = useState("");
   const [holder, setHolder] = useState("");
   const [note, setNote] = useState("");
+  // The account's form, opened on demand.
+  const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const current = accounts.find((a) => !a.supersededAt);
   const older = accounts.filter((a) => a.supersededAt);
+
+  function closeForm() {
+    setEditing(false);
+    setError(null);
+    setIban("");
+    setHolder("");
+  }
 
   function run(fn: () => Promise<{ success?: boolean; error?: string } | null>, done: () => void) {
     setError(null);
@@ -56,9 +65,9 @@ export default function BankAccountsPanel({
         <div className="flex flex-col gap-1.5 rounded-[10px] border bg-raise p-3 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="num font-semibold select-all">{current.iban}</span>
-            <Badge variant={current.verifiedAt ? "good" : "yel"}>
+            <StatusPill tone={current.verifiedAt ? "done" : "attention"}>
               {current.verifiedAt ? t("verified") : t("unverified")}
-            </Badge>
+            </StatusPill>
           </div>
           <span>{t("holder", { holder: current.holder })}</span>
           <span className="text-meta text-muted-foreground">
@@ -107,18 +116,27 @@ export default function BankAccountsPanel({
       ) : (
         <p className="text-sm text-muted-foreground">{t("none")}</p>
       )}
-      {canWrite && (
+      {!editing && <FormError namespace="purchasing.errors" error={error} />}
+      {canWrite && !editing && (
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full sm:w-fit"
+          onClick={() => {
+            setError(null);
+            setEditing(true);
+          }}
+        >
+          {current ? t("change") : t("add")}
+        </Button>
+      )}
+      {canWrite && editing && (
         <form
+          aria-label={current ? t("change") : t("add")}
           className="flex flex-col gap-3 border-t pt-3"
           onSubmit={(event) => {
             event.preventDefault();
-            run(
-              () => setBankAccountAction(subcontractorId, { iban, holder }),
-              () => {
-                setIban("");
-                setHolder("");
-              },
-            );
+            run(() => setBankAccountAction(subcontractorId, { iban, holder }), closeForm);
           }}
         >
           <div className="grid gap-3 sm:grid-cols-2">
@@ -139,9 +157,14 @@ export default function BankAccountsPanel({
           </div>
           <FieldDescription>{t("changeHint")}</FieldDescription>
           <FormError namespace="purchasing.errors" error={error} />
-          <Button type="submit" className="w-full sm:w-fit" disabled={pending}>
-            {current ? t("change") : t("save")}
-          </Button>
+          <FormActions>
+            <Button type="button" variant="outline" onClick={closeForm}>
+              {t("cancel")}
+            </Button>
+            <Button type="submit" disabled={pending}>
+              {t("save")}
+            </Button>
+          </FormActions>
         </form>
       )}
       {older.length > 0 && (

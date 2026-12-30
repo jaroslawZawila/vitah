@@ -240,7 +240,17 @@ describe("invoice requests", () => {
     });
     // The Ventas tab sees it too.
     const hitos = await hitosService.listHitos(ctx, project.id);
-    expect(hitos.find((h) => h.code === "H2")).toMatchObject({ salesState: "requested", invoiceRequestedAt: h2.request!.requestedAt });
+    expect(hitos.find((h) => h.code === "H2")).toMatchObject({ salesState: "requested", milestoneState: "requested", invoiceRequestedAt: h2.request!.requestedAt });
+  });
+
+  it("states a hito the same on Obra › Hitos and in Ventas: reached once its chapters are finished, still not on the list", async () => {
+    const { ctx, project } = await setup();
+    await finish(ctx, project.id, "01");
+    const inSales = async () => (await hitosService.listHitos(ctx, project.id)).find((h) => h.code === "H2")!;
+    expect((await inSales()).milestoneState).toBe("pending");
+    await finish(ctx, project.id, "02");
+    expect(await inSales()).toMatchObject({ milestoneState: "reached", salesState: "pending" });
+    expect((await milestone(ctx, project.id, "H2")).state).toBe("reached");
   });
 
   it("asks for no invoice when a chapter is finished by a correction either", async () => {

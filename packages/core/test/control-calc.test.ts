@@ -4,6 +4,7 @@ import {
   chapterTiming,
   daysBetween,
   deviation,
+  milestoneMet,
   milestoneState,
   nextMilestone,
   plannedDates,
@@ -61,19 +62,21 @@ describe("chapterTiming", () => {
 });
 
 describe("milestoneState", () => {
-  const base = { chapterStates: ["finished", "in_progress"] as const, requested: false, invoicedOn: null, paidOn: null };
+  const base = { met: false, requested: false, invoicedOn: null, paidOn: null };
 
   it("goes pending → reached → requested → invoiced → collected", () => {
-    expect(milestoneState({ ...base, chapterStates: [...base.chapterStates] })).toBe("pending");
-    expect(milestoneState({ ...base, chapterStates: ["finished", "finished"] })).toBe("reached");
-    expect(milestoneState({ ...base, chapterStates: ["finished"], requested: true })).toBe("requested");
-    expect(milestoneState({ ...base, chapterStates: [], invoicedOn: "2026-09-25" })).toBe("invoiced");
+    expect(milestoneState(base)).toBe("pending");
+    expect(milestoneState({ ...base, met: true })).toBe("reached");
+    expect(milestoneState({ ...base, met: true, requested: true })).toBe("requested");
+    expect(milestoneState({ ...base, invoicedOn: "2026-09-25" })).toBe("invoiced");
     // Only a payment collects it, not the invoice.
-    expect(milestoneState({ ...base, chapterStates: [], invoicedOn: "2026-09-25", paidOn: "2026-10-01" })).toBe("collected");
+    expect(milestoneState({ ...base, invoicedOn: "2026-09-25", paidOn: "2026-10-01" })).toBe("collected");
   });
 
   it("is never reached without chapters", () => {
-    expect(milestoneState({ ...base, chapterStates: [] })).toBe("pending");
+    expect(milestoneMet([])).toBe(false);
+    expect(milestoneMet(["finished", "in_progress"])).toBe(false);
+    expect(milestoneMet(["finished", "finished"])).toBe(true);
   });
 });
 

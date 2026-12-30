@@ -16,6 +16,7 @@ import { cardVariants } from "@/components/ui/card";
 import { Field, FormActions } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import { DocStateBadge } from "../Badges";
 import AssignmentFields from "../fields/AssignmentFields";
@@ -118,9 +119,9 @@ export default function ObrasTab({
                 {a.bookOrder !== null && a.bookDate ? (
                   <span>{t("bookEntry", { order: a.bookOrder, date: date(a.bookDate) })}</span>
                 ) : (
-                  <Badge variant="yel">{t("noBook")}</Badge>
+                  <StatusPill tone="attention">{t("noBook")}</StatusPill>
                 )}
-                <Badge variant={a.cssInformed ? "good" : "outline"}>{a.cssInformed ? t("cssYes") : t("cssNo")}</Badge>
+                <StatusPill tone={a.cssInformed ? "done" : "idle"}>{a.cssInformed ? t("cssYes") : t("cssNo")}</StatusPill>
               </dd>
               <dt className="text-muted-foreground">{t("workersLabel")}</dt>
               <dd className="m-0">{t("workersAccess", a.workers)}</dd>

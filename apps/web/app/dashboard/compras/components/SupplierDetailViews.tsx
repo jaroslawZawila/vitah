@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Pencil, Upload } from "lucide-react";
 import type { DocAvailability, PurchaseSupplierItem, SupplierProfile, SupplierPurchasing } from "@repo/core/contract";
-import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import { deviationTone } from "../../projects/[id]/components/construction/format";
-import { Dot } from "../../projects/[id]/components/construction/pills";
 import Kpi from "../../projects/[id]/components/obra/Kpi";
 import { day, usePurchaseFormat } from "../../projects/[id]/components/purchasing/format";
+import PageHeader from "../../components/PageHeader";
 import { touchLink } from "../../components/touch";
 import { useVatLabel } from "../../components/vat-basis";
 import { AVAILABILITY_TONE, DocsPill, useSupplierType } from "./SupplierPurchasingViews";
@@ -22,22 +22,19 @@ import { AVAILABILITY_TONE, DocsPill, useSupplierType } from "./SupplierPurchasi
 /** A document's or worker's availability: Disponible, Pendiente, Caducado. */
 export function AvailabilityPill({ availability }: { availability: DocAvailability }) {
   const t = useTranslations("purchasing.suppliers.docs");
-  return (
-    <Badge variant={AVAILABILITY_TONE[availability]}>
-      <Dot />
-      {t(availability)}
-    </Badge>
-  );
+  return <StatusPill tone={AVAILABILITY_TONE[availability]}>{t(availability)}</StatusPill>;
 }
 
-/** The supplier's name, code, type and documents, with where its data and documents are changed. */
+/** The supplier's code, name, documents and type, with where its data and documents are changed. */
 export function SupplierHeading({
   supplier,
+  back,
   fichaHref,
   editHref,
   documentsHref,
 }: {
   supplier: PurchaseSupplierItem;
+  back: React.ReactNode;
   fichaHref: string;
   /** Null when the user can't change them; `documentsHref` also for a supplier without CAE. */
   editHref: string | null;
@@ -46,40 +43,38 @@ export function SupplierHeading({
   const t = useTranslations("purchasing.suppliers.detail");
   const typeOf = useSupplierType();
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-      <div className="min-w-0">
-        <span className="eyebrow">{t("eyebrow")}</span>
-        <h1 className="mt-1.5 [overflow-wrap:anywhere]">{supplier.legalName}</h1>
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-muted-foreground">
-          {supplier.supplierCode && (
-            <Badge variant="outline" className="num">
-              {supplier.supplierCode}
-            </Badge>
-          )}
-          <span>{typeOf(supplier)}</span>
-          <DocsPill docs={supplier.docs} full />
+    <PageHeader
+      back={back}
+      eyebrow={supplier.supplierCode}
+      title={supplier.legalName}
+      status={<DocsPill docs={supplier.docs} full />}
+      description={
+        <>
+          {typeOf(supplier)} ·{" "}
           <Link href={fichaHref} className={cn("font-medium text-brand-ink hover:text-primary", touchLink)}>
             {t("ficha")}
           </Link>
-        </div>
-      </div>
-      {(editHref || documentsHref) && (
-        <div className="flex flex-wrap gap-2">
-          {editHref && (
-            <Link href={editHref} className={buttonVariants({ variant: "outline" })}>
-              <Pencil aria-hidden />
-              {t("editData")}
-            </Link>
-          )}
-          {documentsHref && (
-            <Link href={documentsHref} className={buttonVariants()}>
-              <Upload aria-hidden />
-              {t("uploadDocument")}
-            </Link>
-          )}
-        </div>
-      )}
-    </header>
+        </>
+      }
+      actions={
+        (editHref || documentsHref) && (
+          <>
+            {editHref && (
+              <Link href={editHref} className={buttonVariants({ variant: "outline" })}>
+                <Pencil aria-hidden />
+                {t("editData")}
+              </Link>
+            )}
+            {documentsHref && (
+              <Link href={documentsHref} className={buttonVariants()}>
+                <Upload aria-hidden />
+                {t("uploadDocument")}
+              </Link>
+            )}
+          </>
+        )
+      }
+    />
   );
 }
 
@@ -176,7 +171,8 @@ export function SupplierProfileCard({ supplier, profile }: { supplier: PurchaseS
     .filter(Boolean)
     .join(" · ");
   const none = <span className="text-muted-foreground">—</span>;
-  const noTerms = <span className="text-muted-foreground">{t("noTerms")}</span>;
+  // The terms are its orders': with orders that don't say, they are not set.
+  const noTerms = <span className="text-muted-foreground">{t(supplier.orders > 0 ? "notSet" : "noTerms")}</span>;
   return (
     <section className={cardVariants()} aria-labelledby="supplier-profile-title">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
