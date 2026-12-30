@@ -470,7 +470,7 @@ describe("BudgetScreen", () => {
     await userEvent.clear(search);
     expect(lines().length).toBeGreaterThan(1);
 
-    await userEvent.click(within(screen.getByRole("group", { name: "Filtrar partidas" })).getByRole("button", { name: /^Estimadas\s*1$/ }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Mostrar" }), "Estimadas (1)");
     expect(lines()).toHaveLength(1);
   });
 

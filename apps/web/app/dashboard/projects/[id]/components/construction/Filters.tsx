@@ -5,9 +5,9 @@ import { ChevronsDownUp, ChevronsUpDown, Lock } from "lucide-react";
 import type { ChapterState } from "@repo/core/contract";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { filterBox, filterControl, Segmented } from "../../../../components/filters";
+import { filterBox, filterControl, FilterSelect } from "../../../../components/filters";
 
-// Presentational: the filter bars of the Obra pages. Filtering happens in the
+// Presentational: the filters of the Obra pages. Filtering happens in the
 // container; these only show and report the choice.
 
 export type StateFilter = "all" | ChapterState;
@@ -17,8 +17,8 @@ const dateInput = "num w-[132px] font-normal max-sm:w-auto max-sm:min-w-0 max-sm
 
 const STATE_FILTERS: StateFilter[] = ["all", "in_progress", "pending", "finished"];
 
-/** The chapter states as a segmented filter, what is happening now first, with how many of each. */
-export function StateFilterBar({
+/** The chapter states as a dropdown, what is happening now first, with how many of each. */
+export function StateSelect({
   value,
   onChange,
   counts,
@@ -29,11 +29,12 @@ export function StateFilterBar({
 }) {
   const t = useTranslations("construction.filters");
   return (
-    <Segmented
+    <FilterSelect
+      id="chapters-state"
       label={t("state")}
       value={value}
       onChange={onChange}
-      options={STATE_FILTERS.map((key) => ({ key, label: t(`states.${key}`), count: counts[key] }))}
+      options={STATE_FILTERS.map((key) => ({ value: key, label: t(`states.${key}`), count: counts[key] }))}
     />
   );
 }

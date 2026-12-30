@@ -69,9 +69,9 @@ const shownRefs = () =>
     .queryAllByRole("row")
     .slice(1)
     .map((row) => within(within(row).getAllByRole("cell")[0]!).getAllByRole("link")[0]!.textContent);
-const budgetGroup = () => within(screen.getByRole("group", { name: "Presupuesto" }));
-const obraGroup = () => within(screen.getByRole("group", { name: "Obra" }));
-const attentionGroup = () => within(screen.getByRole("group", { name: "Atención" }));
+const budgetFilter = () => screen.getByRole("combobox", { name: "Presupuesto" });
+const obraFilter = () => screen.getByRole("combobox", { name: "Obra" });
+const attentionFilter = () => screen.getByRole("combobox", { name: "Atención" });
 
 afterEach(() => goTo("/dashboard/projects"));
 
@@ -133,16 +133,16 @@ describe("ProjectsListClient", () => {
 
   it("filters by what needs attention, most urgent first, and keeps it in the URL", () => {
     renderList();
-    expect(attentionGroup().getByRole("button", { name: /^Necesitan atención\s*2$/ })).toBeInTheDocument();
-    expect(attentionGroup().getByRole("button", { name: /^Con retraso\s*1$/ })).toBeInTheDocument();
+    expect(within(attentionFilter()).getByRole("option", { name: "Necesitan atención (2)" })).toBeInTheDocument();
+    expect(within(attentionFilter()).getByRole("option", { name: "Con retraso (1)" })).toBeInTheDocument();
 
-    fireEvent.click(attentionGroup().getByRole("button", { name: /Necesitan atención/ }));
+    fireEvent.change(attentionFilter(), { target: { value: "attention" } });
     expect(shownRefs()).toEqual(["VTH-1", "VTH-2"]);
     expect(window.location.search).toBe("?atencion=attention");
     // The other filters count what it lets through.
-    expect(budgetGroup().getByRole("button", { name: /^Todos\s*2$/ })).toBeInTheDocument();
+    expect(within(budgetFilter()).getByRole("option", { name: "Todos (2)" })).toBeInTheDocument();
 
-    fireEvent.click(attentionGroup().getByRole("button", { name: /Con retraso/ }));
+    fireEvent.change(attentionFilter(), { target: { value: "late" } });
     expect(shownRefs()).toEqual(["VTH-1"]);
     expect(window.location.search).toBe("?atencion=late");
   });
@@ -156,17 +156,17 @@ describe("ProjectsListClient", () => {
 
   it("filters by budget and obra, with each option's count, and keeps them in the URL", () => {
     renderList();
-    expect(budgetGroup().getByRole("button", { name: /^Aceptados\s*1$/ })).toBeInTheDocument();
-    expect(obraGroup().getByRole("button", { name: /^En obra\s*1$/ })).toBeInTheDocument();
+    expect(within(budgetFilter()).getByRole("option", { name: "Aceptados (1)" })).toBeInTheDocument();
+    expect(within(obraFilter()).getByRole("option", { name: "En obra (1)" })).toBeInTheDocument();
 
-    fireEvent.click(obraGroup().getByRole("button", { name: /Sin empezar/ }));
+    fireEvent.change(obraFilter(), { target: { value: "not_started" } });
     expect(shownRefs()).toEqual(["VTH-2", "VTH-3"]);
     expect(screen.getByText("2 de 3 proyectos")).toBeInTheDocument();
     expect(window.location.search).toBe("?obra=not_started");
     // The budget's counts follow the obra filter.
-    expect(budgetGroup().getByRole("button", { name: /^Aceptados\s*0$/ })).toBeInTheDocument();
+    expect(within(budgetFilter()).getByRole("option", { name: "Aceptados (0)" })).toBeInTheDocument();
 
-    fireEvent.click(budgetGroup().getByRole("button", { name: /Emitidos/ }));
+    fireEvent.change(budgetFilter(), { target: { value: "issued" } });
     expect(shownRefs()).toEqual(["VTH-2"]);
     expect(window.location.search).toBe("?presupuesto=issued&obra=not_started");
   });
@@ -174,16 +174,8 @@ describe("ProjectsListClient", () => {
   it("files a failed AI run under no budget", () => {
     renderList();
 
-    fireEvent.click(budgetGroup().getByRole("button", { name: /Sin presupuesto/ }));
+    fireEvent.change(budgetFilter(), { target: { value: "none" } });
     expect(shownRefs()).toEqual(["VTH-3"]);
-  });
-
-  it("filters on phones through a select each", () => {
-    renderList();
-
-    fireEvent.change(screen.getByRole("combobox", { name: "Presupuesto" }), { target: { value: "accepted" } });
-    expect(shownRefs()).toEqual(["VTH-1"]);
-    expect(screen.getByRole("option", { name: "Aceptados (1)" })).toBeInTheDocument();
   });
 
   it("searches by code, client or address", () => {
@@ -208,7 +200,7 @@ describe("ProjectsListClient", () => {
 
   it("follows a navigation to the list with other filters, such as the rail's Proyectos", () => {
     const { rerender } = renderList();
-    fireEvent.click(budgetGroup().getByRole("button", { name: /Emitidos/ }));
+    fireEvent.change(budgetFilter(), { target: { value: "issued" } });
     expect(shownRefs()).toEqual(["VTH-2"]);
 
     goTo("/dashboard/projects");
@@ -218,7 +210,7 @@ describe("ProjectsListClient", () => {
 
   it("has Volver a proyectos go back to the list as it was last filtered", () => {
     const { unmount } = renderList();
-    fireEvent.click(obraGroup().getByRole("button", { name: /En obra/ }));
+    fireEvent.change(obraFilter(), { target: { value: "execution" } });
     unmount();
 
     render(<ProjectsBackLink label="Volver a proyectos" />);

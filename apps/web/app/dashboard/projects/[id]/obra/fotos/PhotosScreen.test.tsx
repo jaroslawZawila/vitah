@@ -47,7 +47,7 @@ describe("PhotosScreen", () => {
     // Without a caption: the day it was taken.
     expect(screen.getByRole("img", { name: "Foto del 8 oct 2026" })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Por capítulo" }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Agrupar" }), "Por capítulo");
     expect(groups()).toEqual(["06 · Envolvente térmica Thermochip", "04 · Albañilería y saneamiento", "Sin capítulo"]);
   });
 

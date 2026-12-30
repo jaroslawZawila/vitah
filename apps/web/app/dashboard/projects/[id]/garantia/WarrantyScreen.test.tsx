@@ -63,7 +63,7 @@ describe("WarrantyScreen", () => {
     expect(link).toHaveTextContent("Visita el 20 nov 2026 · 2 fotos");
     expect(screen.queryByRole("link", { name: /GAR-001/ })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: /^Todas\s*2$/ }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Mostrar" }), "Todas (2)");
     expect(screen.getByRole("link", { name: /GAR-001/ })).toHaveTextContent("Resuelta");
   });
 

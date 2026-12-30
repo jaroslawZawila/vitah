@@ -80,11 +80,11 @@ describe("IssuesScreen", () => {
   it("filters by kind, chapter and status", async () => {
     renderScreen();
 
-    await userEvent.click(screen.getByRole("button", { name: /Cambios\s*1/ }));
-    expect(records()).toEqual(["CAM-004"]);
-    await userEvent.click(screen.getByRole("button", { name: /Todos\s*3/ }));
-
     const list = within(screen.getByRole("region", { name: "Registros" }));
+    await userEvent.selectOptions(list.getByRole("combobox", { name: "Tipo" }), "Cambios (1)");
+    expect(records()).toEqual(["CAM-004"]);
+    await userEvent.selectOptions(list.getByRole("combobox", { name: "Tipo" }), "Todos (3)");
+
     await userEvent.selectOptions(list.getByRole("combobox", { name: "Capítulo" }), "06");
     expect(records()).toEqual(["INC-007", "INC-005"]);
 

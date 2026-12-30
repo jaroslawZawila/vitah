@@ -22,7 +22,7 @@ import FormError from "../../../../components/FormError";
 import { useConfirm } from "../../../../components/useConfirm";
 import ObraFrame, { type ObraHeader } from "../../components/construction/ObraFrame";
 import { PhotoGroups, PhotoUploadForm, usePhotoGroups, type PhotoGrouping, type PhotoUploadValues } from "../../components/construction/PhotoViews";
-import { Segmented } from "../../../../components/filters";
+import { FilterBar, FilterSelect } from "../../../../components/filters";
 
 type Chapters = { code: string; name: string }[];
 
@@ -129,15 +129,18 @@ export default function PhotosScreen({
             <EmptyState illustration={<SleepingCamera />} title={t("emptyTitle")} text={t("emptyText")} />
           ) : (
             <>
-              <Segmented
-                label={t("groupBy")}
-                value={grouping}
-                onChange={setGrouping}
-                options={[
-                  { key: "date", label: t("byDate") },
-                  { key: "chapter", label: t("byChapter") },
-                ]}
-              />
+              <FilterBar bare>
+                <FilterSelect
+                  id="photos-group"
+                  label={t("groupBy")}
+                  value={grouping}
+                  onChange={setGrouping}
+                  options={[
+                    { value: "date", label: t("byDate") },
+                    { value: "chapter", label: t("byChapter") },
+                  ]}
+                />
+              </FilterBar>
               <FormError namespace="construction.photos.errors" error={state?.error} />
               <PhotoGroups
                 groups={groups}

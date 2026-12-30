@@ -7,7 +7,7 @@ import type { BudgetChapter, BudgetLine, BudgetRevision } from "@repo/core/contr
 import { textMatcher } from "@repo/core/format";
 import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { FilterBar, SearchFilter, Segmented } from "../../../../components/filters";
+import { FilterBar, FilterSelect, SearchFilter } from "../../../../components/filters";
 import { codeChip, muted } from "../obra/classes";
 import { useObraFormat } from "../obra/format";
 import LineTable, { type LineOps, type MenuItem } from "./LineTable";
@@ -140,11 +140,12 @@ export default function LinesView({
 
         <FilterBar bare className="justify-between">
           <SearchFilter label={t("search")} value={searched?.query ?? ""} onChange={searchFor} />
-          <Segmented
+          <FilterSelect
+            id="budget-lines-filter"
             label={t("filter")}
             value={filter}
             onChange={setFilter}
-            options={(["all", "estimated", "noted"] as const).map((key) => ({ key, label: t(`filters.${key}`), count: counts[key] }))}
+            options={(["all", "estimated", "noted"] as const).map((key) => ({ value: key, label: t(`filters.${key}`), count: counts[key] }))}
           />
           {editable && (
             <PriceBaseButton

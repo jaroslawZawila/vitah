@@ -83,9 +83,10 @@ describe("InvoicesScreen", () => {
   it("shows the filters of the URL, with the counts the server gives each state", () => {
     renderScreen({ search: "estado=overdue&proveedor=sup-soc&q=PED-003" });
 
-    expect(screen.getByRole("button", { name: /Vencidas/ })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: /Vencidas/ })).toHaveTextContent("1");
-    expect(screen.getByRole("button", { name: /^Todas/ })).toHaveTextContent("4");
+    const states = screen.getByRole("combobox", { name: "Estado" });
+    expect(states).toHaveValue("overdue");
+    expect(within(states).getByRole("option", { name: "Vencidas (1)" })).toBeInTheDocument();
+    expect(within(states).getByRole("option", { name: "Todas (4)" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Proveedor" })).toHaveValue("sup-soc");
     expect(screen.getByRole("searchbox", { name: "Nº, proveedor o concepto" })).toHaveValue("PED-003");
   });
@@ -93,9 +94,9 @@ describe("InvoicesScreen", () => {
   it("puts each filter in the URL, back on the first page", async () => {
     renderScreen({ search: "page=4" });
 
-    await userEvent.click(screen.getByRole("button", { name: /Vencidas/ }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Estado" }), "overdue");
     expect(replaced()).toBe("/dashboard/compras/facturas?estado=overdue");
-    await userEvent.click(screen.getByRole("button", { name: /Abonos/ }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Estado" }), "credit");
     expect(replaced()).toBe("/dashboard/compras/facturas?estado=credit");
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Proveedor" }), "sup-soc");
     expect(replaced()).toBe("/dashboard/compras/facturas?proveedor=sup-soc");

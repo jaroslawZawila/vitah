@@ -253,7 +253,6 @@
       "budget": "Budget",
       "obra": "Works",
       "attention": "Attention",
-      "optionCount": "{label} ({count})",
       "budgetOptions": {
         "all": "All",
         "draft": "Draft",
@@ -1791,7 +1790,7 @@
       "average": "(your average {amount}/m² built)",
       "note": "Chapter note",
       "noteHint": "appears in the PDFs, under the chapter title",
-      "filter": "Filter line items",
+      "filter": "Show",
       "filters": {
         "all": "All",
         "estimated": "Estimated",

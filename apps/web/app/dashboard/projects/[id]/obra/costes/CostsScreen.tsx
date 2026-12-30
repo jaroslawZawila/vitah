@@ -15,7 +15,7 @@ import { rollUpCosts } from "../../components/construction/cost-rollup";
 import CostCards from "../../components/construction/CostCards";
 import CostTable from "../../components/construction/CostTable";
 import { FoldAllButtons } from "../../components/construction/Filters";
-import { FilterBar, FilterSelect, SearchFilter, SegmentedOrSelect } from "../../../../components/filters";
+import { FilterBar, FilterSelect, SearchFilter } from "../../../../components/filters";
 import ObraFrame, { type ObraHeader } from "../../components/construction/ObraFrame";
 import { obraHref } from "../../components/construction/links";
 import LateDeliveriesBanner from "../../components/construction/LateDeliveriesBanner";
@@ -132,12 +132,12 @@ export default function CostsScreen({
 
       <FilterBar bare>
         <SearchFilter label={t("search")} value={query} onChange={(value) => filter({ query: value })} />
-        <SegmentedOrSelect
+        <FilterSelect
           id="costs-contracting"
           label={t("contracting")}
           value={contracting}
           onChange={(value) => filter({ contracting: value })}
-          options={CONTRACTING.map((key) => ({ key, label: t(`filter.${key}`), count: counts[key] }))}
+          options={CONTRACTING.map((key) => ({ value: key, label: t(`filter.${key}`), count: counts[key] }))}
         />
         <FilterSelect
           id="costs-chapter"

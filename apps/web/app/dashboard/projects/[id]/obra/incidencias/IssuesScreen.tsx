@@ -21,7 +21,7 @@ import { useConfirm } from "../../../../components/useConfirm";
 import { useIdempotencyKey } from "../../../../components/useIdempotencyKey";
 import EmptyState from "../../components/EmptyState";
 import { SleepingCamera } from "../../components/illustrations";
-import { FilterBar, FilterSelect, SearchFilter, Segmented } from "../../../../components/filters";
+import { FilterBar, FilterSelect, SearchFilter } from "../../../../components/filters";
 import { budgetHref } from "../../components/budget/links";
 import { IssueCard, IssueForm, type IssueValues } from "../../components/construction/IssueViews";
 import ObraFrame, { type ObraHeader } from "../../components/construction/ObraFrame";
@@ -200,14 +200,15 @@ export default function IssuesScreen({
           )}
           <FilterBar bare>
             <SearchFilter label={t("search")} value={query} onChange={setQuery} />
-            <Segmented
+            <FilterSelect
+              id="issues-kind"
               label={t("kind")}
               value={kind}
               onChange={setKind}
               options={[
-                { key: "all", label: tf("all"), count: issues.length },
-                { key: "issue", label: tk("plural.issue"), count: count("issue") },
-                { key: "change", label: tk("plural.change"), count: count("change") },
+                { value: "all", label: tf("all"), count: issues.length },
+                { value: "issue", label: tk("plural.issue"), count: count("issue") },
+                { value: "change", label: tk("plural.change"), count: count("change") },
               ]}
             />
             <FilterSelect
@@ -221,7 +222,7 @@ export default function IssuesScreen({
               id="issues-status"
               label={t("status")}
               value={status}
-              onChange={(value) => setStatus(value as StatusFilter)}
+              onChange={setStatus}
               options={[
                 { value: "all", label: tf("all") },
                 { value: "open", label: t("open") },

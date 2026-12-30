@@ -10,7 +10,7 @@ import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import EmptyState from "../components/EmptyState";
 import { SleepingCamera } from "../components/illustrations";
-import { FilterBar, Segmented } from "../../../components/filters";
+import { FilterBar, FilterSelect } from "../../../components/filters";
 import PageHeader from "../../../components/PageHeader";
 import { ClaimList, CoverageCard } from "../components/warranty/WarrantyViews";
 
@@ -38,13 +38,14 @@ export default function WarrantyScreen({
         <section className={cn(cardVariants({ size: "flush" }), "gap-0")} aria-labelledby="warranty-claims-title">
           <FilterBar className="justify-between">
             <h2 id="warranty-claims-title">{t("list.title")}</h2>
-            <Segmented
+            <FilterSelect
+              id="warranty-filter"
               label={t("list.filter")}
               value={filter}
               onChange={setFilter}
               options={[
-                { key: "open", label: t("list.open"), count: open.length },
-                { key: "all", label: t("list.all"), count: warranty.claims.length },
+                { value: "open", label: t("list.open"), count: open.length },
+                { value: "all", label: t("list.all"), count: warranty.claims.length },
               ]}
             />
           </FilterBar>

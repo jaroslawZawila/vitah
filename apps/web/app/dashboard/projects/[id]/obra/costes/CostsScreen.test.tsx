@@ -133,7 +133,7 @@ describe("CostsScreen", () => {
   it("shows the view the URL describes", () => {
     goTo("/dashboard/projects/p-1/obra/costes?estado=closed&abierto=05");
     renderScreen();
-    expect(screen.getByRole("button", { name: /^Cerradas/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("combobox", { name: "Contratación" })).toHaveValue("closed");
     // The filter would open both; the URL says only 05.
     expect(chapter(/06\s*Envolvente/)).toHaveAttribute("aria-expanded", "false");
     expect(lines()).toEqual(["05.01"]);
@@ -143,25 +143,32 @@ describe("CostsScreen", () => {
     renderScreen();
 
     // Counts for the whole obra.
-    expect(screen.getByRole("group", { name: "Contratación" })).toHaveTextContent("Todas6Cerradas4Abiertas1Sin contratar1Con sobrecoste3");
+    const contracting = screen.getByRole("combobox", { name: "Contratación" });
+    expect(within(contracting).getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "Todas (6)",
+      "Cerradas (4)",
+      "Abiertas (1)",
+      "Sin contratar (1)",
+      "Con sobrecoste (3)",
+    ]);
 
-    await userEvent.click(screen.getByRole("button", { name: /^Con sobrecoste/ }));
+    await userEvent.selectOptions(contracting, "overrun");
     expect(lines()).toEqual(["06.02", "06.05", "05.01"]);
     expect(params()).toEqual({ estado: "overrun" });
     // Folded totals follow what is shown.
     expect(within(chapter(/06\s*Envolvente/).closest("tr")!).getByText("+266,72")).toBeInTheDocument();
     expect(screen.queryByText(/^Total ·/)).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: /^Abiertas/ }));
+    await userEvent.selectOptions(contracting, "open");
     expect(lines()).toEqual(["06.09"]);
 
-    await userEvent.click(screen.getByRole("button", { name: /^Cerradas/ }));
+    await userEvent.selectOptions(contracting, "closed");
     expect(lines()).toEqual(["06.01", "06.02", "06.05", "05.01"]);
 
-    await userEvent.click(screen.getByRole("button", { name: /^Sin contratar/ }));
+    await userEvent.selectOptions(contracting, "uncontracted");
     expect(lines()).toEqual(["06.06"]);
 
-    await userEvent.click(screen.getByRole("button", { name: /^Todas/ }));
+    await userEvent.selectOptions(contracting, "all");
     expect(lines()).toEqual([]);
     await userEvent.type(screen.getByRole("searchbox", { name: "Buscar partida" }), "teja");
     expect(lines()).toEqual(["05.01"]);
@@ -211,13 +218,9 @@ describe("CostsScreen", () => {
     expect(within(total).getByText("+816,72")).toHaveClass("text-bad");
   });
 
-  it("on a phone, filters by contracting with a select", async () => {
+  it("on a phone, filters the cards by contracting", async () => {
     renderScreen();
-    const select = screen.getByRole("combobox", { name: "Contratación" });
-    expect(within(select).getByRole("option", { name: "Con sobrecoste (3)" })).toBeInTheDocument();
-    await userEvent.selectOptions(select, "overrun");
-    expect(params()).toEqual({ estado: "overrun" });
-    expect(screen.getByRole("button", { name: /^Con sobrecoste/ })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Contratación" }), "overrun");
     expect(cards().getAllByRole("button").map((b) => b.getAttribute("aria-controls"))).toEqual(["costs-card-06", "costs-card-05"]);
   });
 });

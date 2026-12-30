@@ -88,7 +88,7 @@ describe("WorkersTable", () => {
 
   it("asks the container to filter", async () => {
     wrap(<WorkersTable {...props} workers={[marcos, sergio]} />);
-    await userEvent.click(screen.getByRole("button", { name: /Bloqueados/ }));
+    await userEvent.selectOptions(screen.getByLabelText("Acceso"), "blocked");
     await userEvent.type(screen.getByLabelText("Buscar nombre o empresa"), "s");
     await userEvent.selectOptions(screen.getByLabelText("Empresa"), "c-1");
 

@@ -75,9 +75,9 @@ describe("WorkersScreen", () => {
     // The filters keep 120 of the 1.200; this page shows two of them.
     expect(screen.getByText("Mostrando 120 de 1200")).toBeInTheDocument();
     expect(screen.getAllByRole("row")).toHaveLength(3);
-    const filters = within(screen.getByRole("group", { name: "Acceso" }));
-    expect(filters.getByRole("button", { name: /Pendientes/ })).toHaveTextContent("120");
-    expect(filters.getByRole("button", { name: /Todos/ })).toHaveTextContent("180");
+    const access = within(screen.getByRole("combobox", { name: "Acceso" }));
+    expect(access.getByRole("option", { name: "Pendientes (120)" })).toBeInTheDocument();
+    expect(access.getByRole("option", { name: "Todos (180)" })).toBeInTheDocument();
 
     const pager = within(screen.getByRole("navigation", { name: "Páginas" }));
     expect(pager.getByText("51–100 de 120")).toBeInTheDocument();
@@ -95,7 +95,7 @@ describe("WorkersScreen", () => {
   it("puts each filter in the URL, back on the first page", async () => {
     renderScreen({}, "page=3");
 
-    await userEvent.click(within(screen.getByRole("group", { name: "Acceso" })).getByRole("button", { name: /Bloqueados/ }));
+    await userEvent.selectOptions(screen.getByLabelText("Acceso"), "blocked");
     expect(replaced()).toBe("/dashboard/subcontratas/trabajadores?acceso=blocked");
     await userEvent.selectOptions(screen.getByLabelText("Empresa"), "c-1");
     expect(replaced()).toBe("/dashboard/subcontratas/trabajadores?empresa=c-1");

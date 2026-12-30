@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 import { exportPurchaseFlow } from "../../actions/purchase-flow";
 import PageHeader from "../components/PageHeader";
 import { useListQuery, useSearchText } from "../components/useListQuery";
-import { CheckFilter, FilterBar, FilterSelect, SearchFilter, Segmented } from "../components/filters";
+import { CheckFilter, FilterBar, FilterSelect, SearchFilter } from "../components/filters";
 import FlowList from "../projects/[id]/components/purchasing/FlowViews";
 import { newQuoteHref } from "../projects/[id]/components/purchasing/links";
 import { toCsv } from "../projects/[id]/components/purchasing/orders";
@@ -133,11 +133,12 @@ export default function ComprasScreen({
       >
         <FilterBar>
           <SearchFilter label={t("search")} value={text} onChange={setText} />
-          <Segmented
+          <FilterSelect
+            id="flow-stage"
             label={ts("label")}
             value={query.stage}
             onChange={(stage) => list.set({ etapa: stage === "all" ? null : STAGE_PARAMS[stage] })}
-            options={(["all", ...PURCHASE_FLOW_STAGES] as const).map((key) => ({ key, label: ts(key), count: stageCounts[key] }))}
+            options={(["all", ...PURCHASE_FLOW_STAGES] as const).map((key) => ({ value: key, label: ts(key), count: stageCounts[key] }))}
           />
           {!project && (
             <FilterSelect

@@ -192,15 +192,15 @@ describe("CompaniesTable", () => {
     const projects = [{ id: "p-1", ref: "VTH-26-001", address: "Caviedes", obraStage: 6, chapters: [] }];
     wrap(<CompaniesTable companies={companies} projects={projects} filter={NO_FILTER} onFilterChange={onFilterChange} />);
 
-    const statuses = within(screen.getByRole("group", { name: "Estado" }));
-    expect(statuses.getAllByRole("button").map((b) => b.textContent)).toEqual(["Todas3", "Aptas1", "Pendientes1", "Bloqueadas1"]);
+    const statuses = screen.getByRole("combobox", { name: "Estado" });
+    expect(within(statuses).getAllByRole("option").map((o) => o.textContent)).toEqual(["Todas (3)", "Aptas (1)", "Pendientes (1)", "Bloqueadas (1)"]);
     await userEvent.type(screen.getByRole("searchbox", { name: "Buscar empresa o CIF" }), "s");
     expect(onFilterChange).toHaveBeenLastCalledWith({ ...NO_FILTER, query: "s" });
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Oficio" }), "electrical");
     expect(onFilterChange).toHaveBeenLastCalledWith({ ...NO_FILTER, trade: "electrical" });
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Obra" }), "p-1");
     expect(onFilterChange).toHaveBeenLastCalledWith({ ...NO_FILTER, projectId: "p-1" });
-    await userEvent.click(statuses.getByRole("button", { name: /Bloqueadas/ }));
+    await userEvent.selectOptions(statuses, "bloqueada");
     expect(onFilterChange).toHaveBeenCalledWith({ ...NO_FILTER, status: "bloqueada" });
   });
 
@@ -209,7 +209,7 @@ describe("CompaniesTable", () => {
       <CompaniesTable companies={companies} projects={[]} filter={{ ...NO_FILTER, status: "pendiente" }} onFilterChange={() => {}} />,
     );
     expect(screen.getAllByRole("row")).toHaveLength(2);
-    expect(screen.getByRole("button", { name: /Pendientes/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("combobox", { name: "Estado" })).toHaveValue("pendiente");
   });
 
   it("filters by name or masked CIF, trade and obra", () => {

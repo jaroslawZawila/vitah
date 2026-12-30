@@ -160,16 +160,16 @@ describe("ComprasScreen", () => {
   it("filters by stage, obra, supplier, kind, lateness and text in the URL, with each stage's count", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     renderScreen();
-    const stages = within(screen.getByRole("group", { name: "Etapa" }));
-    expect(stages.getAllByRole("button").map((b) => b.textContent)).toEqual([
-      "Todas5",
-      "Solicitada1",
-      "Oferta recibida1",
-      "Pedido en tramitación1",
-      "Pedido formalizado1",
-      "Cancelada1",
+    const stages = screen.getByRole("combobox", { name: "Etapa" });
+    expect(within(stages).getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "Todas (5)",
+      "Solicitada (1)",
+      "Oferta recibida (1)",
+      "Pedido en tramitación (1)",
+      "Pedido formalizado (1)",
+      "Cancelada (1)",
     ]);
-    await userEvent.click(stages.getByRole("button", { name: /Oferta recibida/ }));
+    await userEvent.selectOptions(stages, "offer_received");
     expect(replaced()).toBe("/dashboard/compras?etapa=oferta");
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Obra" }), "p-2");
     expect(replaced()).toBe("/dashboard/compras?obra=p-2");

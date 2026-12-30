@@ -160,15 +160,15 @@ describe("PlanningScreen with an approved plan", () => {
       "Pinturas y varios",
     ]);
     // The states count what the critical path leaves.
-    const states = within(screen.getByRole("group", { name: "Estado" }));
-    expect(states.getByRole("button", { name: /Pendiente\S*\s*2$/ })).toBeInTheDocument();
-    await userEvent.click(states.getByRole("button", { name: /Pendiente/ }));
+    const states = screen.getByRole("combobox", { name: "Estado" });
+    expect(within(states).getByRole("option", { name: "Pendiente (2)" })).toBeInTheDocument();
+    await userEvent.selectOptions(states, "pending");
     expect(table().getAllByRole("link").map((l) => l.textContent)).toEqual(["Revestimientos interiores y falsos techos", "Pinturas y varios"]);
     // Nothing finished is critical: the list says so rather than going blank.
-    await userEvent.click(states.getByRole("button", { name: /Finalizado/ }));
+    await userEvent.selectOptions(states, "finished");
     expect(screen.getByText("Ningún capítulo coincide con los filtros.")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Capítulos y fechas" })).not.toBeInTheDocument();
-    await userEvent.click(states.getByRole("button", { name: /Pendiente/ }));
+    await userEvent.selectOptions(states, "pending");
 
     expect(screen.getByText("Línea base", { selector: "span" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Comparar con la línea base" }));
@@ -227,8 +227,9 @@ describe("PlanningScreen without a plan", () => {
     expect(screen.queryByRole("button", { name: "Solo ruta crítica" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Versiones" })).not.toBeInTheDocument();
 
-    const filter = within(screen.getByRole("group", { name: "Estado" }));
-    expect(filter.getByRole("button", { name: /En curso\s*2/ })).toHaveAttribute("aria-pressed", "false");
+    const states = screen.getByRole("combobox", { name: "Estado" });
+    expect(states).toHaveValue("all");
+    expect(within(states).getByRole("option", { name: "En curso (2)" })).toBeInTheDocument();
     // The budget's order.
     expect(table().getAllByRole("link").map((l) => l.textContent)).toEqual(control.chapters.map((c) => c.name));
     const envelope = row("Envolvente térmica Thermochip");
