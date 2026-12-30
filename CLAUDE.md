@@ -851,7 +851,7 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   (opens the budget; a failed AI run says so, filed under no budget, not an attention reason), the stage pill
   (`StagePill`, opens Obra), the schedule pill (opens Planificación), the built % and the attention count (a popover
   whose reasons link to where each is handled; `components/ProjectSignals.tsx`); a table from 768 px (the dates from
-  1280 px), cards (the reasons as text) and a `FilterSelect` per filter below 640 px. The rail's Proyectos has no sections of its
+  1280 px), cards (the reasons as text) below 640 px, and a `FilterSelect` per filter. The rail's Proyectos has no sections of its
   own. Web-only: the client's app has no project list
 
 ### Subcontratas (CAE)
@@ -1084,8 +1084,9 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   - `StatusPill` (`components/ui/status-pill.tsx`) for every state, by meaning: `idle` nothing yet, `active` under way,
     `attention` waits for one of us, `late` a date passed or about to, `blocked` rejected / cancelled / expired / overdue,
     `done`. `Badge` is for what isn't a state (a kind, a code, a count)
-  - `filters.tsx`: `FilterBar` in the list's card, search first, then `Segmented` (2–5 exclusive choices), `FilterSelect`
-    (longer lists; `SegmentedOrSelect` is the first with the second on a phone), `CheckFilter` (yes/no). Chips only for on/off switches
+  - `filters.tsx`: `FilterBar` in the list's card, search first, then a `FilterSelect` (labelled dropdown, each option with its
+    count) per filter however few its values, then `CheckFilter` (yes/no). Never a row of buttons to filter a list
+    (`Segmented`, in its own file, is only for a form's choice). Chips only for on/off switches
   - `BackLink href`: names where it goes by itself (`back-place.ts`: a new page or record needs its row there, else
     `back-place.test.ts` fails) and returns to the last page visited that isn't a form, with its filters; else `href`
   - Words: **Nuevo** for what is made here, **Registrar** for what exists or happened outside (an invoice, a company),

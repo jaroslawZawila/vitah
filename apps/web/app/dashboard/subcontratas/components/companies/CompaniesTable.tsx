@@ -16,7 +16,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FilterBar, FilterSelect, SearchFilter, Segmented } from "../../../components/filters";
+import { FilterBar, FilterSelect, SearchFilter } from "../../../components/filters";
 import { touchLink, stretchedLink } from "../../../components/touch";
 import { CompanyStatusBadge, DocStateBadge } from "../Badges";
 import { companyHref } from "../display";
@@ -79,12 +79,13 @@ export default function CompaniesTable({
       </div>
       <FilterBar bare>
         <SearchFilter label={t("filters.search")} value={filter.query} onChange={(query) => set({ query })} />
-        <Segmented
+        <FilterSelect
+          id="companies-status"
           label={t("filters.status")}
           value={filter.status}
           onChange={(status) => set({ status })}
           options={STATUSES.map((key) => ({
-            key,
+            value: key,
             label: t(`filters.${key}`),
             count: key === "all" ? counted.length : counted.filter((c) => !c.suppliesOnly && c.status === key).length,
           }))}

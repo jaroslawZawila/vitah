@@ -55,12 +55,12 @@ describe("SuppliersScreen", () => {
 
   it("filters by what is owed, past due or with expired documents, by type, and by name, CIF or code", async () => {
     renderScreen();
-    const groups = within(screen.getByRole("group", { name: "Mostrar" }));
-    await userEvent.click(groups.getByRole("button", { name: /Con vencidas/ }));
+    const groups = screen.getByRole("combobox", { name: "Mostrar" });
+    await userEvent.selectOptions(groups, "overdue");
     expect(names()).toEqual(["Piedra de Liébana S.L."]);
-    await userEvent.click(groups.getByRole("button", { name: /Documentación caducada\s*1/ }));
+    await userEvent.selectOptions(groups, "Documentación caducada (1)");
     expect(names()).toEqual(["Montajes Steel Norte S.L."]);
-    await userEvent.click(groups.getByRole("button", { name: /Todos/ }));
+    await userEvent.selectOptions(groups, "all");
     expect(names()).toHaveLength(3);
 
     const type = screen.getByRole("combobox", { name: "Tipo" });

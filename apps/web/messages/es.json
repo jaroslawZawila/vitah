@@ -253,7 +253,6 @@
       "budget": "Presupuesto",
       "obra": "Obra",
       "attention": "Atención",
-      "optionCount": "{label} ({count})",
       "budgetOptions": {
         "all": "Todos",
         "draft": "Borrador",
@@ -1791,7 +1790,7 @@
       "average": "(vuestra media {amount}/m²c)",
       "note": "Nota del capítulo",
       "noteHint": "sale en los PDF, debajo del título del capítulo",
-      "filter": "Filtrar partidas",
+      "filter": "Mostrar",
       "filters": {
         "all": "Todas",
         "estimated": "Estimadas",

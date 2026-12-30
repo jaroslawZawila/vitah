@@ -226,8 +226,7 @@ describe("SupplierScreen", () => {
     const workers = within(docs.getByRole("table", { name: "Trabajadores" }));
     expect(workers.getAllByRole("row")[2]).toHaveTextContent("Caducado: Aptitud médica");
 
-    const states = within(docs.getByRole("group", { name: "Estado" }));
-    await userEvent.click(states.getByRole("button", { name: /Caducados/ }));
+    await userEvent.selectOptions(docs.getByRole("combobox", { name: "Estado" }), "expired");
     expect(names()).toEqual(["Certificado TGSS al corriente"]);
     expect(workers.getAllByRole("row").slice(1)).toHaveLength(1);
     expect(docs.getByText("Mostrando 2 de 6")).toBeInTheDocument();

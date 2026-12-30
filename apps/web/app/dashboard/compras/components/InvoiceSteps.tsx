@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import FormError from "../../components/FormError";
 import ProgressBar from "../../projects/[id]/components/obra/ProgressBar";
 import { InvoiceAmountsList } from "./InvoiceDetailViews";
-import { Segmented } from "../../components/filters";
+import { Segmented } from "../../components/Segmented";
 import { usePurchaseFormat } from "../../projects/[id]/components/purchasing/format";
 import { suppliersOf } from "../../projects/[id]/components/purchasing/orders";
 import {

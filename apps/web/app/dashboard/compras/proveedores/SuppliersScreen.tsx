@@ -14,7 +14,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import PageHeader from "../../components/PageHeader";
-import { FilterBar, FilterSelect, SearchFilter, Segmented } from "../../components/filters";
+import { FilterBar, FilterSelect, SearchFilter } from "../../components/filters";
 import { NEW_COMPANY_HREF } from "../../subcontratas/components/display";
 import { SupplierList } from "../components/SupplierPurchasingViews";
 
@@ -83,17 +83,18 @@ export default function SuppliersScreen({ suppliers }: { suppliers: TenantSuppli
       <section className={cn(cardVariants({ size: "flush" }), "pb-1.5")} aria-label={t("list.title")}>
         <FilterBar>
           <SearchFilter label={t("search")} value={query} onChange={setQuery} />
-          <Segmented
+          <FilterSelect
+            id="suppliers-group"
             label={t("groups.label")}
             value={group}
             onChange={setGroup}
-            options={GROUPS.map((key) => ({ key, label: t(`groups.${key}`), count: matching.filter((s) => inGroup(s, key)).length }))}
+            options={GROUPS.map((key) => ({ value: key, label: t(`groups.${key}`), count: matching.filter((s) => inGroup(s, key)).length }))}
           />
           <FilterSelect
             id="suppliers-type"
             label={t("type.label")}
             value={type}
-            onChange={(value) => setType(value as SupplierType)}
+            onChange={setType}
             options={TYPES.map((key) => ({ value: key, label: t(`type.${key}`) }))}
           />
         </FilterBar>

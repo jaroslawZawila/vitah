@@ -4,13 +4,12 @@ import { useTranslations } from "next-intl";
 import { ATTENTION_FILTERS, BUDGET_FILTERS, OBRA_FILTERS, type AttentionFilter, type BudgetFilter, type ObraFilter } from "@repo/core/contract";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { FilterBar, SearchFilter, SegmentedOrSelect } from "../../components/filters";
+import { FilterBar, FilterSelect, SearchFilter } from "../../components/filters";
 import type { ProjectFilters } from "../project-list";
 
 /**
  * Presentational: the Proyectos list's search and its three filters, Presupuesto,
- * Obra and Atención, each with its count. Segmented from 640px; on phones a select each
- * (the Obra pages' `FilterSelect`), so no option scrolls out of sight.
+ * Obra and Atención, a dropdown each, its options with their counts.
  */
 export default function ProjectFilterBar({
   filters,
@@ -34,39 +33,35 @@ export default function ProjectFilterBar({
   const t = useTranslations("projectsPage.filters");
 
   return (
-    <div className="flex flex-col gap-3.5 border-b px-[18px] pt-4 pb-3.5">
-      <FilterBar bare>
-        <SearchFilter label={t("search")} value={filters.query} onChange={(query) => onChange({ query })} />
-        <span className="text-meta text-muted-foreground">{count}</span>
-        {onClear && (
-          <button type="button" onClick={onClear} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "ml-auto text-brand-ink")}>
-            {t("clear")}
-          </button>
-        )}
-      </FilterBar>
-      <div className="flex flex-wrap items-start gap-2.5 sm:gap-x-6 sm:gap-y-3">
-        <SegmentedOrSelect
-          id="projects-budget"
-          label={t("budget")}
-          value={filters.budget}
-          options={BUDGET_FILTERS.map((key) => ({ key, label: t(`budgetOptions.${key}`), count: budgetCounts[key] }))}
-          onChange={(budget) => onChange({ budget })}
-        />
-        <SegmentedOrSelect
-          id="projects-obra"
-          label={t("obra")}
-          value={filters.obra}
-          options={OBRA_FILTERS.map((key) => ({ key, label: t(`obraOptions.${key}`), count: obraCounts[key] }))}
-          onChange={(obra) => onChange({ obra })}
-        />
-        <SegmentedOrSelect
-          id="projects-attention"
-          label={t("attention")}
-          value={filters.attention}
-          options={ATTENTION_FILTERS.map((key) => ({ key, label: t(`attentionOptions.${key}`), count: attentionCounts[key] }))}
-          onChange={(attention) => onChange({ attention })}
-        />
-      </div>
-    </div>
+    <FilterBar className="border-b">
+      <SearchFilter label={t("search")} value={filters.query} onChange={(query) => onChange({ query })} />
+      <FilterSelect
+        id="projects-budget"
+        label={t("budget")}
+        value={filters.budget}
+        options={BUDGET_FILTERS.map((key) => ({ value: key, label: t(`budgetOptions.${key}`), count: budgetCounts[key] }))}
+        onChange={(budget) => onChange({ budget })}
+      />
+      <FilterSelect
+        id="projects-obra"
+        label={t("obra")}
+        value={filters.obra}
+        options={OBRA_FILTERS.map((key) => ({ value: key, label: t(`obraOptions.${key}`), count: obraCounts[key] }))}
+        onChange={(obra) => onChange({ obra })}
+      />
+      <FilterSelect
+        id="projects-attention"
+        label={t("attention")}
+        value={filters.attention}
+        options={ATTENTION_FILTERS.map((key) => ({ value: key, label: t(`attentionOptions.${key}`), count: attentionCounts[key] }))}
+        onChange={(attention) => onChange({ attention })}
+      />
+      <span className="text-meta text-muted-foreground">{count}</span>
+      {onClear && (
+        <button type="button" onClick={onClear} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "ml-auto text-brand-ink")}>
+          {t("clear")}
+        </button>
+      )}
+    </FilterBar>
   );
 }

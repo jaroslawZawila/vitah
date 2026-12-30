@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { PriceBaseItem } from "@repo/core/contract";
 import { Button } from "@/components/ui/button";
-import { SearchFilter, Segmented } from "../../../../components/filters";
+import { FilterSelect, SearchFilter } from "../../../../components/filters";
 import { useObraFormat } from "../obra/format";
 import Popover from "../Popover";
 
@@ -84,13 +84,14 @@ function PriceBasePicker({ chapter, onSearch, onPick, onFree, freeLabel }: Props
         <div className="flex flex-wrap items-center gap-2.5">
           <SearchFilter autoFocus label={t("search")} value={query} onChange={setQuery} />
           {chapter && (
-            <Segmented
+            <FilterSelect
+              id="price-base-scope"
               label={t("scope")}
               value={scope}
               onChange={setScope}
               options={[
-                { key: "chapter", label: t("inChapter", { code: chapter }) },
-                { key: "all", label: t("all") },
+                { value: "chapter", label: t("inChapter", { code: chapter }) },
+                { value: "all", label: t("all") },
               ]}
             />
           )}

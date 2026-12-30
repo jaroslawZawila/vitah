@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { createPlanningDraftAction } from "../../../../../actions/planning";
 import FormError from "../../../../components/FormError";
 import Modal from "../../components/Modal";
-import { StateFilterBar, type StateFilter } from "../../components/construction/Filters";
+import { StateSelect, type StateFilter } from "../../components/construction/Filters";
 import { GanttLegend, timelineOf } from "../../components/construction/Gantt";
 import ObraFrame, { type ObraHeader } from "../../components/construction/ObraFrame";
 import { chapterHref } from "../../components/construction/links";
@@ -171,7 +171,7 @@ export default function PlanningScreen({
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <StateFilterBar
+              <StateSelect
                 value={state}
                 onChange={setState}
                 counts={{ all: pool.length, in_progress: count("in_progress"), pending: count("pending"), finished: count("finished") }}

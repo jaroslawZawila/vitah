@@ -38,7 +38,7 @@ export function DeletedFilterBar({
         id="deleted-kind"
         label={t("filters.kind")}
         value={value.kind}
-        onChange={(kind) => onChange({ ...value, kind: kind as DeletedKind | "" })}
+        onChange={(kind) => onChange({ ...value, kind })}
         options={[{ value: "", label: t("filters.allKinds") }, ...DELETED_KINDS.map((kind) => ({ value: kind, label: t(`kinds.${kind}`) }))]}
       />
       <FilterSelect

@@ -16,7 +16,7 @@ import { Pager } from "@/components/ui/pager";
 import { cn } from "@/lib/utils";
 import { useListQuery, useSearchText } from "../../components/useListQuery";
 import PageHeader from "../../components/PageHeader";
-import { FilterBar, FilterSelect, SearchFilter, Segmented } from "../../components/filters";
+import { FilterBar, FilterSelect, SearchFilter } from "../../components/filters";
 import { newInvoiceHref } from "../../projects/[id]/components/purchasing/links";
 import { InvoiceKpis, InvoiceTable } from "../components/InvoiceListViews";
 import { hasInvoicesFilter, type InvoicesQuery } from "../list-query";
@@ -62,11 +62,12 @@ export default function InvoicesScreen({
       >
         <FilterBar>
           <SearchFilter label={t("search")} value={text} onChange={setText} />
-          <Segmented
+          <FilterSelect
+            id="invoices-group"
             label={t("groups.label")}
             value={query.group}
             onChange={(group) => list.set({ estado: group === "all" ? null : group })}
-            options={GROUPS.map((key) => ({ key, label: t(`groups.${key}`), count: invoices.groupCounts[key] }))}
+            options={GROUPS.map((key) => ({ value: key, label: t(`groups.${key}`), count: invoices.groupCounts[key] }))}
           />
           <FilterSelect
             id="invoices-project"

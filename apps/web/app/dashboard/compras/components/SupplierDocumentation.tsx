@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { FilterBar, FilterSelect, SearchFilter, Segmented } from "../../components/filters";
+import { FilterBar, FilterSelect, SearchFilter } from "../../components/filters";
 import { Dash } from "../../projects/[id]/components/construction/SummaryTable";
 import { usePurchaseFormat } from "../../projects/[id]/components/purchasing/format";
 import { useAccessReason, useRequirementName, versionUrl, workerHref } from "../../subcontratas/components/display";
@@ -213,12 +213,13 @@ export function SupplierDocumentation({
       <div role="search" aria-label={t("filters")}>
         <FilterBar bare>
           <SearchFilter label={t("search")} value={filter.q} onChange={(q) => onFilter({ ...filter, q })} />
-          <Segmented
+          <FilterSelect
+            id="supplier-docs-state"
             label={t("states.label")}
             value={filter.state ?? "all"}
             onChange={(key) => onFilter({ ...filter, state: key === "all" ? null : key })}
             options={(["all", ...DOC_AVAILABILITY] as const).map((key) => ({
-              key,
+              value: key,
               label: t(`states.${key}`),
               count: stateCounts[key],
             }))}

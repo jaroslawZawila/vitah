@@ -15,7 +15,7 @@ import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FilterBar, FilterSelect, SearchFilter, Segmented } from "../../../components/filters";
+import { FilterBar, FilterSelect, SearchFilter } from "../../../components/filters";
 import { touchLink, stretchedLink } from "../../../components/touch";
 import { AccessBadge, DocStateBadge } from "../Badges";
 import { useAccessReason, workerHref } from "../display";
@@ -94,11 +94,12 @@ export default function WorkersTable({
       </div>
       <FilterBar bare>
         <SearchFilter label={tw("search")} value={query} onChange={onQuery} />
-        <Segmented
+        <FilterSelect
+          id="workers-access"
           label={tw("filterLabel")}
           value={filter}
           onChange={onFilter}
-          options={ACCESS_FILTERS.map((key) => ({ key, label: tw(`filters.${key}`), count: counts[key] }))}
+          options={ACCESS_FILTERS.map((key) => ({ value: key, label: tw(`filters.${key}`), count: counts[key] }))}
         />
         <FilterSelect
           id="workers-company"
