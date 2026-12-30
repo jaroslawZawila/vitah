@@ -19,7 +19,12 @@ describe("getProjectExport", () => {
     const as = async (role: "admin" | "manager") => signInAs({ tenantId: tenant.id, userId: (await createTestUser(tenant.id, { role })).id, role });
 
     await as("admin");
-    expect(await getProjectExport(project.id)).toEqual({ size: { files: 1, sizeBytes: 1024, parts: [{ files: 1, sizeBytes: 1024 }] }, withDeleted: null, last: null });
+    expect(await getProjectExport(project.id)).toEqual({
+      name: expect.stringMatching(new RegExp(`^${project.ref}_\\d{4}-\\d\\d-\\d\\d$`)),
+      size: { files: 1, sizeBytes: 1024, parts: [{ files: 1, sizeBytes: 1024 }] },
+      withDeleted: null,
+      last: null,
+    });
     await expect(getProjectExport("nope")).rejects.toEqual(NOT_FOUND);
     await as("manager");
     await expect(getProjectExport(project.id)).rejects.toEqual(TO_FORBIDDEN);

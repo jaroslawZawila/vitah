@@ -3,35 +3,49 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { Download, Ellipsis, Pencil, Trash2 } from "lucide-react";
 import type { ProjectDetail } from "../../../../actions/projects";
 import { updateProject, deleteProject } from "../../../../actions/projects";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Field, FormMessage } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useFormat } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { useConfirm } from "../../../components/useConfirm";
+import ProjectDownloadDialog from "./ProjectDownloadDialog";
 
 /** Dates are calendar dates stored at UTC midnight. */
 function toInputDate(date: Date | null): string {
   return date ? date.toISOString().slice(0, 10) : "";
 }
 
-/** `canEdit`: admins and managers; `canDelete`: admins only (as enforced in core). */
+/**
+ * `canEdit`: admins and managers. An admin also gets the "⋯" menu: download the whole project, or delete it (both
+ * admins only in core). On a phone "Editar" goes in it too.
+ */
 export default function ProjectHeader({
   project,
   canEdit,
-  canDelete,
+  isAdmin,
 }: {
   project: ProjectDetail;
   canEdit: boolean;
-  canDelete: boolean;
+  isAdmin: boolean;
 }) {
   const t = useTranslations("projectDetailPage.header");
   const format = useFormat();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const confirm = useConfirm("projectDetailPage.header.errors");
@@ -104,17 +118,6 @@ export default function ProjectHeader({
           </FormMessage>
         )}
         <div className="flex flex-wrap items-center justify-end gap-2 sm:col-span-2">
-          {canDelete && (
-            <Button
-              type="button"
-              variant="ghost-destructive"
-              className="mr-auto"
-              onClick={handleDelete}
-              disabled={isPending || confirm.pending}
-            >
-              {t("delete")}
-            </Button>
-          )}
           <Button
             type="button"
             variant="outline"
@@ -129,7 +132,6 @@ export default function ProjectHeader({
             {t("save")}
           </Button>
         </div>
-        {confirm.dialog}
       </Card>
     );
   }
@@ -145,28 +147,49 @@ export default function ProjectHeader({
             {project.address}
           </div>
         </div>
-        {canEdit && (
-          <Button
-            type="button"
-            variant="outline"
-            className="flex-none self-start"
-            onClick={() => setEditing(true)}
-          >
-            {t("edit")}
-          </Button>
-        )}
+        <div className="flex flex-none gap-2">
+          {canEdit && (
+            <Button type="button" variant="outline" className={cn(isAdmin && "max-sm:hidden")} onClick={() => setEditing(true)}>
+              {t("edit")}
+            </Button>
+          )}
+          {isAdmin && (
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button type="button" variant="outline" size="icon" aria-label={t("more")} />}>
+                <Ellipsis aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem className="sm:hidden" onClick={() => setEditing(true)}>
+                  <Pencil aria-hidden />
+                  {t("editProject")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setDownloading(true)}>
+                  <Download aria-hidden />
+                  {t("download")}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onClick={handleDelete}>
+                  <Trash2 aria-hidden />
+                  {t("delete")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
       </div>
 
       <dl className="grid grid-cols-2 gap-3.5 border-t pt-3.5 sm:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
         <div className="flex flex-col gap-1">
-          <dt className="eyebrow">{t("startDate")}</dt>
+          <dt className="eyebrow">{t("startShort")}</dt>
           <dd className="text-[14px] font-semibold">{formatDate(project.startDate)}</dd>
         </div>
         <div className="flex flex-col gap-1">
-          <dt className="eyebrow">{t("completionDate")}</dt>
+          <dt className="eyebrow">{t("endShort")}</dt>
           <dd className="text-[14px] font-semibold">{formatDate(project.completionDate)}</dd>
         </div>
       </dl>
+      {isAdmin && <ProjectDownloadDialog projectId={project.id} open={downloading} onOpenChange={setDownloading} />}
+      {confirm.dialog}
     </Card>
   );
 }

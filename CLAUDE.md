@@ -230,7 +230,7 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   `client_profiles`, set up by an admin from the customer's page (`customersService.createAppAccount`: email + first
   password) and linked as `customers.user_id`. Client emails are unique across tenants. A project has at most one
   customer and so one app client (`projects.client_user_id` follows `customer_id`: the customer's open account, or
-  none), picked on the project's General tab ("Cliente" card); removing it only detaches. The old Clientes page
+  none), picked on the project's General tab ("Cliente" tile); removing it only detaches. The old Clientes page
   (`/dashboard/clients`) redirects to Ventas › Clientes; `/api/v1/clients` and `assignProjectClient` still work (a client
   made there gets a customer too). A client may have **several projects** (homes): see "Several homes" below
 - Mobile client API: `POST /api/mobile/auth` (clients only, returns a 30d JWT), `GET /api/mobile/projects` (all their homes, the default first), `GET /api/mobile/project`, `GET /api/mobile/documents` and `GET /api/mobile/documents/:id` (the PDF), `GET /api/mobile/photos` and `GET /api/mobile/photos/:id` (`?size=thumb`), `POST /api/mobile/password`, `GET`/`PUT /api/mobile/settings` (notification toggles, `deletionRequestedAt`), `POST`/`DELETE /api/mobile/account/deletion-request`, `POST`/`DELETE /api/mobile/push-token` (the phone's Expo push token + app language), `GET /api/mobile/obra` (the Obra tab: stage, progress, phases, payment hitos), `GET /api/mobile/obra/hitos/:id/:kind` (a hito's signed `acta` or `invoice` PDF), `GET /api/mobile/contact` (site manager + office, see "Contact"), `GET /api/mobile/approvals` and `POST /api/mobile/approvals/:id/decision` (a change to approve: see Budget) and `GET /api/mobile/changes` (change counters, see "Live updates") — all `Authorization: Bearer`, via `withMobileClient` in `apps/web/lib/api.ts`. Each request re-checks the client is still active. `project`, `obra`, `photos`, `documents`, `contact` and `changes` take `?projectId=` (`projectParam`), else the default home
@@ -815,6 +815,13 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   (`?projectId=`), `POST /api/mobile/approvals/:id/decision`, Inicio's card and `app/(app)/aprobacion.tsx`. Prod
   SQL: `packages/db/sql/2026-11-15-1430-budget-approvals.sql`
 
+### A project's General tab
+
+- `dashboard/projects/[id]/page.tsx`, top to bottom: `ProjectHeader` (ref, address, dates; "Editar", and for admins the
+  "⋯" menu with the download and "Eliminar proyecto"; on a phone "Editar" goes in it), two low tiles (`CustomerTile`,
+  `SiteManagerTile` over `PersonTile`: a name, one detail and a pencil that opens a `Popover`; viewers don't see the site
+  manager), then the process (`ObraStages`: below `md` only the current stage, the eight unfolded on demand)
+
 ### Project list (Proyectos)
 
 - `dashboard/projects` (`ProjectsListClient` container, views `components/ProjectFilterBar` + `ProjectsTable`, pure
@@ -940,7 +947,7 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   has neither). Service `packages/core/src/contact.ts` (`contactService`); app screen `app/(app)/contact.tsx`, pushed
   from Inicio's "Contactar" and a payment hito's "Contactar"; it loads each time it opens, so no change counter
 - A project's **site manager** is one of the tenant's staff users (`projects.site_manager_user_id`, `ON DELETE SET
-  NULL`), picked by admins/managers on the project's General tab ("Jefe de obra" card, `SiteManagerCard`); shown only
+  NULL`), picked by admins/managers on the project's General tab ("Jefe de obra" tile, `SiteManagerTile`); shown only
   while that user is active staff of the tenant (deactivated: gone from the app at once). The client sees their name,
   `users.phone` (staff only; set by an admin on Usuarios) and email; call/email open the dialer and the mail app
   (`Linking`), an action without its data isn't drawn. No availability line (no honest source)
@@ -984,10 +991,11 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
 
 ### Downloading a whole project
 
-- The card "Descargar proyecto" at the foot of a project's General tab (admins only, `ProjectExportCard`): everything
+- "Descargar proyecto…" in the "⋯" menu of a project's General tab (admins only, `ProjectDownloadDialog`; what it holds
+  is read as the dialog opens; the admin may rename the ZIP, `?name=`, else ref and day): everything
   the platform holds of the project as a ZIP, for the company's own archive (costs, margins and personal data: never
   for the client). Web-only: nothing in the client's app. Core `packages/core/src/project-export.ts`
-  (`projectExportService`: `getExportInfo`, `exportProject`), API `GET /api/v1/projects/:id/export` (`?part=&deleted=1`)
+  (`projectExportService`: `getExportInfo`, `exportProject`), API `GET /api/v1/projects/:id/export` (`?part=&deleted=1&name=`)
 - The ZIP is built while it downloads (`zip-stream.ts`, shared with the CAE dossier) and never stored: `datos.xlsx` (a
   sheet per subject, in Spanish: `project-export-sheets.ts`), `datos.json` (every row in full, less pathnames, hashes
   and other services' ids), the files in folders `01 Documentos` … `08 Garantía` (`project-export-files.ts`; replaced
@@ -1000,7 +1008,7 @@ In the portal, use the theme tokens (below), not these raw colours: verde oliva 
   `NOT_EXPORTED` with the reason**; a new column naming a stored file is placed in `planFiles`, and a new child of a
   soft-deleted table goes in `FOLLOWS`: `packages/core/test/project-export.test.ts` fails otherwise. The workbook's
   Spanish labels are typed by the words each column holds (`LABELS`), so a new state fails the type check
-- Each part downloaded is recorded in `project_exports` as it starts (who, when, how much); the card names the last one.
+- Each part downloaded is recorded in `project_exports` as it starts (who, when, how much); the dialog names the last one.
   Prod SQL (before the code): `packages/db/sql/2026-12-29-1215-project-exports.sql`
 
 ### Project documents

@@ -38,12 +38,12 @@ describe("the project's site manager", () => {
   it("is set and cleared by a manager, refreshing the project", async () => {
     const { user, project } = await setup("manager");
 
-    expect(await setSiteManagerAction(project.id, null, form({ userId: user.id }))).toEqual({ success: true });
+    expect(await setSiteManagerAction(project.id, user.id)).toEqual({ success: true });
     expect(await siteManagerOf(project.id)).toBe(user.id);
     expect(revalidatePath).toHaveBeenCalledWith(`/dashboard/projects/${project.id}`, "layout");
     expect((await getSiteManager(project.id))?.siteManager?.id).toBe(user.id);
 
-    expect(await setSiteManagerAction(project.id, null, form({ userId: "" }))).toEqual({ success: true });
+    expect(await setSiteManagerAction(project.id, null)).toEqual({ success: true });
     expect(await siteManagerOf(project.id)).toBeNull();
   });
 
@@ -51,10 +51,10 @@ describe("the project's site manager", () => {
     const { tenant, project } = await setup();
     const client = await createTestUser(tenant.id, { role: "client" });
 
-    expect(await setSiteManagerAction(project.id, null, form({ userId: client.id }))).toEqual({ error: "user_not_found" });
+    expect(await setSiteManagerAction(project.id, client.id)).toEqual({ error: "user_not_found" });
     // Signed in to another tenant: their project isn't there.
     await setup();
-    expect(await setSiteManagerAction(project.id, null, form({ userId: "" }))).toEqual({ error: "project_not_found" });
+    expect(await setSiteManagerAction(project.id, null)).toEqual({ error: "project_not_found" });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
@@ -62,9 +62,9 @@ describe("the project's site manager", () => {
     const { user, project } = await setup("viewer");
 
     await expect(getSiteManager(project.id)).rejects.toEqual(TO_FORBIDDEN);
-    expect(await setSiteManagerAction(project.id, null, form({ userId: user.id }))).toEqual({ error: "forbidden" });
+    expect(await setSiteManagerAction(project.id, user.id)).toEqual({ error: "forbidden" });
     signInAs(null);
-    await expect(setSiteManagerAction(project.id, null, form({ userId: user.id }))).rejects.toEqual(TO_LOGIN);
+    await expect(setSiteManagerAction(project.id, user.id)).rejects.toEqual(TO_LOGIN);
   });
 
   it("is \"No encontrado\" for another tenant's project", async () => {

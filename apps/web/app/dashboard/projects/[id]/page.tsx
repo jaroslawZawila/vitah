@@ -1,27 +1,18 @@
-import { Suspense } from "react";
 import { canAdminister, canEdit } from "@repo/core";
 import { requireSession } from "@/lib/access";
 import { getSiteManager } from "../../../actions/contact";
 import { getProjectObra } from "../../../actions/obra";
 import { getCustomerOptions } from "../../../actions/customers";
-import { getProjectExport } from "../../../actions/project-export";
 import { getProject } from "../../../actions/projects";
-import CustomerCard from "./components/CustomerCard";
-import ProjectExportCard from "./components/ProjectExportCard";
+import CustomerTile from "./components/CustomerTile";
 import ProjectHeader from "./components/ProjectHeader";
-import SiteManagerCard from "./components/SiteManagerCard";
+import SiteManagerTile from "./components/SiteManagerTile";
 import ProjectStages from "./ProjectStages";
 
-/** Its size takes reading what names every file of the project: the rest of the page doesn't wait for it. */
-async function ProjectExport({ projectId }: { projectId: string }) {
-  const info = await getProjectExport(projectId);
-  return info && <ProjectExportCard projectId={projectId} info={info} />;
-}
-
 /**
- * The project's "General" tab: its details, its stage in the process, its site
- * manager (the client's app shows them on Contacto) and its customer (Ventas › Clientes), whose app account sees it.
- * At the foot, an admin downloads the whole project.
+ * The project's "General" tab: its details (an admin also downloads or deletes the project there), its customer
+ * (Ventas › Clientes), whose app account sees it, its site manager (the client's app shows them on Contacto) and its
+ * stage in the process.
  */
 export default async function ProjectDetailPage({
   params,
@@ -32,11 +23,10 @@ export default async function ProjectDetailPage({
   // A project that isn't there is "No encontrado" (`getProject`); signed out, the login page.
   const [project, ctx, obra] = await Promise.all([getProject(id), requireSession(), getProjectObra(id)]);
 
-  const isAdmin = ctx.role === "admin";
   const editor = canEdit(ctx.role);
   const [customers, siteManager] = await Promise.all([
     getCustomerOptions(),
-    // Admins and managers pick the site manager; viewers don't see the card.
+    // Admins and managers pick the site manager; viewers don't see the tile.
     editor ? getSiteManager(id) : null,
   ]);
 
@@ -45,22 +35,19 @@ export default async function ProjectDetailPage({
       <ProjectHeader
         project={project}
         canEdit={editor}
-        canDelete={isAdmin}
+        isAdmin={ctx.role === "admin"}
       />
+      <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
+        <CustomerTile
+          projectId={project.id}
+          customerId={project.customerId}
+          inApp={project.client !== null}
+          options={customers}
+          canEdit={canAdminister(ctx.role)}
+        />
+        {siteManager && <SiteManagerTile projectId={project.id} data={siteManager} />}
+      </div>
       {obra && <ProjectStages projectId={project.id} obra={obra.obra} canManage={obra.canManage} />}
-      {siteManager && <SiteManagerCard projectId={project.id} data={siteManager} />}
-      <CustomerCard
-        projectId={project.id}
-        customerId={project.customerId}
-        appClient={project.client}
-        options={customers}
-        canEdit={canAdminister(ctx.role)}
-      />
-      {isAdmin && (
-        <Suspense fallback={null}>
-          <ProjectExport projectId={project.id} />
-        </Suspense>
-      )}
     </>
   );
 }

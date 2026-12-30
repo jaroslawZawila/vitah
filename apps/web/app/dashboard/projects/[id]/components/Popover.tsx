@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Presentational: a panel anchored under its trigger (the price base picker,
- * a line's menu). Closes on Escape or a click outside.
+ * a line's menu, a person's tile). Closes on Escape or a click outside; the focus it
+ * held goes back to its trigger (the `aria-expanded` element beside it).
  */
 export default function Popover({
   open,
@@ -34,6 +35,14 @@ export default function Popover({
       document.removeEventListener("mousedown", onClick);
     };
   }, [open, onClose]);
+  useEffect(() => {
+    if (!open) return;
+    const anchor = ref.current?.parentElement;
+    return () => {
+      // Lost with the panel, unless something else has taken it. Never scrolling: a click elsewhere closes it too.
+      if (document.activeElement === document.body) anchor?.querySelector<HTMLElement>("[aria-expanded]")?.focus({ preventScroll: true });
+    };
+  }, [open]);
   if (!open) return null;
   return (
     <div

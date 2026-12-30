@@ -35,10 +35,13 @@ const sizeOf = (files: ExportFile[]): ProjectExportSize => ({
   parts: splitParts(files).map((part) => ({ files: part.length, sizeBytes: totalBytes(part) })),
 });
 
+/** What a download is called unless the admin names it: the project and the day. */
+const defaultName = (ref: string, at: Date) => `${zipName(ref)}_${todayInSpain(at)}`;
+
 /** What a download of the project would hold, and who took the last one. */
 export async function getExportInfo(ctx: Ctx, projectId: string): Promise<ProjectExportInfo> {
   requireAdmin(ctx);
-  await requireProject(ctx.tenantId, projectId);
+  const project = await requireProject(ctx.tenantId, projectId);
   const [records, [last]] = await Promise.all([
     snapshot((tx) => loadFileRecords(tx, ctx.tenantId, projectId)),
     db
@@ -51,6 +54,7 @@ export async function getExportInfo(ctx: Ctx, projectId: string): Promise<Projec
   ]);
   const files = planFiles(records, { includeDeleted: true });
   return {
+    name: defaultName(project.ref, new Date()),
     size: sizeOf(files.filter((f) => !f.deleted)),
     withDeleted: hasDeleted(records) ? sizeOf(files) : null,
     last: last ? { at: last.at.toISOString(), by: last.by } : null,
@@ -119,12 +123,13 @@ async function dataEntries(ctx: Ctx, projectId: string, records: ProjectRecords,
 /**
  * A part of the project's download, as a ZIP that is built while it is read.
  * Input: { part (1 by default), deleted ("1": the deleted records too, their
- * files under "Eliminados") }. The download is recorded as it starts.
+ * files under "Eliminados"), name (the ZIP's, with or without ".zip"; blank: the
+ * project and the day) }. The download is recorded as it starts.
  */
 export async function exportProject(ctx: Ctx, projectId: string, input: Record<string, unknown> = {}): Promise<Omit<StoredFile, "sizeBytes">> {
   requireAdmin(ctx);
   const project = await requireProject(ctx.tenantId, projectId);
-  const { part, deleted: includeDeleted } = parse(projectExportSchema, input);
+  const { part, deleted: includeDeleted, name } = parse(projectExportSchema, input);
 
   // The records go in the first part: the others only need what places the files.
   const full = part === 1 ? await snapshot((tx) => loadProjectRecords(tx, ctx.tenantId, projectId)) : null;
@@ -154,5 +159,6 @@ export async function exportProject(ctx: Ctx, projectId: string, input: Record<s
     text: readme({ ref: project.ref, by: names.get(ctx.userId) ?? "", at, part, parts, includeDeleted, missing }),
   }));
   const suffix = parts.length > 1 ? `_parte-${part}-de-${parts.length}` : "";
-  return { filename: `${zipName(project.ref)}_${todayInSpain(at)}${suffix}.zip`, contentType: "application/zip", body };
+  const chosen = name?.replace(/\.zip$/i, "").trim();
+  return { filename: `${chosen ? zipName(chosen) : defaultName(project.ref, at)}${suffix}.zip`, contentType: "application/zip", body };
 }

@@ -346,9 +346,22 @@ describe("downloading a project", () => {
     for (const part of ["4", "0", "x", "1.5"]) await expect(svc.exportProject(ctx, project.id, { part })).rejects.toMatchObject({ code: "invalid_input", status: 400 });
   });
 
+  it("takes the name it is given, made safe, and the part's number after it", async () => {
+    const { ctx, project } = await setup();
+    const own = `VTH-26-001_${todayInSpain()}.zip`;
+    const named = async (name: unknown, input = {}) => (await download(ctx, project.id, { name, ...input })).filename;
+    expect(await named("  Casa Muñoz.ZIP ")).toBe("Casa Muñoz.zip");
+    expect(await named("../obra: final?")).toBe("-obra - final-.zip");
+    for (const blank of ["", "  ", ".zip", undefined]) expect(await named(blank)).toBe(own);
+    await expect(named("x".repeat(121))).rejects.toMatchObject({ code: "invalid_input", status: 400 });
+
+    for (const title of ["A", "B"]) await storedDocument(ctx, project.id, { title, sizeBytes: 300 * 1024 * 1024 });
+    expect(await named("Archivo", { part: "2" })).toBe("Archivo_parte-2-de-2.zip");
+  });
+
   it("works for a project with nothing in it, and not for a deleted one", async () => {
     const { ctx, project } = await setup();
-    expect(await svc.getExportInfo(ctx, project.id)).toEqual({ size: { files: 0, sizeBytes: 0, parts: [{ files: 0, sizeBytes: 0 }] }, withDeleted: null, last: null });
+    expect(await svc.getExportInfo(ctx, project.id)).toEqual({ name: `VTH-26-001_${todayInSpain()}`, size: { files: 0, sizeBytes: 0, parts: [{ files: 0, sizeBytes: 0 }] }, withDeleted: null, last: null });
     expect((await download(ctx, project.id)).paths).toEqual(["datos.xlsx", "datos.json", "LEEME.txt"]);
     await projectsService.deleteProject(ctx, project.id);
     await expect(svc.exportProject(ctx, project.id)).rejects.toMatchObject({ status: 404 });
@@ -365,7 +378,7 @@ describe("who downloads", () => {
     expect(await db.$count(projectExports)).toBe(0);
   });
 
-  it("is recorded, and the card names the last one", async () => {
+  it("is recorded, and the dialog names the last one", async () => {
     const { ctx, project } = await setup();
     await storedDocument(ctx, project.id);
     await download(ctx, project.id, { deleted: "1" });

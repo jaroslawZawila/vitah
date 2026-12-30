@@ -78,6 +78,19 @@ describe("ProjectStages", () => {
 
   it("is read-only for viewers", () => {
     renderStages(false);
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Pasar a la etapa/ })).not.toBeInTheDocument();
+  });
+
+  it("says where the project is on a phone, unfolding the stages on demand", async () => {
+    renderStages();
+    expect(screen.getByText("Etapa 6 de 8")).toBeInTheDocument();
+    const toggle = screen.getByRole("button", { name: "Ver las 8 etapas" });
+    const stages = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    expect(within(stages).getByRole("list", { name: "Proceso" })).toBeInTheDocument();
+    expect(stages).toHaveClass("max-md:hidden");
+    await userEvent.click(toggle);
+    expect(stages).not.toHaveClass("max-md:hidden");
+    await userEvent.click(screen.getByRole("button", { name: "Ocultar las etapas" }));
+    expect(stages).toHaveClass("max-md:hidden");
   });
 });

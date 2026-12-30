@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import type { BudgetRevisionSummary } from "@repo/core/contract";
 import { cn } from "@/lib/utils";
 import { useObraFormat } from "../obra/format";
-import Popover from "./Popover";
+import Popover from "../Popover";
 import RevisionPill, { useRevisionDates } from "./RevisionPill";
 
 /**

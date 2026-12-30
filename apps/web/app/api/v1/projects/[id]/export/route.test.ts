@@ -53,6 +53,14 @@ describe("GET /api/v1/projects/:id/export", () => {
     expect(await db.$count(projectExports)).toBe(0);
   });
 
+  it("names the ZIP as asked", async () => {
+    const { tenant, project } = await setup();
+    const { token } = await staffToken(tenant.id, "admin");
+    const response = await get(token, project.id, `?part=1&name=${encodeURIComponent("Casa Muñoz & hijos")}`);
+    expect(response.headers.get("content-disposition")).toBe(`attachment; filename*=UTF-8''${encodeURIComponent("Casa Muñoz & hijos")}.zip`);
+    await response.arrayBuffer();
+  });
+
   it("refuses a part there isn't", async () => {
     const { tenant, project } = await setup();
     const { token } = await staffToken(tenant.id, "admin");

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { columns, table } from "../obra/classes";
 import { useObraFormat } from "../obra/format";
 import InlineNumber from "../obra/InlineNumber";
-import Popover from "./Popover";
+import Popover from "../Popover";
 
 // Tight enough to fit the lines card beside the chapter list at 1280 px (and on its own at 1024).
 const COLUMNS = "56px minmax(150px, 1fr) 44px 96px 104px 104px 44px";

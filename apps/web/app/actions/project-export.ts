@@ -6,7 +6,7 @@
 import { projectExportService as svc } from "@repo/core";
 import { read } from "./run";
 
-/** What downloading the project would hold, for the card on its General tab (admins only). */
+/** What downloading the project would hold, for the dialog that offers it (admins only). */
 export async function getProjectExport(projectId: string) {
   return (await read((ctx) => svc.getExportInfo(ctx, projectId)))?.data ?? null;
 }

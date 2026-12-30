@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { chip } from "../obra/classes";
 import { useObraFormat } from "../obra/format";
-import Popover from "./Popover";
+import Popover from "../Popover";
 
 type Props = {
   chapter: string | null;

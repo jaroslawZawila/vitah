@@ -13,6 +13,8 @@ vi.mock("../../../../actions/projects", () => ({
   updateProject: vi.fn(),
   deleteProject: vi.fn(),
 }));
+vi.mock("../../../../actions/project-export", () => ({ getProjectExport: vi.fn() }));
+const { getProjectExport } = await import("../../../../actions/project-export");
 const { updateProject, deleteProject } =
   await import("../../../../actions/projects");
 
@@ -33,14 +35,14 @@ const project: ProjectDetail = {
 
 function renderHeader(
   overrides: Partial<ProjectDetail> = {},
-  { canEdit = true, canDelete = true } = {},
+  { canEdit = true, isAdmin = true } = {},
 ) {
   return render(
     <NextIntlClientProvider locale="es" messages={messages} timeZone="UTC">
       <ProjectHeader
         project={{ ...project, ...overrides }}
         canEdit={canEdit}
-        canDelete={canDelete}
+        isAdmin={isAdmin}
       />
     </NextIntlClientProvider>,
   );
@@ -49,6 +51,7 @@ function renderHeader(
 beforeEach(() => {
   vi.mocked(updateProject).mockReset();
   vi.mocked(deleteProject).mockReset();
+  vi.mocked(getProjectExport).mockReset();
   router.refresh.mockReset();
   router.push.mockReset();
 });
@@ -105,10 +108,44 @@ describe("ProjectHeader", () => {
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
-  /** Edit › Eliminar proyecto: the dialog that asks. */
+  const choose = async (item: string) => {
+    await userEvent.click(screen.getByRole("button", { name: "Más acciones" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: item }));
+  };
+
+  it("offers an admin the project's download, reading what it holds only then", async () => {
+    const size = { files: 3, sizeBytes: 2048, parts: [{ files: 3, sizeBytes: 2048 }] };
+    vi.mocked(getProjectExport).mockResolvedValue({ name: "VTH-2026-014_2026-12-30", size, withDeleted: null, last: null });
+    renderHeader();
+    expect(getProjectExport).not.toHaveBeenCalled();
+
+    await choose("Descargar proyecto…");
+    const dialog = within(await screen.findByRole("dialog", { name: "Descargar proyecto" }));
+    expect(await dialog.findByRole("textbox", { name: "Nombre del archivo" })).toHaveValue("VTH-2026-014_2026-12-30");
+    expect(getProjectExport).toHaveBeenCalledWith("project-1");
+    await userEvent.click(dialog.getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it.each([
+    ["answers nothing", () => Promise.resolve(null)],
+    ["fails", () => Promise.reject(new Error("offline"))],
+  ])("says so when reading what the download holds %s", async (_, answer) => {
+    vi.mocked(getProjectExport).mockImplementation(answer);
+    renderHeader();
+    await choose("Descargar proyecto…");
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se ha podido leer el contenido del proyecto.");
+  });
+
+  it("opens the edit form from the menu too (a phone has no button for it)", async () => {
+    renderHeader();
+    await choose("Editar proyecto");
+    expect(await screen.findByLabelText("Dirección")).toBeInTheDocument();
+  });
+
+  /** "⋯" › Eliminar proyecto: the dialog that asks. */
   async function askToDelete() {
-    await userEvent.click(screen.getByRole("button", { name: "Editar" }));
-    await userEvent.click(screen.getByRole("button", { name: "Eliminar proyecto" }));
+    await choose("Eliminar proyecto");
     return within(await screen.findByRole("alertdialog", { name: "¿Eliminar el proyecto VTH-2026-014?" }));
   }
 
@@ -156,18 +193,18 @@ describe("ProjectHeader", () => {
     expect(deleteProject).not.toHaveBeenCalled();
   });
 
-  it("offers no edit to a viewer", () => {
-    renderHeader({}, { canEdit: false, canDelete: false });
+  it("offers a viewer nothing to do", () => {
+    renderHeader({}, { canEdit: false, isAdmin: false });
 
-    expect(screen.queryByRole("button", { name: "Editar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("lets a manager edit but not delete", async () => {
-    renderHeader({}, { canEdit: true, canDelete: false });
+  it("lets a manager edit but not download or delete", async () => {
+    renderHeader({}, { canEdit: true, isAdmin: false });
+    expect(screen.queryByRole("button", { name: "Más acciones" })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Editar" }));
 
     expect(screen.getByRole("button", { name: "Guardar" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Eliminar proyecto" })).not.toBeInTheDocument();
   });
 });
